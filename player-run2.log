@@ -1,0 +1,192 @@
+Meta Quest and Pico (Android, OpenXR)	Import	﻿2026-12-02T05:15:13.0019704Z ##[group]Run godot --headless --path . --import
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0020243Z [36;1mgodot --headless --path . --import[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0066171Z shell: /usr/bin/bash -e {0}
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0066823Z env:
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0067168Z   GODOT_VERSION: 4.7.2
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0068212Z   FFMPEG_ADDON_URL: https://github.com/EIRTeam/EIRTeam.FFmpeg/releases/download/autobuild-2026-10-07-13-22/eirteam-ffmpeg-84ea333.zip
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0069618Z   FFMPEG_ADDON_SHA256: 4bfa0e6220e92a0a229ff77701195a89fbb22dc56b8766ae40467a1a31e5fe6f
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0071151Z   VENDORS_URL: https://github.com/GodotVR/godot_openxr_vendors/releases/download/5.2.0-stable/godotopenxrvendorsaddon.zip
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0072501Z   VENDORS_SHA256: 2a3958fff0de2dbdc4f1a036b5e4cfcea12ae7e45f8deebf4b45e5e9718c4e35
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0073477Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0074363Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0075178Z   ANDROID_HOME: /usr/local/lib/android/sdk
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0075726Z   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0076445Z   GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /home/runner/work/_temp/player.keystore
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0077205Z   GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0077683Z   GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0078097Z ##[endgroup]
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0367757Z Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:13.0942167Z 
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.2332425Z [   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.2334752Z [   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.2349561Z [  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.2415128Z [  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.2541236Z [  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.2812536Z [  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.2818523Z [  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.2832000Z [92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.2861820Z [0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3941538Z [   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (43 steps)[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3943529Z [   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3944785Z [   2% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3946129Z [   4% ] [90m[1mupdate_scripts_classes[22m | FiveDxLink[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3947643Z [   6% ] [90m[1mupdate_scripts_classes[22m | FiveDxSeatMotion[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3949026Z [   9% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3950451Z [  11% ] [90m[1mupdate_scripts_classes[22m | AppConfig[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3951998Z [  13% ] [90m[1mupdate_scripts_classes[22m | MediaCache[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3953469Z [  15% ] [90m[1mupdate_scripts_classes[22m | MotionTrack[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3954879Z [  18% ] [90m[1mupdate_scripts_classes[22m | ClockSync[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3956284Z [  20% ] [90m[1mupdate_scripts_classes[22m | Downloader[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3957665Z [  22% ] [90m[1mupdate_scripts_classes[22m | Protocol[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3959099Z [  25% ] [90m[1mupdate_scripts_classes[22m | ServerClient[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3960519Z [  27% ] [90m[1mupdate_scripts_classes[22m | SeatInput[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3962079Z [  29% ] [90m[1mupdate_scripts_classes[22m | PlaybackController[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3963626Z [  31% ] [90m[1mupdate_scripts_classes[22m | SyncController[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3965377Z [  34% ] [90m[1mupdate_scripts_classes[22m | Timeline[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3966706Z [  36% ] [90m[1mupdate_scripts_classes[22m | Diagnostics[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3968295Z [  38% ] [90m[1mupdate_scripts_classes[22m | PromptModel[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3969638Z [  40% ] [90m[1mupdate_scripts_classes[22m | PromptPanel[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3971150Z [  43% ] [90m[1mupdate_scripts_classes[22m | BuiltinBackend[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3972474Z [  45% ] [90m[1mupdate_scripts_classes[22m | CompositorBackend[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3973740Z [  47% ] [90m[1mupdate_scripts_classes[22m | VideoFormat[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3975038Z [  50% ] [90m[1mupdate_scripts_classes[22m | VideoBackend[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3976352Z [  52% ] [90m[1mupdate_scripts_classes[22m | XRSetup[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3977444Z [  54% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3978490Z [  56% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3979541Z [  59% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3980581Z [  61% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3981797Z [  63% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3982873Z [  65% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3983903Z [  68% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3984929Z [  70% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3985971Z [  72% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3987010Z [  75% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3988046Z [  77% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3989083Z [  79% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3990127Z [  81% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3991318Z [  84% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3992337Z [  86% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3993308Z [  88% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3994284Z [  90% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3995241Z [  93% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3996215Z [  95% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3997146Z [92m[ DONE ][39m [1mupdate_scripts_classes[22m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3997824Z [0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.3998797Z [   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (1 steps)[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4000077Z [   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4001481Z [   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4002559Z [   0% ] [90m[1mreimport[22m | icon.svg[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4003666Z [  50% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4004606Z [92m[ DONE ][39m [1mreimport[22m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4005230Z [0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4006484Z [   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (1 steps)[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4007732Z [   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4008625Z [92m[ DONE ][39m [1mreimport[22m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4009139Z [0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4052329Z [   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4053765Z [   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4055097Z [  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4056158Z [92m[ DONE ][39m [1mloading_editor_layout[22m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:16.4056816Z [0m
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:17.6685333Z cannot connect to daemon at tcp:5037: Connection refused
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:21.2859782Z /home/runner/work/_temp/e3fceb2a-2fce-405f-b6ba-47db524f4936.sh: line 1:  2626 Aborted                 (core dumped) godot --headless --path . --import
+Meta Quest and Pico (Android, OpenXR)	Import	2026-12-02T05:15:21.2866995Z ##[error]Process completed with exit code 134.
+Windows and Linux	Import	﻿2026-12-02T05:15:01.9207133Z ##[group]Run godot --headless --path . --import
+Windows and Linux	Import	2026-12-02T05:15:01.9207509Z [36;1mgodot --headless --path . --import[0m
+Windows and Linux	Import	2026-12-02T05:15:01.9231233Z shell: /usr/bin/bash -e {0}
+Windows and Linux	Import	2026-12-02T05:15:01.9231546Z env:
+Windows and Linux	Import	2026-12-02T05:15:01.9231854Z   GODOT_VERSION: 4.7.2
+Windows and Linux	Import	2026-12-02T05:15:01.9232341Z   FFMPEG_ADDON_URL: https://github.com/EIRTeam/EIRTeam.FFmpeg/releases/download/autobuild-2026-10-07-13-22/eirteam-ffmpeg-84ea333.zip
+Windows and Linux	Import	2026-12-02T05:15:01.9232919Z   FFMPEG_ADDON_SHA256: 4bfa0e6220e92a0a229ff77701195a89fbb22dc56b8766ae40467a1a31e5fe6f
+Windows and Linux	Import	2026-12-02T05:15:01.9233495Z   VENDORS_URL: https://github.com/GodotVR/godot_openxr_vendors/releases/download/5.2.0-stable/godotopenxrvendorsaddon.zip
+Windows and Linux	Import	2026-12-02T05:15:01.9234043Z   VENDORS_SHA256: 2a3958fff0de2dbdc4f1a036b5e4cfcea12ae7e45f8deebf4b45e5e9718c4e35
+Windows and Linux	Import	2026-12-02T05:15:01.9234409Z ##[endgroup]
+Windows and Linux	Import	2026-12-02T05:15:01.9415707Z Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+Windows and Linux	Import	2026-12-02T05:15:02.0128775Z 
+Windows and Linux	Import	2026-12-02T05:15:09.3763199Z [   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.3764172Z [   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.3772481Z [  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.3805766Z [  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.3823992Z Supported video codecs:
+Windows and Linux	Import	2026-12-02T05:15:09.3824497Z 	decode h263
+Windows and Linux	Import	2026-12-02T05:15:09.3824791Z 	decode mpeg4
+Windows and Linux	Import	2026-12-02T05:15:09.3825038Z 	decode h264
+Windows and Linux	Import	2026-12-02T05:15:09.3825409Z 	decode vp8
+Windows and Linux	Import	2026-12-02T05:15:09.3825839Z 	decode vp9
+Windows and Linux	Import	2026-12-02T05:15:09.3826366Z 	decode mp3
+Windows and Linux	Import	2026-12-02T05:15:09.3827988Z 	decode aac
+Windows and Linux	Import	2026-12-02T05:15:09.3828275Z 	decode vorbis
+Windows and Linux	Import	2026-12-02T05:15:09.3828682Z 	  codec: libvorbis
+Windows and Linux	Import	2026-12-02T05:15:09.3829024Z 	decode aac_latm
+Windows and Linux	Import	2026-12-02T05:15:09.3829308Z 	decode opus
+Windows and Linux	Import	2026-12-02T05:15:09.3829586Z 	  codec: libopus
+Windows and Linux	Import	2026-12-02T05:15:09.3831510Z [  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.4071906Z [  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.4083269Z [  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.4083945Z [92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+Windows and Linux	Import	2026-12-02T05:15:09.4084312Z [0m
+Windows and Linux	Import	2026-12-02T05:15:09.5102535Z [   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (43 steps)[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5103256Z [   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5103729Z [   2% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5104238Z [   4% ] [90m[1mupdate_scripts_classes[22m | FiveDxLink[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5104757Z [   6% ] [90m[1mupdate_scripts_classes[22m | FiveDxSeatMotion[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5105259Z [   9% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5105818Z [  11% ] [90m[1mupdate_scripts_classes[22m | AppConfig[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5106444Z [  13% ] [90m[1mupdate_scripts_classes[22m | MediaCache[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5107009Z [  15% ] [90m[1mupdate_scripts_classes[22m | MotionTrack[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5107491Z [  18% ] [90m[1mupdate_scripts_classes[22m | ClockSync[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5107980Z [  20% ] [90m[1mupdate_scripts_classes[22m | Downloader[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5108521Z [  22% ] [90m[1mupdate_scripts_classes[22m | Protocol[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5108990Z [  25% ] [90m[1mupdate_scripts_classes[22m | ServerClient[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5109478Z [  27% ] [90m[1mupdate_scripts_classes[22m | SeatInput[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5110033Z [  29% ] [90m[1mupdate_scripts_classes[22m | PlaybackController[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5110565Z [  31% ] [90m[1mupdate_scripts_classes[22m | SyncController[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5111285Z [  34% ] [90m[1mupdate_scripts_classes[22m | Timeline[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5112051Z [  36% ] [90m[1mupdate_scripts_classes[22m | Diagnostics[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5112534Z [  38% ] [90m[1mupdate_scripts_classes[22m | PromptModel[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5113045Z [  40% ] [90m[1mupdate_scripts_classes[22m | PromptPanel[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5113538Z [  43% ] [90m[1mupdate_scripts_classes[22m | BuiltinBackend[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5114060Z [  45% ] [90m[1mupdate_scripts_classes[22m | CompositorBackend[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5114591Z [  47% ] [90m[1mupdate_scripts_classes[22m | VideoFormat[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5115070Z [  50% ] [90m[1mupdate_scripts_classes[22m | VideoBackend[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5115581Z [  52% ] [90m[1mupdate_scripts_classes[22m | XRSetup[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5116031Z [  54% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5116488Z [  56% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5121931Z [  59% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5122661Z [  61% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5123122Z [  63% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5123548Z [  65% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5124067Z [  68% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5124496Z [  70% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5124925Z [  72% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5125350Z [  75% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5125768Z [  77% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5126287Z [  79% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5126706Z [  81% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5127216Z [  84% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5127988Z [  86% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5128493Z [  88% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5128981Z [  90% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5129440Z [  93% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5130125Z [  95% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5130717Z [92m[ DONE ][39m [1mupdate_scripts_classes[22m
+Windows and Linux	Import	2026-12-02T05:15:09.5131574Z [0m
+Windows and Linux	Import	2026-12-02T05:15:09.5132134Z [   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (1 steps)[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5132763Z [   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5133422Z [   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5134083Z [   0% ] [90m[1mreimport[22m | icon.svg[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5149583Z [  50% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5153455Z [92m[ DONE ][39m [1mreimport[22m
+Windows and Linux	Import	2026-12-02T05:15:09.5153856Z [0m
+Windows and Linux	Import	2026-12-02T05:15:09.5154298Z [   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (1 steps)[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5187598Z [   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5188151Z [92m[ DONE ][39m [1mreimport[22m
+Windows and Linux	Import	2026-12-02T05:15:09.5188530Z [0m
+Windows and Linux	Import	2026-12-02T05:15:09.5189108Z [   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5189777Z [   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5190417Z [  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+Windows and Linux	Import	2026-12-02T05:15:09.5191111Z [92m[ DONE ][39m [1mloading_editor_layout[22m
+Windows and Linux	Import	2026-12-02T05:15:09.5191537Z [0m
+Windows and Linux	Import	2026-12-02T05:15:10.8504735Z cannot connect to daemon at tcp:5037: Connection refused
+Windows and Linux	Import	2026-12-02T05:15:13.3741622Z /home/runner/work/_temp/1530f0d9-5c18-4716-a8b3-22abdb4e4c18.sh: line 1:  2198 Aborted                 (core dumped) godot --headless --path . --import
+Windows and Linux	Import	2026-12-02T05:15:13.3753235Z ##[error]Process completed with exit code 134.

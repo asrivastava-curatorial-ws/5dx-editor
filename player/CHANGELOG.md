@@ -32,6 +32,11 @@ made earlier and withdrawn - 5.1.0 is not built on them and contains none of the
   message used `%g`, which GDScript does not know. The workflow makes the PC programs' folders
   before exporting (Godot exports only into a folder that exists) and asks the Android SDK set-up
   for `platform-tools` only (its default also asks for `tools`, which Google no longer offers).
+  While it builds, no export preset is "runnable": with the Quest preset runnable, the editor
+  looked for headsets with adb and aborted while closing (exit code 134). Every Godot step runs
+  through `tools/ci/run.sh`, which puts the end of a failing step's output into an annotation
+  (readable without a GitHub account) and lets an abort while closing pass only when the step's
+  result is there.
 
 ---
 

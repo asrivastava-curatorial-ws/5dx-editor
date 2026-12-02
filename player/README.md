@@ -142,6 +142,7 @@ tests/                                        GDScript unit tests + fixtures (ru
 tools/provision_headset.sh                    set up a headset with adb
 tools/check_references.py                     static cross-reference check (no Godot needed)
 tools/ci/install_godot.sh                     Godot + templates for the workflow (checksummed)
+tools/ci/run.sh                               a workflow step; a failure's output becomes an annotation
 dist/                                         start files and START-HERE.txt of the PC builds
 .github/workflows/build.yml                   tests and all builds on GitHub
 config/config.example.json                    every configuration key with its default

@@ -42,15 +42,19 @@ jobs:
           python -m pip install --quiet "gdtoolkit==4.5.0"
           gdlint scripts tests addons/fivedx
           python tools/check_references.py .
-          shellcheck tools/provision_headset.sh tools/ci/install_godot.sh dist/linux/5dx-player-pcvr.sh
+          shellcheck tools/provision_headset.sh tools/ci/install_godot.sh tools/ci/run.sh dist/linux/5dx-player-pcvr.sh
       - uses: actions/cache@v4
         with: {path: ~/.cache/godot-downloads, key: "godot-${{ env.GODOT_VERSION }}-editor"}
       - name: Godot
         run: tools/ci/install_godot.sh "$GODOT_VERSION"
       - name: Import
-        run: godot --headless --path . --import
+        run: |
+          # here only: no preset is "runnable", so the editor does not look for headsets with adb,
+          # which can abort it while it closes (your own copy keeps one-click deploy)
+          sed -i 's/^runnable=true$/runnable=false/' export_presets.cfg
+          RUN_DONE_IF=.godot/global_script_class_cache.cfg tools/ci/run.sh godot --headless --path . --import
       - name: Unit tests
-        run: godot --headless --path . --script res://tests/run_tests.gd
+        run: tools/ci/run.sh godot --headless --path . --script res://tests/run_tests.gd
 
   desktop:
     name: Windows and Linux
@@ -69,15 +73,19 @@ jobs:
           unzip -q ffmpeg-addon.zip -d .           # -> addons/ffmpeg
           rm -f addons/ffmpeg/win64/*.a ffmpeg-addon.zip
       - name: Import
-        run: godot --headless --path . --import
+        run: |
+          # here only: no preset is "runnable", so the editor does not look for headsets with adb,
+          # which can abort it while it closes (your own copy keeps one-click deploy)
+          sed -i 's/^runnable=true$/runnable=false/' export_presets.cfg
+          RUN_DONE_IF=.godot/global_script_class_cache.cfg tools/ci/run.sh godot --headless --path . --import
       - name: Export
         run: |
           v="$(cat VERSION)"
           w="build/5Dx-Player-$v-windows-x86_64"
           l="build/5Dx-Player-$v-linux-x86_64"
           mkdir -p "$w" "$l"                       # Godot exports a PC program only into a folder that exists
-          godot --headless --path . --export-release "Windows" "$w/5Dx Player.exe"
-          godot --headless --path . --export-release "Linux" "$l/5dx-player.x86_64"
+          RUN_DONE_IF="$w/5Dx Player.exe" tools/ci/run.sh godot --headless --path . --export-release "Windows" "$w/5Dx Player.exe"
+          RUN_DONE_IF="$l/5dx-player.x86_64" tools/ci/run.sh godot --headless --path . --export-release "Linux" "$l/5dx-player.x86_64"
           cp "dist/windows/5Dx Player - PC VR.bat" "$w/"
           cp dist/linux/5dx-player-pcvr.sh "$l/"
           chmod +x "$l/5dx-player.x86_64" "$l/5dx-player-pcvr.sh"
@@ -93,10 +101,10 @@ jobs:
       - name: The Linux program starts and finds the FFmpeg add-on
         run: |
           l="build/5Dx-Player-$(cat VERSION)-linux-x86_64"
-          out="$("$l/5dx-player.x86_64" --headless --quit-after 120 -- --client-id=CI-01 2>&1 || true)"
-          echo "$out"
-          grep -q "FFmpeg add-on (MP4 on a PC): installed" <<<"$out"
-          grep -q "5Dx Player $(cat VERSION)" <<<"$out"
+          RUN_LOG=start.log tools/ci/run.sh "$l/5dx-player.x86_64" --headless --quit-after 120 -- --client-id=CI-01 || true
+          for want in "FFmpeg add-on (MP4 on a PC): installed" "5Dx Player $(cat VERSION)"; do
+            grep -q -F "$want" start.log || { echo "::error title=The Linux program::it did not print: $want"; exit 1; }
+          done
       - name: Archives
         run: |
           v="$(cat VERSION)"
@@ -123,7 +131,7 @@ jobs:
       - uses: android-actions/setup-android@v3
         with: {packages: platform-tools}          # its default adds "tools", which Google no longer offers
       - name: Android SDK packages (those of Godot 4.7's Android build)
-        run: sdkmanager --install "platform-tools" "build-tools;36.1.0" "platforms;android-36" "cmake;3.10.2.4988404" "ndk;29.0.14206865"
+        run: tools/ci/run.sh sdkmanager --install "platform-tools" "build-tools;36.1.0" "platforms;android-36" "cmake;3.10.2.4988404" "ndk;29.0.14206865"
       - uses: actions/cache@v4
         with: {path: ~/.cache/godot-downloads, key: "godot-${{ env.GODOT_VERSION }}-templates"}
       - name: Godot and its Android templates
@@ -158,13 +166,17 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=$pass"
           } >> "$GITHUB_ENV"
       - name: Import
-        run: godot --headless --path . --import
+        run: |
+          # here only: no preset is "runnable", so the editor does not look for headsets with adb,
+          # which can abort it while it closes (your own copy keeps one-click deploy)
+          sed -i 's/^runnable=true$/runnable=false/' export_presets.cfg
+          RUN_DONE_IF=.godot/global_script_class_cache.cfg tools/ci/run.sh godot --headless --path . --import
       - name: Export
         run: |
           v="$(cat VERSION)"
           mkdir -p build
-          godot --headless --path . --install-android-build-template --export-debug "Meta Quest (Android, OpenXR)" "build/5Dx-Player-$v-quest.apk"
-          godot --headless --path . --export-debug "Pico 4 (Android, OpenXR)" "build/5Dx-Player-$v-pico.apk"
+          RUN_DONE_IF="build/5Dx-Player-$v-quest.apk" tools/ci/run.sh godot --headless --path . --install-android-build-template --export-debug "Meta Quest (Android, OpenXR)" "build/5Dx-Player-$v-quest.apk"
+          RUN_DONE_IF="build/5Dx-Player-$v-pico.apk" tools/ci/run.sh godot --headless --path . --export-debug "Pico 4 (Android, OpenXR)" "build/5Dx-Player-$v-pico.apk"
           for apk in build/*.apk; do
             echo "== $apk"
             unzip -l "$apk" | grep -E "lib/arm64-v8a/.*\.so" || true
