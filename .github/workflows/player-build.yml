@@ -75,6 +75,7 @@ jobs:
           v="$(cat VERSION)"
           w="build/5Dx-Player-$v-windows-x86_64"
           l="build/5Dx-Player-$v-linux-x86_64"
+          mkdir -p "$w" "$l"                       # Godot exports a PC program only into a folder that exists
           godot --headless --path . --export-release "Windows" "$w/5Dx Player.exe"
           godot --headless --path . --export-release "Linux" "$l/5dx-player.x86_64"
           cp "dist/windows/5Dx Player - PC VR.bat" "$w/"
@@ -120,6 +121,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17"}
       - uses: android-actions/setup-android@v3
+        with: {packages: platform-tools}          # its default adds "tools", which Google no longer offers
       - name: Android SDK packages (those of Godot 4.7's Android build)
         run: sdkmanager --install "platform-tools" "build-tools;36.1.0" "platforms;android-36" "cmake;3.10.2.4988404" "ndk;29.0.14206865"
       - uses: actions/cache@v4

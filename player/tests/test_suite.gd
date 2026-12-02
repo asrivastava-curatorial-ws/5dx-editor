@@ -28,7 +28,7 @@ func check_eq(actual: Variant, expected: Variant, message: String) -> void:
 func check_near(actual: float, expected: float, tolerance: float, message: String) -> void:
 	checks += 1
 	if absf(actual - expected) > tolerance:
-		failures.append("%s: got %.9f, expected %.9f +- %g" % [message, actual, expected, tolerance])
+		failures.append("%s: got %.9f, expected %.9f +- %s" % [message, actual, expected, str(tolerance)])
 
 
 func fixture_path(name: String) -> String:

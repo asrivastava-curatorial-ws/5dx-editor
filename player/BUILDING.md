@@ -95,7 +95,7 @@ echo "4bfa0e6220e92a0a229ff77701195a89fbb22dc56b8766ae40467a1a31e5fe6f  ffmpeg-a
 unzip -q ffmpeg-addon.zip -d .            # -> addons/ffmpeg
 rm -f addons/ffmpeg/win64/*.a ffmpeg-addon.zip
 godot --headless --path . --import
-mkdir -p build
+mkdir -p build/5Dx-Player-5.1.0-windows-x86_64 build/5Dx-Player-5.1.0-linux-x86_64    # the folders must exist
 godot --headless --path . --export-release "Windows" "build/5Dx-Player-5.1.0-windows-x86_64/5Dx Player.exe"
 godot --headless --path . --export-release "Linux" "build/5Dx-Player-5.1.0-linux-x86_64/5dx-player.x86_64"
 ```

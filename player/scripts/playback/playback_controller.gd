@@ -371,8 +371,8 @@ func _reconcile(master: float, now: float) -> void:
 	match timeline.state:
 		"PLAYING":
 			if timeline.has_ended(master):
-				if backend.is_playing():
-					backend.pause()
+				# always: a video that stopped by itself at its end still counts as playing for its backend
+				backend.pause()
 				position_s = timeline.duration_s
 				expected_s = timeline.duration_s
 				motion_position_s = timeline.duration_s

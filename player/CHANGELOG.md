@@ -25,6 +25,13 @@ made earlier and withdrawn - 5.1.0 is not built on them and contains none of the
 - The test files (the `.motion` samples, the answer to the challenge) were made again under the
   new names; the static checks were run again. Not run in Godot, in a headset or on a PC by the
   author (BUILDING.md, section 7).
+- Fixed after the first run of the GitHub workflow (the first time the unit tests ran in Godot;
+  63 of 65 had passed): the clock estimate kept its samples in 32-bit floats, which rounded the
+  offset to the server's clock (Unix time) by up to a minute - they are 64-bit now; a video that
+  stopped by itself at its end was not paused, so its backend still counted it as playing; a test
+  message used `%g`, which GDScript does not know. The workflow makes the PC programs' folders
+  before exporting (Godot exports only into a folder that exists) and asks the Android SDK set-up
+  for `platform-tools` only (its default also asks for `tools`, which Google no longer offers).
 
 ---
 

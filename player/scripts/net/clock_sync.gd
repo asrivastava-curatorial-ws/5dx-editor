@@ -16,7 +16,9 @@ var rtt := 0.0
 var drift := 0.0
 var samples_total := 0
 var _ref_local := 0.0
-var _samples: Array[Vector3] = []  # (local mid time, offset, rtt)
+## (local mid time, offset, rtt) in 64-bit floats: a Vector3 holds 32-bit ones, which round an offset
+## to Unix time (about 1.8e9 s) to whole minutes
+var _samples: Array[PackedFloat64Array] = []
 
 
 ## Local monotonic clock in seconds (the "t0/t3" clock of TIME_SYNC).
@@ -34,7 +36,7 @@ func sample_count() -> int:
 
 func add_sample(t0: float, t1: float, t2: float, t3: float) -> void:
 	var round_trip := maxf(0.0, (t3 - t0) - (t2 - t1))
-	_samples.append(Vector3((t0 + t3) / 2.0, ((t1 - t0) + (t2 - t3)) / 2.0, round_trip))
+	_samples.append(PackedFloat64Array([(t0 + t3) / 2.0, ((t1 - t0) + (t2 - t3)) / 2.0, round_trip]))
 	if _samples.size() > WINDOW:
 		_samples.pop_front()
 	samples_total += 1
@@ -50,16 +52,16 @@ func reset() -> void:
 
 
 func _recompute() -> void:
-	var ordered: Array[Vector3] = _samples.duplicate()
-	ordered.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z < b.z)
+	var ordered: Array[PackedFloat64Array] = _samples.duplicate()
+	ordered.sort_custom(func(a: PackedFloat64Array, b: PackedFloat64Array) -> bool: return a[2] < b[2])
 	var count := mini(ordered.size(), maxi(3, int(ordered.size() * BEST_FRACTION)))
 	var offsets: Array[float] = []
 	var rtts: Array[float] = []
 	var locals: Array[float] = []
 	for i in count:
-		offsets.append(ordered[i].y)
-		rtts.append(ordered[i].z)
-		locals.append(ordered[i].x)
+		offsets.append(ordered[i][1])
+		rtts.append(ordered[i][2])
+		locals.append(ordered[i][0])
 	offset = median(offsets)
 	rtt = median(rtts)
 	_ref_local = median(locals)
