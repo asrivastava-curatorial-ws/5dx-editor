@@ -15,11 +15,11 @@ import numpy as np
 import pytest
 
 from controller_helpers import ROOT, write_motion
-from fourdvr_motion.content_cache import MotionCache
-from fourdvr_motion.drivers import ActuatorCommand, park_strokes
-from fourdvr_motion.esp32_protocol import CommandState
-from fourdvr_motion.interfaces import parse_udp
-from fourdvr_motion.modbus import (
+from fivedx_motion.content_cache import MotionCache
+from fivedx_motion.drivers import ActuatorCommand, park_strokes
+from fivedx_motion.esp32_protocol import CommandState
+from fivedx_motion.interfaces import parse_udp
+from fivedx_motion.modbus import (
     ModbusDriver,
     ModbusError,
     ModbusSimDevice,
@@ -27,9 +27,9 @@ from fourdvr_motion.modbus import (
     decode_values,
     encode_values,
 )
-from fourdvr_motion.platform_config import load_platform_config
-from fourdvr_motion.runtime import Phase, PlatformRuntime
-from fourdvr_motion.udp_device import UdpDriver, UdpLayout, UdpSimDevice
+from fivedx_motion.platform_config import load_platform_config
+from fivedx_motion.runtime import Phase, PlatformRuntime
+from fivedx_motion.udp_device import UdpDriver, UdpLayout, UdpSimDevice
 
 pymodbus = pytest.importorskip("pymodbus")
 from pymodbus.client import ModbusTcpClient as PyClient  # noqa: E402
@@ -189,7 +189,7 @@ def test_modbus_device_parks_when_the_heartbeat_stops() -> None:
 
 def test_modbus_valves_are_coils() -> None:
     cfg = load_platform_config(ONOFF)
-    from fourdvr_motion.interfaces import parse_modbus
+    from fivedx_motion.interfaces import parse_modbus
 
     cfg = replace(cfg, driver="modbus_tcp", modbus=parse_modbus({"valves": 100, "setpoints": 0}))
     dev = ModbusSimDevice(cfg, port=0).start()

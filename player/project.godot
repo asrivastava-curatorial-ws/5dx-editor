@@ -1,0 +1,68 @@
+; 5Dx Player (Godot project file)
+; Open this folder in Godot 4.7 (written against the Godot 4.7 API; 4.6 is the oldest the OpenXR
+; vendors add-on accepts). BUILDING.md: the add-ons, the exports and the build workflow.
+
+config_version=5
+
+[application]
+
+config/name="5Dx Player"
+config/description="Synchronised video player of 5Dx Editor's theatre: VR headsets, PC VR, screens and domes (protocol 5dx/1)."
+config/version="5.1.0"
+run/main_scene="res://scenes/main.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="5DxPlayer"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0, 0, 0, 1)
+boot_splash/show_image=false
+
+[audio]
+
+video/video_delay_compensation_ms=0
+
+[autoload]
+
+FiveDx="*res://addons/fivedx/fivedx.gd"
+
+[debug]
+
+file_logging/enable_file_logging=true
+file_logging/max_log_files=10
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/vsync/vsync_mode=0
+window/energy_saving/keep_screen_on=true
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/fivedx/plugin.cfg")
+
+[fivedx]
+
+url="ws://127.0.0.1:47020/ws"
+role="headset"
+seat=""
+key=""
+auto_connect=false
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+
+[xr]
+
+openxr/enabled=true
+openxr/enabled.pc=false
+openxr/startup_alert=false
+openxr/reference_space=0
+openxr/form_factor=0
+openxr/view_configuration=1
+openxr/submit_depth_buffer=false
+shaders/enabled=true

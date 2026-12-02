@@ -1,20 +1,24 @@
 #!/bin/sh
-# AppRun - entry point of the Extended 4D Editor AppImage. The AppImage is the `fourdvr` command:
+# AppRun - entry point of the 5Dx Editor AppImage. The AppImage is the `5dx` command:
 #
-#   ./Extended-4D-Editor-*.AppImage [FILE]            the Editor (desktop application); FILE = project, video, .motion
-#   ./Extended-4D-Editor-*.AppImage extract ...       video -> .motion on the command line
-#   ./Extended-4D-Editor-*.AppImage controller ...    show service for the platforms and effects (run, check-config, ...)
-#   ./Extended-4D-Editor-*.AppImage fx ...            effects files, venue patch, live DMX tools
-#   ./Extended-4D-Editor-*.AppImage live ...          a live show from a game's telemetry, a picture or sound
-#   ./Extended-4D-Editor-*.AppImage stream ...        videos for any device on the network, on one clock
-#   ./Extended-4D-Editor-*.AppImage --help | --version
+#   ./5Dx-Editor-*.AppImage [FILE]            the Editor (desktop application); FILE = project, video, .motion
+#   ./5Dx-Editor-*.AppImage extract ...       video -> .motion on the command line
+#   ./5Dx-Editor-*.AppImage controller ...    show service for the platforms and effects (run, check-config, ...)
+#   ./5Dx-Editor-*.AppImage fx ...            effects files, venue patch, live DMX tools
+#   ./5Dx-Editor-*.AppImage live ...          a live show from a game's telemetry, a picture or sound
+#   ./5Dx-Editor-*.AppImage stream ...        videos for any device on the network, on one clock
+#   ./5Dx-Editor-*.AppImage play ...          interactive shows
+#   ./5Dx-Editor-*.AppImage theatre ...       the theatre on this computer: Control Server + motion controller
+#   ./5Dx-Editor-*.AppImage server ...        the Control Server alone
+#   ./5Dx-Editor-*.AppImage --help | --version
 #
-# A symbolic link named fourdvr-motion or fourdvr-extract that points to the AppImage behaves as
-# that former command (existing scripts and service units keep working).
+# A symbolic link named 5dx, 5dx-motion, 5dx-extract or 5dx-server that points to the AppImage
+# behaves as that command.
 # For a systemd service, extract the image once (--appimage-extract) and start squashfs-root/AppRun
 # (docs/APPIMAGE.md). Nothing here uses the network except what you configure: the show service's
 # connection to the Control Server, the links to the ESP32 boards, DMX output, in live mode the
-# port a game sends its telemetry to (or the stream you name), and the stream server when you start it.
+# port a game sends its telemetry to (or the stream you name), and the stream server and the Control
+# Server when you start them.
 # The scene detection of the Editor runs on this computer with the models inside this image.
 set -e
 HERE="$(dirname "$(readlink -f "$0")")"
@@ -29,7 +33,8 @@ export ORT_DISABLE_TELEMETRY=1
 export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 case "$(basename "${ARGV0:-$0}")" in
-  fourdvr-motion) exec "$PY" -I -m fourdvr_motion.cli "$@" ;;
-  fourdvr-extract) exec "$PY" -I -m fourdvr_extractor.cli "$@" ;;
+  5dx-motion) exec "$PY" -I -m fivedx_motion.cli "$@" ;;
+  5dx-extract) exec "$PY" -I -m fivedx_extractor.cli "$@" ;;
+  5dx-server) exec "$PY" -I -m fivedx_server.cli "$@" ;;
 esac
-exec "$PY" -I -m fourdvr_studio "$@"
+exec "$PY" -I -m fivedx_studio "$@"

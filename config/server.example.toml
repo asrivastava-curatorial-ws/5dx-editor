@@ -1,0 +1,46 @@
+# 5Dx Control Server configuration (TOML).
+# Copy to /etc/fivedx/server.toml (or point FIVEDX_CONFIG at your copy).
+# Every key is optional; the values shown are the defaults.
+
+[server]
+host = "0.0.0.0"          # listen address (all interfaces of the theatre LAN)
+port = 8080               # HTTP + WebSocket port used by the UI, headsets and motion controllers
+data_dir = "/var/lib/fivedx"   # database, secret key, content store, show state
+log_level = "INFO"        # DEBUG | INFO | WARNING | ERROR
+log_format = "json"       # json (structured, for journald/Loki) | text
+log_file = ""             # optional rotating log file in addition to stdout
+
+[security]
+session_ttl_hours = 12.0  # operator login lifetime
+login_max_failures = 5    # failed logins before a temporary lock
+login_lockout_seconds = 300
+initial_admin_password = ""   # used only when the database has no users; empty = random password
+                              # written to <data_dir>/initial-admin-password.txt (mode 0600)
+
+[devices]
+heartbeat_interval_s = 1.0    # devices send HEARTBEAT this often
+offline_timeout_s = 5.0       # no message for this long => device marked OFFLINE
+expected_vr_players = 20      # dashboard always shows VR-01 .. VR-NN
+expected_platforms = 20       # dashboard always shows PLATFORM-01 .. PLATFORM-NN
+vr_prefix = "VR-"
+platform_prefix = "PLATFORM-"
+auto_register = true          # authenticated devices are added to the registry automatically
+
+[playback]
+start_lead_s = 3.0        # PLAY/RESTART: start_at = now + this (time for every device to arm)
+command_lead_s = 0.5      # PAUSE is scheduled this far in the future
+resume_lead_s = 1.0       # RESUME is scheduled this far in the future (headsets pre-seek)
+prepare_timeout_s = 120.0 # max wait for READY after PREPARE (downloads should be pre-cached)
+start_policy = "ready_devices"   # ready_devices: start with devices that are ready, others join late
+                                  # all_ready: refuse to start unless every connected device is ready
+transition_gap_s = 3.0    # programme switch: pause between STOP and PREPARE (platforms park)
+default_loop = true
+
+[content]
+max_upload_mb = 8192
+duration_tolerance_s = 0.25       # allowed |motion duration - video duration|
+require_motion = true             # a programme cannot be published without a .motion file
+motion_max_translation_m = 0.5    # generic sanity bounds (platform-specific limits live in the
+motion_max_rotation_rad = 0.6     # Motion Controller platform configuration)
+mono_containers = ["mp4", "ogv"]  # what 5Dx Player plays on a headset (its VIDEO_FORMATS.md)
+stereo_containers = ["ogv"]

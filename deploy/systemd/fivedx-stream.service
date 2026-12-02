@@ -1,0 +1,35 @@
+# 5Dx Editor - stream server (videos for the devices on the network, on one clock) - systemd unit.
+# docs/STREAMING.md, "On the show PC".
+#   sudo install -m 0644 deploy/systemd/fivedx-stream.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now fivedx-stream
+[Unit]
+Description=5Dx stream server (videos for the devices on the network)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=fivedx-motion
+Group=fivedx-motion
+WorkingDirectory=/srv/programmes
+# The videos (and their stream.toml) are in /srv/programmes; an operator plays them from the operator's page:
+ExecStart=/opt/fivedx-motion/venv/bin/5dx stream serve /srv/programmes --port 8080
+# In step with the theatre's show instead (an account with the role VIEWER on the Control Server):
+# ExecStart=/opt/fivedx-motion/venv/bin/5dx stream serve /srv/programmes --port 8080 --follow http://192.168.10.2:8080 --user stream --password-file /etc/fivedx-motion/stream.password
+# One video for a foyer screen, again and again, no operator:
+# ExecStart=/opt/fivedx-motion/venv/bin/5dx stream serve /srv/programmes/trailer.mp4 --port 8080 --play --loop
+# From the extracted AppImage instead of a Python environment (docs/APPIMAGE.md):
+# ExecStart=/opt/5dx-editor/squashfs-root/AppRun stream serve /srv/programmes --port 8080
+# A lasting key for the operator's page (without it a new one is made at every start and printed in the journal):
+# Environment=FIVEDX_STREAM_KEY=change-this-to-a-long-random-text
+Restart=always
+RestartSec=2
+TimeoutStopSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

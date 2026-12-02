@@ -1,14 +1,15 @@
-# 4D-VR-THEATRE/1 — Control Protocol 1.0.0
+# 5dx/1 — Control Protocol 1.0.0
 
-This document specifies how the **Control Server**, the **VR Players** (VR-01 … VR-20) and the
-**Motion Controller** platforms (PLATFORM-01 … PLATFORM-20) communicate. An identical copy ships in the
-Control Server, VR Player and Motion Controller packages. The machine-readable JSON Schema is
-`protocol/4d-vr-theatre-protocol-1.0.0.schema.json`. It is generated from the reference implementation
-(`fourdvr-server schema`).
+This document specifies how the **Control Server**, the **VR players** (5Dx Player on headsets, PCs,
+screens and domes: VR-01 … VR-20, all with `device_type` `vr_player`) and the **Motion Controller**
+platforms (PLATFORM-01 … PLATFORM-20) communicate. An identical copy is in the packages of 5Dx
+Editor (`docs/PROTOCOL.md`) and of 5Dx Player. The machine-readable JSON Schema is
+`protocol/5dx-protocol-1.0.0.schema.json`. It is generated from the reference implementation
+(`5dx-server schema`).
 
 | Item | Value |
 |---|---|
-| Protocol identifier | `4D-VR-THEATRE/1` (sent in every message) |
+| Protocol identifier | `5dx/1` (sent in every message) |
 | Protocol version | `1.0.0` (semantic versioning) |
 | Transport | WebSocket text frames, one JSON object per frame, UTF-8 |
 | Device endpoint | `ws://<server>:8080/ws/v1/device` (`wss://` when TLS is configured) |
@@ -25,18 +26,18 @@ Control Server, VR Player and Motion Controller packages. The machine-readable J
   code 4400). Devices refuse a server whose challenge carries an incompatible version.
 * A minor version may add optional payload fields and new message types. Receivers **ignore unknown
   payload fields**. A peer that receives an unknown message *type* answers `ERROR BAD_MESSAGE`.
-* The `protocol` field must be exactly `4D-VR-THEATRE/1`. Messages with another value are rejected.
+* The `protocol` field must be exactly `5dx/1`. Messages with another value are rejected.
 
 ## 2. Envelope
 
 ```json
-{"protocol": "4D-VR-THEATRE/1", "type": "PLAY", "id": "4f1c…", "ts": 1762098765.123456,
+{"protocol": "5dx/1", "type": "PLAY", "id": "4f1c…", "ts": 1762098765.123456,
  "request_id": "9a0e…", "payload": { … }}
 ```
 
 | Field | Type | Meaning |
 |---|---|---|
-| `protocol` | string | always `4D-VR-THEATRE/1` |
+| `protocol` | string | always `5dx/1` |
 | `type` | string | message type (section 6) |
 | `id` | string (1–64) | unique message id (128-bit random hex in all implementations) |
 | `ts` | number | sender clock when sent, in seconds (server: master clock; devices: local monotonic clock). Informational only |
@@ -51,7 +52,7 @@ Floats are sent with full precision. Master-clock times are about 1.7·10⁹ s a
 device                                   server
   | -- REGISTER {device_id, device_type, ...} -->|
   | <-- AUTHENTICATE {stage: challenge, nonce} --|
-  | -- AUTHENTICATE {stage: response, mac} ----->|   mac = HMAC-SHA256(device_key, "4D-VR-THEATRE/1|<device_id>|<nonce>")
+  | -- AUTHENTICATE {stage: response, mac} ----->|   mac = HMAC-SHA256(device_key, "5dx/1|<device_id>|<nonce>")
   | <-- AUTHENTICATE {stage: result, content_token, heartbeat_interval_s, offline_timeout_s, server_time}
   | <-- MANIFEST, then PREPARE (programme active) or SYNC (otherwise)
   | -- TIME_SYNC burst, HEARTBEAT, STATUS ... -->|
@@ -61,7 +62,7 @@ device                                   server
   within 10 s.
 * **Device key.** Each device has its own key, derived on the server from a 256-bit master secret
   (`<data_dir>/secret.key`): `device_key = hex(HMAC-SHA256(secret, "device-key|<device_id>"))[0:40]`.
-  Administrators print it with `fourdvr-server device-key VR-03`, or with
+  Administrators print it with `5dx-server device-key VR-03`, or with
   `GET /api/v1/devices/VR-03/key` (ADMIN). It is stored in the device configuration
   (`config.json` on headsets, `[[platforms]] device_key` for motion controllers). Rotating
   `secret.key` invalidates every key.
@@ -276,7 +277,7 @@ ERROR.
 ## 11. Example session (VR-03)
 
 ```
-→ {"protocol":"4D-VR-THEATRE/1","type":"REGISTER","id":"a1","ts":12.5,"request_id":null,
+→ {"protocol":"5dx/1","type":"REGISTER","id":"a1","ts":12.5,"request_id":null,
    "payload":{"device_id":"VR-03","device_type":"vr_player","app_version":"1.0.0","protocol_version":"1.0.0",
               "capabilities":{"backends":["builtin","compositor"]},"hardware":{"model":"Quest 3"}}}
 ← {"type":"AUTHENTICATE","payload":{"stage":"challenge","nonce":"5be0…","algorithm":"HMAC-SHA256",…}}

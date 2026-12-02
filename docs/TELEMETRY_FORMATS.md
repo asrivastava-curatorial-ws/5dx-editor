@@ -1,6 +1,6 @@
 # Telemetry formats of the live mode
 
-What `fourdvr live` reads from each game, where that format is published, and — most important —
+What `5dx live` reads from each game, where that format is published, and — most important —
 **which directions are certain and which are assumed**. Read [LIVE.md](LIVE.md) first; this file is
 the reference behind its table of sources.
 
@@ -16,7 +16,7 @@ Three things are true of every format here:
 * **Most publishers do not say which way a positive value points.** Where the document says it, the
   table says *stated*. Where a general convention applies (aeronautics), it says *convention*.
   Everywhere else it says *assumed*: the best reading of the document, to be checked once per game
-  with `fourdvr live monitor` and turned in `[axes]` if it is the other way round.
+  with `5dx live monitor` and turned in `[axes]` if it is the other way round.
 
 The platform's directions, which every decoder converts to: **surge** + forwards, **sway** + to the
 left, **heave** + upwards (m/s²); **roll** + right side down, **pitch** + nose down, **yaw** + nose
@@ -182,9 +182,9 @@ X-Plane". `DATA` and one byte, then rows of 36 bytes: a row number and eight flo
 ## FlightGear generic protocol — `flightgear`
 
 Published: FlightGear, the generic protocol (`README.protocol`, wiki "Generic protocol"). The
-format is ours: `fourdvr live sender flightgear -o fourdvr.xml` writes the protocol file — one
-comma-separated text line per frame, beginning with `4DFG1`. FlightGear is started with
-`--generic=socket,out,60,HOST,47011,udp,fourdvr`.
+format is ours: `5dx live sender flightgear -o fivedx.xml` writes the protocol file — one
+comma-separated text line per frame, beginning with `5DFG1`. FlightGear is started with
+`--generic=socket,out,60,HOST,47011,udp,fivedx`.
 
 Properties sent: `/accelerations/pilot/{x,y,z}-accel-fps_sec`, `/orientation/{roll,pitch,yaw}-rate-degps`,
 `/orientation/{roll,pitch}-deg`, `/velocities/airspeed-kt`, `/velocities/groundspeed-kt`,

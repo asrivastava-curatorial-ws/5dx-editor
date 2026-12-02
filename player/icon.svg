@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="24" fill="#11151c"/>
+  <path d="M20 46c0-7 5-12 12-12h64c7 0 12 5 12 12v26c0 7-5 12-12 12H80l-8-10h-16l-8 10H32c-7 0-12-5-12-12z" fill="#f2a93b"/>
+  <circle cx="44" cy="58" r="10" fill="#11151c"/>
+  <circle cx="84" cy="58" r="10" fill="#11151c"/>
+  <text x="64" y="112" font-family="sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#f2a93b">5Dx</text>
+</svg>

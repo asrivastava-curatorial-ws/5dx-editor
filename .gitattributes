@@ -1,0 +1,4 @@
+# Line endings that must be the same on every computer that checks this repository out:
+# shell scripts run on Linux (and in the build workflows), batch files on Windows.
+*.sh   text eol=lf
+*.bat  text eol=crlf

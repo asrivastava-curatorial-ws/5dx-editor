@@ -152,7 +152,7 @@ if [ "$WITHOUT_MODELS" = 1 ]; then
   echo "    scene models left out: the AppImage has no scene detection"
 else
   step "scene models (picture and sound) for the offline scene detection"
-  MODELS_OUT="$SITE/fourdvr_extractor/models"
+  MODELS_OUT="$SITE/fivedx_extractor/models"
   mkdir -p "$MODELS_OUT"
   if [ -n "$MODELS_DIR" ]; then
     for f in manifest.json scene.onnx concepts.npz sound.onnx sound-labels.csv LICENSES.txt; do
@@ -168,7 +168,7 @@ else
     [ "$OFFLINE" != 1 ] || offline=(--offline)
     "$PY" "$ROOT/packaging/models/build_models.py" --out "$MODELS_OUT" --cache "$MODELS_CACHE" --tools "$WORK/tools" "${offline[@]}"
   fi
-  "$PY" -I -c 'from fourdvr_extractor import scene
+  "$PY" -I -c 'from fivedx_extractor import scene
 ok, why = scene.availability()
 assert ok, why
 print("    scene models:", ", ".join(sorted(p.name for p in scene.find_models()[0].iterdir())))'
@@ -221,8 +221,8 @@ GPL-licensed parts (x264, x265), so the GNU General Public License applies to it
 is passed on to others: licence texts and the list of bundled libraries are in
 site-packages/av-*.dist-info (licenses/, sboms/); the sources are those of the PyAV project
 (https://github.com/PyAV-Org/PyAV and pyav-ffmpeg). An AppImage without it: build with WITHOUT_PYAV=1.
-User interface font: JetBrains Mono, SIL Open Font License 1.1 (site-packages/fourdvr_studio/gui/fonts/OFL.txt).
-Scene detection: two neural-network models in site-packages/fourdvr_extractor/models (their origin and
+User interface font: JetBrains Mono, SIL Open Font License 1.1 (site-packages/fivedx_studio/gui/fonts/OFL.txt).
+Scene detection: two neural-network models in site-packages/fivedx_extractor/models (their origin and
 licences: LICENSES.txt and manifest.json there; MIT and Apache-2.0), run by ONNX Runtime (MIT; its
 third-party notices: site-packages/onnxruntime/ThirdPartyNotices.txt). The bundled ONNX Runtime is a
 version without a telemetry client, and AppRun sets ORT_DISABLE_TELEMETRY=1 as well.
@@ -347,6 +347,43 @@ except OSError:
   else
     echo "    interactive mode: OK, session only (no loopback inside the network-less test: the simulated players could not connect)"
   fi
+  # the theatre on one computer: the Control Server and the motion controller with a simulated platform on servo
+  # arms as two processes of their own, found by `status`, stopped by `down`
+  rm -rf "$WORK/smoke-theatre"; mkdir -p "$WORK/smoke-theatre"
+  "${jail[@]}" "$app" server --version | grep -q "5dx/1" || die "smoke test: the Control Server is missing"
+  "${jail[@]}" "$app" controller check-platform "$ROOT/config/platforms/example-rotary-6dof.toml" | grep -q '6 servo arms' \
+    || die "smoke test: the servo platform's profile"
+  # shellcheck disable=SC2016   # $1, $2, $3, $4 below belong to the inner shell
+  "${jail[@]}" sh -c '
+    "$3" -I -c "
+import fcntl, socket, struct
+try:
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    flags = struct.unpack(\"16sH\", fcntl.ioctl(s, 0x8913, struct.pack(\"16sH\", b\"lo\", 0)))[1]
+    fcntl.ioctl(s, 0x8914, struct.pack(\"16sH\", b\"lo\", flags | 1))
+    socket.create_server((\"127.0.0.1\", 0)).close()
+    print(\"lo up\")
+except OSError:
+    print(\"lo down\")" > "$2/lo.txt" 2>/dev/null || echo "lo down" > "$2/lo.txt"
+    "$1" theatre -d "$2/t" init --port 47180 --players 1 > /dev/null &&
+    "$1" theatre -d "$2/t" platform --profile "$4" --simulate > /dev/null &&
+    "$1" theatre -d "$2/t" up > "$2/up.txt" 2>&1
+    echo "up $?" > "$2/codes.txt"
+    for _ in $(seq 40); do "$1" theatre -d "$2/t" status 2>/dev/null | grep -q "PLATFORM-01  CONNECTED" && break; sleep 0.25; done
+    "$1" theatre -d "$2/t" status > "$2/status.txt" 2>&1
+    "$1" theatre -d "$2/t" down > "$2/down.txt" 2>&1
+    echo "down $?" >> "$2/codes.txt"' sh "$app" "$WORK/smoke-theatre" "$WORK/smoke/usr/python/bin/python3" \
+      "$ROOT/config/platforms/example-rotary-6dof.toml"
+  if grep -q '^up 0$' "$WORK/smoke-theatre/codes.txt"; then
+    grep -q 'PLATFORM-01  CONNECTED' "$WORK/smoke-theatre/status.txt" \
+      || { cat "$WORK/smoke-theatre/status.txt" "$WORK/smoke-theatre/t/logs/controller.log"; die "smoke test: the motion controller did not reach the Control Server"; }
+    grep -q 'controller, server' "$WORK/smoke-theatre/down.txt" || { cat "$WORK/smoke-theatre/down.txt"; die "smoke test: theatre down"; }
+    echo "    Control Server and motion controller: OK ($(grep -m1 'PLATFORM-01' "$WORK/smoke-theatre/status.txt" | tr -s ' '))"
+  elif [ "${#jail[@]}" -eq 0 ] || ! grep -q '^lo down$' "$WORK/smoke-theatre/lo.txt"; then
+    cat "$WORK/smoke-theatre/up.txt"; die "smoke test: theatre up failed"
+  else
+    echo "    Control Server: OK, version only (no loopback inside the network-less test)"
+  fi
   # the fixture library and the venue check: a device of the library becomes a patch, and that patch is found ready
   [ "$("${jail[@]}" "$app" fx fixtures search --category Hazer | grep -c -i 'hazer')" -ge 5 ] || die "smoke test: the fixture library is missing"
   rm -f "$WORK/smoke-venue.toml"
@@ -360,7 +397,7 @@ except OSError:
     # the scene models, without any network: one picture through the picture model, and the sound model loaded
     "${jail[@]}" "$WORK/smoke/usr/python/bin/python3" -I -c '
 import numpy as np
-from fourdvr_extractor import scene
+from fivedx_extractor import scene
 models, why = scene.find_models()
 assert models is not None, why
 tagger = scene.PictureTagger(models)
@@ -375,8 +412,8 @@ print("    scene models: OK (" + ", ".join(sorted(picture)) + "; sound model loa
   QT_QPA_PLATFORM=offscreen "${jail[@]}" "$WORK/smoke/usr/python/bin/python3" -I -c '
 import sys
 from PySide6.QtWidgets import QApplication
-from fourdvr_studio.gui import theme
-from fourdvr_studio.gui.main_window import StudioWindow
+from fivedx_studio.gui import theme
+from fivedx_studio.gui.main_window import StudioWindow
 app = QApplication([])
 theme.apply(app)
 win = StudioWindow()

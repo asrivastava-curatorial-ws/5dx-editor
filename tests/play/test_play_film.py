@@ -10,18 +10,18 @@ from typing import Any
 
 import pytest
 
-from fourdvr_fx.ready import ServerError
-from fourdvr_play import film as film_module
-from fourdvr_play.config import FilmConfig
-from fourdvr_play.film import FilmLink
-from fourdvr_play.hub import FilmState, Hub
+from fivedx_fx.ready import ServerError
+from fivedx_play import film as film_module
+from fivedx_play.config import FilmConfig
+from fivedx_play.film import FilmLink
+from fivedx_play.hub import FilmState, Hub
 from play_helpers import Clock, make_cfg
 
 CFG = FilmConfig("http://control-server:8080", "op", "pw", False, 0.05)
 
 
 def refused(code: int, payload: Any = None, path: str = "") -> ServerError:
-    """What fourdvr_fx.ready._call raises for an HTTP error (the same words)."""
+    """What fivedx_fx.ready._call raises for an HTTP error (the same words)."""
     if code in (401, 403):
         error = ServerError("the user name or password was not accepted" if path.endswith("/login")
                             else "this account may not read that (a viewer account is enough)")

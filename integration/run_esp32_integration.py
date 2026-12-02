@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """End-to-end test of effects through ESP32 nodes - with the firmware's own code on this PC.
 
-    python integration/run_esp32_integration.py --server /path/to/fourdvr-server
+    python integration/run_esp32_integration.py --server /path/to/5dx-server
 
-What runs: a programme made by `fourdvr extract generate` (suggestions, bass track) and given cues
+What runs: a programme made by `5dx extract generate` (suggestions, bass track) and given cues
 for every effect type -> the unchanged Control Server -> the show service with three simulated
-platforms and a venue patch `protocol = "esp32"` -> the "4DFX" link over real UDP -> three ESP32s:
+platforms and a venue patch `protocol = "esp32"` -> the "5DFX" link over real UDP -> three ESP32s:
 
     PLATFORM-01   an ESP32 with a DMX line (its own devices and the theatre's) and an audio output
     PLATFORM-02   an ESP32 with a DMX line and no audio output
     PLATFORM-03   an ESP32 that knows only motion: nothing answers on the effects port
 
-The two effects nodes are `fxnode_sim`: the firmware's portable core (lib/fourdvr_fx - packet
+The two effects nodes are `fxnode_sim`: the firmware's portable core (lib/fivedx_fx - packet
 checking, DMX buffers and time-out, sound buffer) compiled for this PC behind a UDP socket; it writes
 the DMX line as it would be sent and the sound as it would be played. Without a C++ compiler the
 controller's Python stand-in for a node is used instead (and the report says so).
@@ -46,11 +46,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from run_effects_integration import ADMIN_PASSWORD, ROOT, Api, add_test_cues, free_port, log, make_video, wait_for
 
-from fourdvr_fx import Cue, EffectsDocument
-from fourdvr_fx.audio import db_to_gain, resample
-from fourdvr_fx.embed import embed_into_motion, read_effects
-from fourdvr_fx.engine import THEATRE, EffectsEngine, ShowState
-from fourdvr_fx.patch import load_patch
+from fivedx_fx import Cue, EffectsDocument
+from fivedx_fx.audio import db_to_gain, resample
+from fivedx_fx.embed import embed_into_motion, read_effects
+from fivedx_fx.engine import THEATRE, EffectsEngine, ShowState
+from fivedx_fx.patch import load_patch
 
 PLATFORMS = ["PLATFORM-01", "PLATFORM-02", "PLATFORM-03"]
 HOSTS = {"PLATFORM-01": "127.0.0.1", "PLATFORM-02": "127.0.0.2", "PLATFORM-03": "127.0.0.3"}
@@ -78,7 +78,7 @@ class Node:
             if "fxnode_sim" not in line:
                 raise RuntimeError(f"{name} did not start: {line!r}")
         else:
-            from fourdvr_fx.bridge import SimNode
+            from fivedx_fx.bridge import SimNode
 
             self.sim = SimNode(node_id, dmx_ports, audio_channels, actuators=True, host=host, port=port).start()
             self.started = time.monotonic()
@@ -172,8 +172,8 @@ def add_new_types(doc: EffectsDocument) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--server", default="fourdvr-server", help="Control Server command")
-    ap.add_argument("--fourdvr", default=str(Path(sys.executable).with_name("fourdvr")), help="this product's command")
+    ap.add_argument("--server", default="5dx-server", help="Control Server command")
+    ap.add_argument("--5dx", dest="fivedx", default=str(Path(sys.executable).with_name("5dx")), help="this product's command")
     ap.add_argument("--no-compiler", action="store_true", help="use the Python stand-in for the nodes even if g++ is there")
     ap.add_argument("--work", help="working directory (default: a temporary one, removed afterwards)")
     ap.add_argument("--report", help="write the result as JSON")
@@ -188,7 +188,7 @@ def main() -> int:
     except OSError:
         log("error: this test needs the loopback addresses 127.0.0.1, 127.0.0.2 and 127.0.0.3 (Linux)")
         return 2
-    work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="fourdvr-esp32-it-"))
+    work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="5dx-esp32-it-"))
     shutil.rmtree(work, ignore_errors=True)
     (work / "logs").mkdir(parents=True)
     checks: list[dict[str, Any]] = []
@@ -211,12 +211,12 @@ def main() -> int:
         compiler = None if args.no_compiler else (shutil.which("g++") or shutil.which("c++"))
         if compiler:
             binary = work / "fxnode_sim"
-            core = FIRMWARE / "lib" / "fourdvr_fx" / "src"
+            core = FIRMWARE / "lib" / "fivedx_fx" / "src"
             tool(compiler, "-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", f"-I{core}", "-o", str(binary),
-                 str(FIRMWARE / "test" / "host" / "fxnode_sim.cpp"), str(core / "fourdvr_fx.cpp"))
+                 str(FIRMWARE / "test" / "host" / "fxnode_sim.cpp"), str(core / "fivedx_fx.cpp"))
             tester = work / "test_fx"
             tool(compiler, "-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", f"-I{core}", "-o", str(tester),
-                 str(FIRMWARE / "test" / "host" / "test_fx.cpp"), str(core / "fourdvr_fx.cpp"))
+                 str(FIRMWARE / "test" / "host" / "test_fx.cpp"), str(core / "fivedx_fx.cpp"))
             unit = tool(str(tester), str(FIRMWARE / "test" / "fx_vectors.txt")).strip()
             check("the firmware's effects core builds for this PC and passes its own tests (with the controller's packets)", unit.endswith(" 0 failed"), unit)
         else:
@@ -230,7 +230,7 @@ def main() -> int:
         sim_profile = ROOT / "config" / "platforms" / "simulation-6dof.toml"
         video, motion = work / "test-ride.mp4", work / "programme1.motion"
         make_video(video, 36.0)
-        tool(args.fourdvr, "extract", "generate", str(video), "-o", str(motion), "--projection", "360", "--profile", str(sim_profile),
+        tool(args.fivedx, "extract", "generate", str(video), "-o", str(motion), "--projection", "360", "--profile", str(sim_profile),
              "--effects", "suggest", "--bass", "-q")
         doc = read_effects(motion)
         assert doc is not None and doc.bass is not None
@@ -239,7 +239,7 @@ def main() -> int:
         embed_into_motion(motion, doc)
         doc = read_effects(motion)
         assert doc is not None and doc.bass is not None
-        log(tool(args.fourdvr, "fx", "info", str(motion)).rstrip())
+        log(tool(args.fivedx, "fx", "info", str(motion)).rstrip())
 
         log("3/7 venue patch: everything through ESP32s")
         patch_text = (ROOT / "config" / "effects" / "patch.esp32.example.toml").read_text()
@@ -250,13 +250,13 @@ def main() -> int:
         patch_path.write_text(patch_text)
         patch = load_patch(patch_path)
         assert patch.output.esp32["port"] == fx_port and patch.output.esp32_audio is not None and patch.output.esp32_audio.bass_channels == [2]
-        listing = tool(args.fourdvr, "fx", "nodes", "--patch", str(patch_path), "--platforms", ",".join(PLATFORMS), "--seconds", "2")
+        listing = tool(args.fivedx, "fx", "nodes", "--patch", str(patch_path), "--platforms", ",".join(PLATFORMS), "--seconds", "2")
         log(listing.rstrip())
         rows = {line.split()[0]: line for line in listing.splitlines()[1:]}
         check("each ESP32 says what it has",
               "1 DMX line(s), audio 2 channel(s)" in rows[HOSTS["PLATFORM-01"]] and "1 DMX line(s)" in rows[HOSTS["PLATFORM-02"]]
               and "audio" not in rows[HOSTS["PLATFORM-02"]].split(" - ")[0] and "no answer" in rows[HOSTS["PLATFORM-03"]])
-        log(tool(args.fourdvr, "fx", "check", str(motion), "--patch", str(patch_path), "--platforms", ",".join(PLATFORMS)).rstrip())
+        log(tool(args.fivedx, "fx", "check", str(motion), "--patch", str(patch_path), "--platforms", ",".join(PLATFORMS)).rstrip())
 
         log("4/7 Control Server and show service")
         port = free_port()
@@ -287,10 +287,10 @@ def main() -> int:
                       for k, pid in enumerate(PLATFORMS))
             + f'\n[effects]\npatch = "{patch_path}"\nreference_platform = "{PLATFORMS[0]}"\n'
         )
-        listing = tool(args.fourdvr, "controller", "check-config", "-c", str(ctl))
+        listing = tool(args.fivedx, "controller", "check-config", "-c", str(ctl))
         (work / "logs/check-config.txt").write_text(listing)
-        check("fourdvr controller check-config accepts the configuration", "configuration OK" in listing and "output esp32" in listing)
-        procs.append(subprocess.Popen([args.fourdvr, "controller", "run", "-c", str(ctl)], stdout=(work / "logs/controller.log").open("wb"),
+        check("5dx controller check-config accepts the configuration", "configuration OK" in listing and "output esp32" in listing)
+        procs.append(subprocess.Popen([args.fivedx, "controller", "run", "-c", str(ctl)], stdout=(work / "logs/controller.log").open("wb"),
                                       stderr=subprocess.STDOUT))
 
         def platforms() -> list[dict[str, Any]]:
@@ -302,11 +302,11 @@ def main() -> int:
         wait_for(lambda: len([p for p in platforms() if p["state"] == "READY"]) == 3, 60, "three platforms READY")
         # is the venue ready? - asked while the show service is running: it must see everything and touch nothing
         (work / "admin-password.txt").write_text(ADMIN_PASSWORD)
-        venue_check = (args.fourdvr, "fx", "ready", "--patch", str(patch_path), "--platforms", ",".join(PLATFORMS), "-q")
+        venue_check = (args.fivedx, "fx", "ready", "--patch", str(patch_path), "--platforms", ",".join(PLATFORMS), "-q")
         said = tool(*venue_check, "--server", f"http://127.0.0.1:{port}", "--user", "admin", "--password-file",
                     str(work / "admin-password.txt"), "--programme", str(motion), ok=(1,))
         (work / "logs/venue-check-running.txt").write_text(said)
-        check("fourdvr fx ready while the show service runs: both boards answer and are left alone, the three platform controllers "
+        check("5dx fx ready while the show service runs: both boards answer and are left alone, the three platform controllers "
               "are connected, the board that is not there makes the venue NOT READY",
               said.count("the test was left out") == 2 and "PLATFORM-03: READY" in said and "is not known to the server" not in said
               and f"{HOSTS['PLATFORM-03']} (PLATFORM-03): no answer" in said and "NOT READY: 2 problem(s)" in said
@@ -474,7 +474,7 @@ def main() -> int:
         said = tool(*venue_check, ok=(1,))
         (work / "logs/venue-check-idle.txt").write_text(said)
         dark = [line.strip() for line in said.splitlines() if "went dark by itself" in line]
-        check("fourdvr fx ready with nobody sending: each board's DMX line is seen to go dark by itself when the frames stop",
+        check("5dx fx ready with nobody sending: each board's DMX line is seen to go dark by itself when the frames stop",
               len(dark) == 2 and "still active" not in said and "left out" not in said, "; ".join(d.split("signal loss: ")[-1] for d in dark))
     finally:
         for p in reversed(procs):

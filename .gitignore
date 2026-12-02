@@ -1,0 +1,35 @@
+# 5Dx Editor - what a working copy makes and the repository does not keep.
+# (5Dx Player, in player/, has an ignore file of its own.)
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# builds of the package, the AppImage and the Windows programs
+/build/
+/dist/
+/packaging/appimage/cache/
+/packaging/models/cache/
+/src/fivedx_extractor/models/
+
+# firmware: PlatformIO, and the host tests' programs (make -C firmware/esp32-actuator-bridge/test/host)
+.pio/
+*.o
+/firmware/esp32-actuator-bridge/test/host/test_link
+/firmware/esp32-actuator-bridge/test/host/test_link_small
+/firmware/esp32-actuator-bridge/test/host/test_fx
+/firmware/esp32-actuator-bridge/test/host/test_io
+/firmware/esp32-actuator-bridge/test/host/fxnode_sim
+/firmware/esp32-actuator-bridge/test/host/arduino_sim
+
+# projects being saved, editors
+*.5dx.tmp
+.vscode/
+.idea/
+*~

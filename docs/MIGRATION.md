@@ -1,16 +1,257 @@
 # Coming from an earlier version
 
-Nothing you have stops working, and nothing has to be converted: `.motion` files, projects
-(`.4dvr`), effects files (`.fx.json`), venue patches, controller configurations, platform
-profiles, device keys, the commands and the service all stay as they are. The Control Server needs
-no update; the VR Player only if questions of an interactive show should appear in the headsets.
+5Dx Editor 5.1.0 is Extended 4D Editor 3.6.0 under new names. It does the same things in the same
+way - but the names are in the commands, the files, the folders and the links to the boards and the
+players, so **nothing of 3.x is used as it is**: each thing is brought over once, as described here.
+(Extended 4D Editor was not in use in a theatre when the names changed; that is why nothing reads
+the earlier names any more.)
 
+* [From Extended 4D Editor 3.x to 5Dx Editor 5.1](#from-extended-4d-editor-3x-to-5dx-editor-51)
+* [Earlier changes, as they were written](#earlier-changes-as-they-were-written)
+
+## From Extended 4D Editor 3.x to 5Dx Editor 5.1
+
+### The names
+
+| | Extended 4D Editor 3.x | 5Dx Editor 5.1 |
+|---|---|---|
+| the program and its player | Extended 4D Editor, Extended 4D Player | 5Dx Editor, 5Dx Player |
+| commands | `fourdvr`, `fourdvr-server`, `fourdvr-motion`, `fourdvr-extract`; the window: `extended-4d-editor` (also `fourdvr-studio`, `fourdvr-extractor-gui`) | `5dx`, `5dx-server`, `5dx-motion`, `5dx-extract`; the window: `5dx-editor` |
+| downloads | `Extended-4D-Editor-3.6.0…`, `Extended-4D-Player-2.0.0…` | `5Dx-Editor-5.1.0…`, `5Dx-Player-5.1.0…` |
+| Python: what is installed, the packages inside | `extended-4d-editor`; `fourdvr_studio`, `fourdvr_motion`, `fourdvr_fx` … | `5dx-editor`; `fivedx_studio`, `fivedx_motion`, `fivedx_fx` … |
+| environment variables | `FOURDVR_THEATRE`, `FOURDVR_CONFIG`, `FOURDVR_MODELS`, `FOURDVR_STREAM_KEY` … | `FIVEDX_THEATRE`, `FIVEDX_CONFIG`, `FIVEDX_MODELS`, `FIVEDX_STREAM_KEY` … |
+| the theatre's folder | `~/Extended4D/theatre` | `~/5Dx/theatre` |
+| scene models and fixture files of your own | `~/.local/share/extended-4d-editor/` (Windows: `%LOCALAPPDATA%\Extended 4D Editor\`) | `~/.local/share/5dx-editor/` (`%LOCALAPPDATA%\5Dx Editor\`) |
+| services, their users and folders | `fourdvr-motion`, `fourdvr-server`, `fourdvr-stream`; `/etc/fourdvr…`, `/opt/fourdvr…`, `/var/lib/fourdvr…` | `fivedx-motion`, `fivedx-server`, `fivedx-stream`; `/etc/fivedx…`, `/opt/fivedx…`, `/var/lib/fivedx…` |
+| the server's database | `fourdvr.sqlite3` | `fivedx.sqlite3` |
+| project, live session | `.4dvr`, `.4dlive` | `.5dx`, `.5dlive` |
+| what the files call themselves | `4D-VR-THEATRE-MOTION` (first bytes `4DVRMOT`), `4D-VR-THEATRE-EFFECTS`, `4D-VR-THEATRE-STUDIO-PROJECT`, `4D-LIVE-SESSION`, `4DVR-PLATFORM-ISO8855` | `5dx-motion` (first bytes `5DMOTION`), `5dx-effects`, `5dx-project`, `5dx-live-session`, `5dx-platform-iso8855` |
+| the server's protocol | `4D-VR-THEATRE/1` | `5dx/1` |
+| the links to the boards | packets beginning `4DMC`, `4DMS`, `4DFX`; firmware 1.x | `5DMC`, `5DMS`, `5DFX`; firmware 2.0.0 |
+| firmware settings and libraries | `FDVR_…`; `fourdvr_link`, `fourdvr_io`, `fourdvr_fx` | `FIVEDX_…`; `fivedx_link`, `fivedx_io`, `fivedx_fx` |
+| open live format, the hub's protocol | `"4dlive": 1` ("4DLIVE"), "4DPLAY" | `"5dlive": 1` ("5DLIVE"), "5DPLAY" |
+| FlightGear | `fourdvr.xml`, lines beginning `4DFG1` | `fivedx.xml`, lines beginning `5DFG1` |
+| Godot add-on | `addons/fourd_theatre`, autoload `FourD`, settings `fourd_theatre/…`, `--fourd-url` … | `addons/fivedx`, autoload `FiveDx`, settings `fivedx/…`, `--5dx-url` … |
+| the player on a headset | `org.theatre4d.vrplayer` | `org.fivedx.player` |
+| DMX source name (sACN) | "4D VR Theatre" | "5Dx" |
+
+Not changed: what the program does and how it computes; the keys of platform profiles,
+`theatre.toml`, `controller.toml`, `server.toml`, `live.toml`, `play.toml` and venue patches; the
+extensions `.motion` and `.fx.json`; every port; everything in a packet after its first four bytes;
+the devices' names (`VR-01`, `PLATFORM-01`); the server's web address and its API.
+
+### What to do
+
+1. **The program.**
+   * AppImage: use `5Dx-Editor-5.1.0-x86_64.AppImage` and delete the earlier file; make symbolic
+     links and the desktop entry again under the new names (INSTALL.md §1, APPIMAGE.md §1).
+   * Python environment: `pip uninstall extended-4d-editor`, then install from the unzipped
+     `5Dx-Editor` folder (INSTALL.md §2). The scene models move with
+     `mv ~/.local/share/extended-4d-editor ~/.local/share/5dx-editor`.
+   * Windows: uninstall *Extended 4D Editor* first. The installer of 5Dx Editor is another program
+     to Windows and does not replace it.
+   * In scripts of your own, `fourdvr` becomes `5dx` and `FOURDVR_…` becomes `FIVEDX_…`.
+2. **Files** - `.motion`, `.fx.json`, projects (`.4dvr`) and live sessions (`.4dlive`) - are
+   converted with the script at the end of this section. The motion samples, the effects and the
+   analysis in them are not touched: only what the files call themselves.
+3. **The theatre's folder.** `5dx theatre init` makes a new one, `~/5Dx/theatre`. Copy your
+   `theatre.toml` from `~/Extended4D/theatre` over the new one (its keys are the same), start the
+   theatre and add the videos again, each with its converted `.motion` file (`5dx theatre add`,
+   or **Add a video…**). The server's data folder is not taken over: its motion files are in the
+   earlier form. The devices' keys are new, because the server's secret is new - write the
+   players' setup files again (`5dx theatre players`). To keep the keys, copy
+   `server-data/secret.key` from the old folder into the new `server-data/` before the theatre is
+   started for the first time.
+4. **A show PC or a server PC with services.** Install as a new installation (INSTALL.md §3,
+   CONTROL_SERVER.md §5): the unit, its user and its folders have new names. Copy
+   `controller.toml`, `platforms/`, `effects/` and `keys/` from `/etc/fourdvr-motion` to
+   `/etc/fivedx-motion` and change the paths in `controller.toml` that name the old folders
+   (`cache_dir`). Then remove the earlier one:
+   `sudo systemctl disable --now fourdvr-motion && sudo rm /etc/systemd/system/fourdvr-motion.service`,
+   its folders `/opt/fourdvr-motion`, `/etc/fourdvr-motion`, `/var/lib/fourdvr-motion`, and its user
+   (`sudo userdel fourdvr-motion`). The same for `fourdvr-server` and `fourdvr-stream`. A Control
+   Server as a service starts with an empty data folder; add its programmes again.
+5. **The boards.** Flash every ESP32 and Arduino with the firmware of this package (2.0.0;
+   INSTALL.md, "ESP32 and Arduino firmware"). Settings you gave as build flags are renamed:
+   `-D FDVR_PLATFORM_ID=2` is `-D FIVEDX_PLATFORM_ID=2`. Values you changed in `include/config.h`
+   are entered again in the new file. A board that keeps a firmware 1.x does not answer.
+6. **The players.** Install 5Dx Player 5.1.0 on every headset and PC and give each its
+   `config.json` again (its keys are the same; `tools/provision_headset.sh` of the player does
+   both on a headset). It is another app to the headset: remove the earlier one with
+   `adb uninstall org.theatre4d.vrplayer`. The videos are downloaded once more.
+7. **Programs of your own.**
+   * A Godot game with the add-on: delete `addons/fourd_theatre`, write the new one with
+     `5dx play addon -o YOUR_PROJECT`, switch the plug-in **5Dx** on, and replace `FourD.` by
+     `FiveDx.` in your scripts; the settings are `fivedx/url`, `fivedx/seat`, `fivedx/role`,
+     `fivedx/key`, `fivedx/auto_connect`.
+   * A sender of the open live format: the key `"4dlive": 1` is `"5dlive": 1`
+     (`5dx live sender godot|unity|python` writes new senders).
+   * FlightGear: write the protocol file again (`5dx live sender flightgear -o fivedx.xml`) and
+     start FlightGear with `--generic=socket,out,60,HOST,47011,udp,fivedx`.
+   * A device or program that speaks the server's protocol itself: the protocol's name is
+     `5dx/1`, also in the text the device key signs (PROTOCOL.md §3).
+8. **DMX.** On the network the sender is now called "5Dx" and has a new sender id (CID). A console
+   or node that chooses its source by name may need a look. A venue patch that sets `source_name`
+   itself keeps what it says.
+9. **Browsers.** The operator's page of the Control Server asks for the sign-in again; a phone in
+   an interactive show chooses its seat again.
+
+### The script for the files
+
+Save it as `to5dx.py` and run it with the Editor's Python (`python3 to5dx.py ride.motion
+ride.4dvr lap.4dlive`; with the AppImage, extracted once:
+`squashfs-root/usr/python/bin/python3 to5dx.py …`). It was tried on a programme with effects and
+a bass track, an effects file, a project and a recorded session of 3.6.0: 5.1.0 reads them, the
+motion samples are the same bit for bit, and the project exports the motion it exported before.
+
+```python
+#!/usr/bin/env python3
+"""Files of Extended 4D Editor 3.x for 5Dx Editor 5.1:    python3 to5dx.py FILE [FILE ...]
+
+    NAME.motion    written again under its name; the file as it was is kept as NAME.motion.3x
+    NAME.fx.json   the same (NAME.fx.json.3x)
+    NAME.4dvr      a project: written as NAME.5dx, the old file stays
+    NAME.4dlive    a live session: written as NAME.5dlive, the old file stays (needs NumPy)
+"""
+import json
+import struct
+import sys
+from pathlib import Path
+
+NAMES = {
+    "4D-VR-THEATRE-MOTION": "5dx-motion",
+    "4DVR-PLATFORM-ISO8855": "5dx-platform-iso8855",
+    "4D-VR-THEATRE-EFFECTS": "5dx-effects",
+    "4D-VR-THEATRE-STUDIO-PROJECT": "5dx-project",
+    "4D-LIVE-SESSION": "5dx-live-session",
+}
+
+
+def renamed(x):
+    if isinstance(x, dict):
+        return {k: renamed(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [renamed(v) for v in x]
+    return NAMES.get(x, x) if isinstance(x, str) else x
+
+
+def compact(data, **how):
+    return json.dumps(data, separators=(",", ":"), allow_nan=False, **how)
+
+
+def motion(data):
+    if data[:8] != b"4DVRMOT\0":
+        raise ValueError("not a .motion file of Extended 4D Editor")
+    major, minor, length = struct.unpack_from("<HHI", data, 8)
+    header = compact(renamed(json.loads(data[16:16 + length])), sort_keys=True).encode()
+    header += b" " * (-(16 + len(header)) % 8)
+    return b"5DMOTION" + struct.pack("<HHI", major, minor, len(header)) + header + data[16 + length:]
+
+
+def session(src, dst):
+    import numpy as np
+
+    with np.load(src, allow_pickle=False) as z:
+        arrays = {name: z[name] for name in z.files}
+    arrays["header"] = np.array(json.dumps(renamed(json.loads(str(arrays["header"])))))
+    with open(dst, "wb") as fh:
+        np.savez_compressed(fh, **arrays)
+
+
+def keep(path):
+    old = path.with_name(path.name + ".3x")
+    if old.exists():
+        raise ValueError(f"{old.name} is there already: this file was converted before")
+    path.rename(old)
+    return old
+
+
+def convert(path):
+    name = path.name.lower()
+    if name.endswith(".motion"):
+        new = motion(path.read_bytes())
+        keep(path)
+        path.write_bytes(new)
+        return path
+    if name.endswith(".fx.json"):
+        new = compact(renamed(json.loads(path.read_text(encoding="utf-8")))) + "\n"
+        keep(path)
+        path.write_text(new, encoding="utf-8")
+        return path
+    if name.endswith(".4dvr"):
+        out = path.with_suffix(".5dx")
+        out.write_text(compact(renamed(json.loads(path.read_text(encoding="utf-8")))) + "\n", encoding="utf-8")
+        return out
+    if name.endswith(".4dlive"):
+        out = path.with_suffix(".5dlive")
+        session(path, out)
+        return out
+    raise ValueError("not a .motion, .fx.json, .4dvr or .4dlive file")
+
+
+if __name__ == "__main__":
+    failed = 0
+    for arg in sys.argv[1:]:
+        try:
+            print(f"{arg} -> {convert(Path(arg))}")
+        except (OSError, ValueError, KeyError, struct.error) as exc:
+            failed = 1
+            print(f"{arg}: {exc}", file=sys.stderr)
+    sys.exit(failed if len(sys.argv) > 1 else 2)
+```
+
+A project names its video and its `.motion` file by their paths: leave them where they are, or
+next to the project.
+
+# Earlier changes, as they were written
+
+The sections below are kept as they were written for the versions they belong to. They tell what
+changed from one version of Extended 4D Editor (and of the programs before it) to the next, and
+they name everything as it was called then: `fourdvr`, `.4dvr`, firmware 1.x. Nothing in them
+has to be done for 5Dx Editor 5.1.
+
+* [From Extended 4D Editor 3.5](#from-extended-4d-editor-35)
+* [From Extended 4D Editor 3.4](#from-extended-4d-editor-34)
 * [From Extended 4D Editor 3.3](#from-extended-4d-editor-33)
 * [From Extended 4D Editor 3.2](#from-extended-4d-editor-32)
 * [From Extended 4D Editor 3.1](#from-extended-4d-editor-31)
 * [From Extended 4D Editor 3.0](#from-extended-4d-editor-30)
 * [From 4D VR Theatre Studio 2.0](#from-4d-vr-theatre-studio-20)
 * [From Motion Extractor 1.1 and Motion Controller 1.0](#from-motion-extractor-11-and-motion-controller-10)
+
+## From Extended 4D Editor 3.5
+
+Replace the AppImage (`Extended-4D-Editor-3.6.0-x86_64.AppImage`) or update the installation.
+Everything of 3.5 keeps working as it is; 3.6 adds one thing: an Arduino can be the board of a
+platform on servo arms ([SERVO_ARMS.md](SERVO_ARMS.md) §3).
+
+* Profiles and `theatre.toml` need no change. `serial:///dev/ttyUSB0?baud=921600` means an ESP32
+  as before; the new way to write it is `serial:///dev/ttyUSB0?board=esp32`, and an Arduino is
+  `serial:///dev/ttyACM0?board=arduino`. The Control Server window shows a serial address as a
+  port and a board, and writes it back in the new form when the platform is changed there.
+* ESP32 boards need no new firmware: 1.5.0 differs from 1.4.0 only in the Arduino build. A serial
+  address with an option other than `board`, `baud` and `settle` was ignored before and is now
+  refused when the profile is read.
+* The players: Extended 4D Player 2.0.0 (headsets, and Windows and Linux PCs for screens, domes
+  and PC VR) or VR Player 1.x; the Control Server serves both.
+
+## From Extended 4D Editor 3.4
+
+Replace the AppImage (`Extended-4D-Editor-3.5.0-x86_64.AppImage`) or update the installation.
+Everything of 3.4 keeps working as it is; 3.5 adds two things.
+
+* **The Control Server is inside** ([CONTROL_SERVER.md](CONTROL_SERVER.md)). A Control Server 1.0
+  that runs on a server PC can stay there: nothing in its protocol, API or database changed, and the
+  show service connects to it as before. To move it into this package, stop it and point the new one
+  at its data: `fourdvr server -c /etc/fourdvr/server.toml serve` reads the same `server.toml` and the
+  same data folder (make a backup first: `fourdvr-server backup`). The Editor's Control Server window
+  keeps a theatre of its own in `~/Extended4D/theatre`; it does not look for an installed server.
+* **Servo arms** ([SERVO_ARMS.md](SERVO_ARMS.md)): a new kind of profile (`[actuators] type =
+  "rotary"`) and firmware 1.4.0 with the `-servo` environments. Profiles of linear actuators and
+  boards with firmware 1.0.0–1.3.0 are untouched; a show service or Editor before 3.5 refuses a
+  servo profile (it misses `min_length`).
+* The extras `studio`, `all` and `dev` now install FastAPI, Uvicorn and SQLAlchemy as well (the
+  Control Server); the plain installation and `show` do not.
 
 ## From Extended 4D Editor 3.3
 
@@ -249,8 +490,10 @@ websockets — no desktop toolkit, no video libraries.
 
 ## Versions that work together
 
-| This program | Control Server | VR Player | ESP32 firmware | `.motion` |
+| This program | Control Server | Player | Firmware | `.motion` |
 |---|---|---|---|---|
+| 5Dx Editor 5.1.0 | inside the Editor | 5Dx Player 5.1.0 | 2.0.0 | 1.0 (`5dx-motion`; effects optional) |
+| Extended 4D Editor 3.6.0, 3.5.0 | inside the Editor, or 1.0.0 | Extended 4D Player 2.0.0; VR Player 1.0.0, or 1.1.0 for questions in the headsets | as 3.4.0; servo arms: 1.4.0 or later; an Arduino: 1.5.0 | 1.0 (effects optional) |
 | Extended 4D Editor 3.4.0 | 1.0.0 (films; an interactive show follows it only for questions inside a film) | 1.0.0; 1.1.0 for questions in the headsets | motion: 1.0.0 or later; effects through a board: 1.1.0 or later; seat buttons: 1.2.0 or later; analog outputs, valves, sensors, ready input, 2–5 actuators: 1.3.0 | 1.0 (effects optional) |
 | Extended 4D Editor 3.3.0 | 1.0.0 (films; an interactive show follows it only for questions inside a film) | 1.0.0; 1.1.0 for questions in the headsets | motion: 1.0.0 or later; effects through a board: 1.1.0 or later; seat buttons: 1.2.0 | 1.0 (effects optional) |
 | Extended 4D Editor 3.2.0 | 1.0.0 (not used by the live mode) | unchanged | motion: 1.0.0 or 1.1.0; effects through a board: 1.1.0 | 1.0 (effects optional) |
@@ -261,3 +504,6 @@ websockets — no desktop toolkit, no video libraries.
 A show PC still running Motion Controller 1.0 plays files that contain effects as motion only.
 A show PC still running Studio 2.0 plays files made with 3.0, with the note on the four new effect
 names above.
+
+The rows do not mix across the change of names: 5Dx Editor 5.1.0 works with 5Dx Player 5.1.0 and
+firmware 2.0.0 only, and reads `.motion` files of the rows below after they are converted (above).

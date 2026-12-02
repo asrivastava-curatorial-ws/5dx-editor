@@ -1,4 +1,4 @@
-// Host unit tests for the effects-node core (lib/fourdvr_fx). Build and run with:
+// Host unit tests for the effects-node core (lib/fivedx_fx). Build and run with:
 //   make -C firmware/esp32-actuator-bridge/test/host
 #include <math.h>
 #include <stdio.h>
@@ -9,9 +9,9 @@
 #include <string>
 #include <vector>
 
-#include "fourdvr_fx.h"
+#include "fivedx_fx.h"
 
-using namespace fdvr::fx;
+using namespace fivedx::fx;
 
 static int g_failed = 0, g_checks = 0;
 #define CHECK(cond)                                                     \
@@ -39,7 +39,7 @@ static void put32(std::vector<uint8_t>& v, uint32_t x) {
 }
 
 static std::vector<uint8_t> packet(uint8_t type, uint8_t node, uint32_t seq, const std::vector<uint8_t>& payload) {
-  std::vector<uint8_t> p = {'4', 'D', 'F', 'X', kVersionMajor, kVersionMinor, type, node};
+  std::vector<uint8_t> p = {'5', 'D', 'F', 'X', kVersionMajor, kVersionMinor, type, node};
   put32(p, seq);
   p.insert(p.end(), payload.begin(), payload.end());
   put32(p, crc32(p.data(), p.size()));
@@ -76,7 +76,7 @@ static void test_crc() {
   CHECK(crc32(nullptr, 0) == 0u);
 }
 
-// The controller's packets (fourdvr fx test-vectors): every "ok" line is accepted with these fields, every
+// The controller's packets (5dx fx test-vectors): every "ok" line is accepted with these fields, every
 // "bad" line is refused, and the INFO packet is built byte for byte.
 static void test_vectors(const char* path) {
   std::ifstream f(path);
@@ -203,8 +203,8 @@ static void test_inputs() {
   CHECK(decode(out, kInputSize, p) == Decode::Ok && p.payload[0] == 0x02 && p.payload[2] == 3);
   uint8_t info[kInfoSize];
   CHECK(n.makeInfo(1100, info) == kInfoSize);
-  CHECK((info[kHeaderSize + 14] & kCapInputs) != 0 && info[kHeaderSize + 25] == 0x02 && info[kHeaderSize + 12] == 0x01
-        && info[kHeaderSize + 13] == 0x01);                            // capability, levels, firmware 1.1
+  CHECK((info[kHeaderSize + 14] & kCapInputs) != 0 && info[kHeaderSize + 25] == 0x02 && info[kHeaderSize + 12] == 0x00
+        && info[kHeaderSize + 13] == 0x02);                            // capability, levels, firmware 2.0
   const uint32_t late = 0xFFFFFFF0u;                                   // across the wrap of the millisecond counter
   n.setInputs(0x00, late);
   n.setInputs(0x00, late + 30);

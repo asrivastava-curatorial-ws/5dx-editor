@@ -7,11 +7,11 @@ from pathlib import Path
 
 import numpy as np
 
-from fourdvr_motion import motionfile
-from fourdvr_motion.content_cache import MotionCache
-from fourdvr_motion.drivers import SimulationDriver
-from fourdvr_motion.platform_config import PlatformConfig
-from fourdvr_motion.runtime import PlatformRuntime
+from fivedx_motion import motionfile
+from fivedx_motion.content_cache import MotionCache
+from fivedx_motion.drivers import SimulationDriver
+from fivedx_motion.platform_config import PlatformConfig
+from fivedx_motion.runtime import PlatformRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "config" / "platforms" / "example-electric-6dof.toml"

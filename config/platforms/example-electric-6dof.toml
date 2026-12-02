@@ -14,7 +14,7 @@ link_timeout_ms = 250              # no STATUS from the ESP32 for this long => l
 
 # Joint coordinates in metres. Base frame: X forward, Y left, Z up, origin on the floor at the centre.
 # Platform joints are given in the platform frame (origin at the platform's centre, same axes at neutral).
-# Generated with: fourdvr-motion geometry --base-radius 0.75 --platform-radius 0.55 \
+# Generated with: 5dx-motion geometry --base-radius 0.75 --platform-radius 0.55 \
 #   --base-pair-angle 20 --platform-pair-angle 20 --neutral-length 0.80 --rotation-centre 0,0,0.60
 [geometry]
 base_joints = [

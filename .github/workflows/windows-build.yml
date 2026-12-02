@@ -1,12 +1,12 @@
-# Builds Extended 4D Editor for Windows: the programs (PyInstaller) and their installer (Inno Setup).
+# Builds 5Dx Editor for Windows: the programs (PyInstaller) and their installer (Inno Setup).
 #
 #   Actions > "Windows build" > Run workflow        a build of the current state; the results are "artifacts"
-#   git tag v3.4.0 && git push origin v3.4.0         the same, and the files are attached to the release v3.4.0
+#   git tag v5.1.0 && git push origin v5.1.0         the same, and the files are attached to the release v5.1.0
 #
 # What comes out:
-#   Extended-4D-Editor-<version>-windows-x64-setup.exe     the installer
-#   Extended-4D-Editor-<version>-windows-x64.zip           the same programs as a folder: unpack and run
-#   windows-test-log.txt                                   the test suite's output on Windows
+#   5Dx-Editor-<version>-windows-x64-setup.exe     the installer
+#   5Dx-Editor-<version>-windows-x64.zip           the same programs as a folder: unpack and run
+#   windows-test-log.txt                           the test suite's output on Windows
 #
 # docs/WINDOWS.md explains it. This workflow was written without a Windows machine: its first run is its test.
 name: Windows build
@@ -44,7 +44,7 @@ jobs:
         run: |
           $v = (Get-Content VERSION -Raw).Trim()
           "version=$v" >> $env:GITHUB_OUTPUT
-          Write-Host "Extended 4D Editor $v"
+          Write-Host "5Dx Editor $v"
 
       - name: Install the program and the build tools
         run: |
@@ -69,17 +69,17 @@ jobs:
 
       - name: Build the programs
         run: |
-          if (Test-Path build/models/manifest.json) { $env:FOURDVR_MODELS_DIR = (Resolve-Path build/models).Path }
-          pyinstaller --noconfirm --clean packaging/windows/extended-4d-editor.spec
-          Get-ChildItem dist/Extended-4D-Editor | Select-Object Name, Length | Format-Table
+          if (Test-Path build/models/manifest.json) { $env:FIVEDX_MODELS_DIR = (Resolve-Path build/models).Path }
+          pyinstaller --noconfirm --clean packaging/windows/5dx-editor.spec
+          Get-ChildItem dist/5Dx-Editor | Select-Object Name, Length | Format-Table
 
       - name: Try the built programs
         env:
           PYTHONUTF8: "1"
         run: |
-          $exe = "dist/Extended-4D-Editor/fourdvr.exe"
+          $exe = "dist/5Dx-Editor/5dx.exe"
           function Check($what) { if ($LASTEXITCODE -ne 0) { Write-Error "$what failed with exit code $LASTEXITCODE"; exit 1 } }
-          & $exe version; Check "fourdvr version"
+          & $exe version; Check "5dx version"
           if ((& $exe version).Trim() -ne "${{ steps.version.outputs.version }}") { Write-Error "wrong version"; exit 1 }
           & $exe --help | Out-Null; Check "help"
           & $exe live sources | Out-Null; Check "live sources"
@@ -100,7 +100,7 @@ jobs:
           if ($run.ExitCode -ne 0) { Write-Error "play run ended with $($run.ExitCode)"; exit 1 }
           # the window: it must come up and stay up
           $env:QT_QPA_PLATFORM = "offscreen"
-          $gui = Start-Process -FilePath "dist/Extended-4D-Editor/Extended 4D Editor.exe" -PassThru
+          $gui = Start-Process -FilePath "dist/5Dx-Editor/5Dx Editor.exe" -PassThru
           Start-Sleep -Seconds 12
           if ($gui.HasExited) { Write-Error "the Editor's window ended by itself (exit code $($gui.ExitCode))"; exit 1 }
           Stop-Process -Id $gui.Id -Force
@@ -111,7 +111,7 @@ jobs:
         env:
           PYTHONUTF8: "1"
         run: |
-          $exe = "dist/Extended-4D-Editor/fourdvr.exe"
+          $exe = "dist/5Dx-Editor/5dx.exe"
           $run = Start-Process -FilePath $exe -ArgumentList "play","run","-c","smoke-play.toml","--simulate","--no-sound","--start","--seconds","14","--port","47121" -PassThru -NoNewWindow -RedirectStandardOutput smoke-sim.txt -RedirectStandardError smoke-sim-err.txt
           Start-Sleep -Seconds 6
           & $exe play bots -c smoke-play.toml --url ws://127.0.0.1:47121/ws --game --seconds 5
@@ -120,15 +120,34 @@ jobs:
           Get-Content smoke-sim-err.txt | Select-Object -Last 10
           if ($run.ExitCode -ne 0) { Write-Error "play run --simulate ended with $($run.ExitCode)"; exit 1 }
 
+      - name: The theatre on this computer - Control Server and motion controller (reported; does not stop the build)
+        continue-on-error: true
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          $exe = "dist/5Dx-Editor/5dx.exe"
+          & $exe server --version
+          & $exe controller check-platform config/platforms/example-rotary-6dof.toml
+          & $exe theatre -d smoke-theatre init --port 47180 --players 1
+          & $exe theatre -d smoke-theatre platform --profile config/platforms/example-rotary-6dof.toml --simulate
+          & $exe theatre -d smoke-theatre up
+          Start-Sleep -Seconds 6
+          & $exe theatre -d smoke-theatre status
+          $status = (& $exe theatre -d smoke-theatre status) -join "`n"
+          & $exe theatre -d smoke-theatre down
+          Get-Content smoke-theatre/logs/server.log -ErrorAction SilentlyContinue | Select-Object -Last 8
+          Get-Content smoke-theatre/logs/controller.log -ErrorAction SilentlyContinue | Select-Object -Last 8
+          if ($status -notmatch "PLATFORM-01\s+CONNECTED") { Write-Error "the motion controller did not reach the Control Server"; exit 1 }
+
       - name: Folder as a ZIP
         run: |
-          Compress-Archive -Path dist/Extended-4D-Editor -DestinationPath "dist/Extended-4D-Editor-${{ steps.version.outputs.version }}-windows-x64.zip"
+          Compress-Archive -Path dist/5Dx-Editor -DestinationPath "dist/5Dx-Editor-${{ steps.version.outputs.version }}-windows-x64.zip"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Extended-4D-Editor-${{ steps.version.outputs.version }}-windows-x64-zip
+          name: 5Dx-Editor-${{ steps.version.outputs.version }}-windows-x64-zip
           path: |
-            dist/Extended-4D-Editor-*-windows-x64.zip
+            dist/5Dx-Editor-*-windows-x64.zip
             windows-test-log.txt
           if-no-files-found: error
 
@@ -142,8 +161,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Extended-4D-Editor-${{ steps.version.outputs.version }}-windows-x64-setup
-          path: dist/Extended-4D-Editor-*-windows-x64-setup.exe
+          name: 5Dx-Editor-${{ steps.version.outputs.version }}-windows-x64-setup
+          path: dist/5Dx-Editor-*-windows-x64-setup.exe
           if-no-files-found: error
 
       - name: Attach to the release
@@ -151,5 +170,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/Extended-4D-Editor-*-windows-x64-setup.exe
-            dist/Extended-4D-Editor-*-windows-x64.zip
+            dist/5Dx-Editor-*-windows-x64-setup.exe
+            dist/5Dx-Editor-*-windows-x64.zip

@@ -1,7 +1,7 @@
 # The Editor — user guide
 
-Start it with `fourdvr` (or double-click the AppImage). `fourdvr ride.mp4`, `fourdvr ride.4dvr` and
-`fourdvr ride.motion` open a video, a saved project or an existing motion file directly.
+Start it with `5dx` (or double-click the AppImage). `5dx ride.mp4`, `5dx ride.5dx` and
+`5dx ride.motion` open a video, a saved project or an existing motion file directly.
 
 ![The Editor: video, 3D platform preview, and the timeline with the motion lanes; the options of the selected lane on the right](images/editor-motion.png)
 
@@ -28,7 +28,7 @@ what comes next.
 
 | Button | What it does |
 |---|---|
-| **1 Open…** | a video to make a programme from, a saved project (`.4dvr`), or a finished `.motion` file whose effects you want to change |
+| **1 Open…** | a video to make a programme from, a saved project (`.5dx`), or a finished `.motion` file whose effects you want to change |
 | **2 Analyse video** | works out the motion, the vibration and bass, and a draft of the effects — everything the video can tell |
 | **3 Check** | the motion against the platform's limits, the effects against the venue's limits |
 | **4 Export .motion…** | writes the one file the theatre plays |
@@ -36,7 +36,7 @@ what comes next.
 Between 2 and 3 you edit on the timeline as much or as little as you like. A video that has only
 been analysed is already a complete programme.
 
-Work is saved as a **project** (`File ▸ Save project`, `.4dvr`): settings, the analysis, what was
+Work is saved as a **project** (`File ▸ Save project`, `.5dx`): settings, the analysis, what was
 found in the video, the manual motion and the effects. The project refers to the video by path and
 checksum; keep them together (a project next to its video still opens after the folder was moved).
 `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo every change to manual motion and effects.
@@ -309,8 +309,8 @@ reproduce 45 Hz), and no DMX is sent.
 LIVE drives real devices. Clear the room of people who do not expect fog, water, heat, scent or
 flashing light; the Editor asks before it goes live on a network, USB or ESP32 output.
 
-No devices on your desk? Run `fourdvr fx monitor` in a terminal on any PC of the effects network
-(it prints the DMX that arrives), or `fourdvr controller esp32-sim` for a simulated ESP32 board.
+No devices on your desk? Run `5dx fx monitor` in a terminal on any PC of the effects network
+(it prints the DMX that arrives), or `5dx controller esp32-sim` for a simulated ESP32 board.
 
 ## 4 · Export
 
@@ -318,6 +318,12 @@ No devices on your desk? Run `fourdvr fx monitor` in a terminal on any PC of the
 header, the effects and the bass track. Upload the video **and** this file to the programme on the
 Control Server, validate and publish there — the same procedure as before. The status line names
 what the file contains ("motion only", or the number of effect tracks and the bass track).
+
+**5 Control Server…** (`Ctrl+Shift+K`) opens the theatre on this computer: start the
+Control Server, **Add a video…** (the video and the file just exported are offered; its code is the
+Programme ID), see the headsets and platforms, and play the code. A platform's board on a USB cable
+is chosen there, with its port and its kind - ESP32 or Arduino
+([CONTROL_SERVER.md](CONTROL_SERVER.md); a first test with one board: [FIRST_TEST.md](FIRST_TEST.md)).
 
 `File ▸ Export effects (.fx.json)…` writes the effects alone, `Import effects…` reads them from a
 `.fx.json` or from another `.motion` file — to reuse a set of cues, or to hand the effects to
@@ -335,17 +341,17 @@ the new file to the Control Server in place of the old one.
 ## A programme from a live session
 
 A game, a simulator or any experience that sends telemetry can be recorded while it runs
-(`fourdvr live run … --record`, or R in the live window — [LIVE.md](LIVE.md) §11). The result is a
-`.4dlive` file, and **1 Open…** takes it like any other file:
+(`5dx live run … --record`, or R in the live window — [LIVE.md](LIVE.md) §11). The result is a
+`.5dlive` file, and **1 Open…** takes it like any other file:
 
 1. choose the platform in the *Programme* tab first (*Platform profile*) and set the programme
    number — the motion is fitted to and validated for that platform;
-2. **1 Open…** the `.4dlive` file. The Editor asks for the **video of the session** — a screen or
+2. **1 Open…** the `.5dlive` file. The Editor asks for the **video of the session** — a screen or
    360° capture made while it ran. A programme belongs to a video: the Control Server accepts the
    motion file only together with the video it was made for, so without one (*No video*) the
    result can be looked at and tried here, but not published. Where the video begins in the
    session is found by comparing the picture with the recording; if that fails, the status line
-   says so and the video is taken to begin with the session (`fourdvr live convert --offset`
+   says so and the video is taken to begin with the session (`5dx live convert --offset`
    sets it by hand);
 3. the Editor makes the programme — motion with the same perceptual cueing as for a video, but
    from measured accelerations and rotations instead of an estimate; the session's wind,
@@ -357,7 +363,7 @@ A game, a simulator or any experience that sends telemetry can be recorded while
 
 Opening the same session again asks whether to open the programme already made (with your changes
 to its effects) or to make it again. For other strengths, a part of the session only, or another
-kind of vehicle: `fourdvr live convert` has `--gain`, `--start` / `--end`, `--offset` and `--kind`
+kind of vehicle: `5dx live convert` has `--gain`, `--start` / `--end`, `--offset` and `--kind`
 ([CLI.md](CLI.md)).
 
 *Live ▸ Stream the video to the devices on the network…* offers the video that is open to phones,

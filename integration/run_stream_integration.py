@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """End-to-end test of the stream server - a real server process, fifty simulated viewers, real browsers.
 
-    python3 integration/run_stream_integration.py [--fourdvr /path/to/fourdvr] [--server /path/to/fourdvr-server]
-                                                 [--viewers 50] [--no-browser] [--keep]
+    python3 integration/run_stream_integration.py [--5dx /path/to/5dx] [--server /path/to/5dx-server]
+                                                  [--viewers 50] [--no-browser] [--keep]
 
 What runs:
 
-    the stream server   fourdvr stream serve FOLDER       (test videos made with 'fourdvr stream test-video')
-    fifty viewers       fourdvr stream probe              first as fast as it comes, then at the video's pace
+    the stream server   5dx stream serve FOLDER           (test videos made with '5dx stream test-video')
+    fifty viewers       5dx stream probe                  first as fast as it comes, then at the video's pace
     four browsers       headless Chromium (Playwright)    the viewer's page: one joined by a click, three by themselves
     the operator        the server's control address, and the operator's page in a fifth browser
 
@@ -21,7 +21,7 @@ With a Control Server (--server): a programme is published there and played by t
 service with a simulated platform - while a second stream server follows it (--follow): browsers on that stream
 show the programme at the position the Control Server's timeline has, through PLAY, PAUSE, RESUME and STOP.
 
-This script needs nothing of the product but its command (--fourdvr); it runs with any Python 3.10+. The browser
+This script needs nothing of the product but its command (--5dx); it runs with any Python 3.10+. The browser
 part needs Playwright for Python with its Chromium (pip install playwright; playwright install chromium);
 --no-browser leaves it out. H.264 is not in that Chromium, so the test videos use the open codecs VP8 and VP9.
 What a real phone, tablet, television or headset makes of the page is not part of this test.
@@ -100,8 +100,8 @@ def wait_for(cond: Any, timeout: float, what: str) -> Any:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--fourdvr", default=shutil.which("fourdvr") or str(Path(sys.executable).with_name("fourdvr")),
-                    help="the fourdvr command to test (an installation's, or the AppImage's AppRun)")
+    ap.add_argument("--5dx", dest="fivedx", default=shutil.which("5dx") or str(Path(sys.executable).with_name("5dx")),
+                    help="the 5dx command to test (an installation's, or the AppImage's AppRun)")
     ap.add_argument("--server", default="", help="Control Server command: adds the part that follows the theatre's show")
     ap.add_argument("--viewers", type=int, default=50)
     ap.add_argument("--no-browser", action="store_true", help="without the browser part")
@@ -119,7 +119,7 @@ def main() -> int:
     if args.server and shutil.which(args.server) is None and not Path(args.server).is_file():
         log(f"error: Control Server command '{args.server}' not found")
         return 2
-    work = Path(tempfile.mkdtemp(prefix="fourdvr-stream-it-"))
+    work = Path(tempfile.mkdtemp(prefix="5dx-stream-it-"))
     videos = work / "videos"
     videos.mkdir()
     results: list[tuple[str, bool, str]] = []
@@ -130,7 +130,7 @@ def main() -> int:
         log(f"   {'ok  ' if ok else 'FAIL'}  {name}" + (f"  [{detail}]" if detail else ""))
 
     def tool(*argv: str, timeout: float = 300.0, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([args.fourdvr, *argv], capture_output=True, text=True, timeout=timeout,
+        return subprocess.run([args.fivedx, *argv], capture_output=True, text=True, timeout=timeout,
                               env={**os.environ, **(env or {})})
 
     def start(name: str, *argv: str, env: dict[str, str] | None = None) -> subprocess.Popen[Any]:
@@ -148,14 +148,14 @@ def main() -> int:
                 tool("stream", "test-video", "-o", str(videos / "grid_360.webm"), "--size", "1280x640", "--seconds", "20",
                      "--projection", "360", "--quiet"),
                 tool("stream", "test-video", "-o", str(videos / "clip.mp4"), "--size", "320x180", "--seconds", "5", "--quiet")]
-        check("'fourdvr stream test-video' makes a VP9 MP4, a 360-degree VP8 WebM and an H.264 MP4",
+        check("'5dx stream test-video' makes a VP9 MP4, a 360-degree VP8 WebM and an H.264 MP4",
               all(m.returncode == 0 for m in made) and all((videos / n).stat().st_size > 20000 for n in ("show.mp4", "grid_360.webm", "clip.mp4")),
               "; ".join(m.stderr.strip()[-120:] for m in made if m.returncode != 0))
         with (videos / "big.mkv").open("wb") as fh:           # a large file to push through the network path (its content does not matter)
             fh.truncate(1024 * 1024 * 1024)
         listed = tool("stream", "check", str(videos), "--json")
         info = {v["id"]: v for v in json.loads(listed.stdout)} if listed.returncode == 0 else {}
-        check("'fourdvr stream check' reads them without decoding: codecs, length, kind, and which of them browsers play",
+        check("'5dx stream check' reads them without decoding: codecs, length, kind, and which of them browsers play",
               bool(info) and (info["show.mp4"]["video_codec"], info["show.mp4"]["audio_codec"]) == ("vp9", "opus")
               and info["show.mp4"]["browsers"] == "some" and abs(info["show.mp4"]["duration_s"] - 40.0) < 0.2
               and info["clip.mp4"]["browsers"] == "yes" and info["clip.mp4"]["faststart"] is True and info["clip.mp4"]["video_codec"] == "h264"
@@ -165,7 +165,7 @@ def main() -> int:
         log("2/5 the stream server")
         port = free_port()
         base = f"http://127.0.0.1:{port}"
-        start("stream", args.fourdvr, "stream", "serve", str(videos), "--bind", "127.0.0.1", "--port", str(port), "--key", KEY,
+        start("stream", args.fivedx, "stream", "serve", str(videos), "--bind", "127.0.0.1", "--port", str(port), "--key", KEY,
               "--max-viewers", "60", "--title", "Integration test")
         http = Http(base)
         wait_for(lambda: http.call("GET", "/api/state", timeout=2), 30, "the stream server")
@@ -403,13 +403,13 @@ def main() -> int:
                 f'[controller]\nserver_url = "ws://127.0.0.1:{cs_port}/ws/v1/device"\ncontrol_rate_hz = 100.0\ncache_dir = "{work / "cache"}"\n'
                 f'status_interval_s = 0.5\ntime_sync_interval_s = 2.0\nlog_level = "INFO"\n\n[[platforms]]\nconfig = "{sim_profile}"\n'
                 f'id = "PLATFORM-01"\nlink_platform_id = 1\ndevice_key = "{device_key}"\n')
-            start("show-service", args.fourdvr, "controller", "run", "-c", str(work / "controller.toml"))
+            start("show-service", args.fivedx, "controller", "run", "-c", str(work / "controller.toml"))
             wait_for(lambda: [p for p in cs.call("GET", "/api/v1/devices", timeout=5)["motion_platforms"] if p["state"] == "READY"], 60,
                      "the simulated platform READY")
             (work / "password.txt").write_text(VIEWER_PASSWORD + "\n")
             port2 = free_port()
             base2 = f"http://127.0.0.1:{port2}"
-            start("stream-follow", args.fourdvr, "stream", "serve", str(videos), "--bind", "127.0.0.1", "--port", str(port2), "--key", KEY,
+            start("stream-follow", args.fivedx, "stream", "serve", str(videos), "--bind", "127.0.0.1", "--port", str(port2), "--key", KEY,
                   "--follow", f"http://127.0.0.1:{cs_port}", "--user", "streamviewer", "--password-file", str(work / "password.txt"))
             follow = Http(base2)
             tl = wait_for(lambda: (lambda s: s if s["source"] == "theatre" else None)(follow.call("GET", "/api/state", timeout=2)), 30,

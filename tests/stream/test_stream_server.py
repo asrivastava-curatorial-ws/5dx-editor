@@ -17,9 +17,9 @@ from typing import Any
 
 import pytest
 
-from fourdvr_stream import probe
-from fourdvr_stream.library import Library
-from fourdvr_stream.server import PAUSED, PLAYING, STOPPED, ControlError, StreamServer, Timeline, parse_range
+from fivedx_stream import probe
+from fivedx_stream.library import Library
+from fivedx_stream.server import PAUSED, PLAYING, STOPPED, ControlError, StreamServer, Timeline, parse_range
 
 KEY = "operator-key"
 
@@ -308,7 +308,7 @@ def test_a_server_that_only_shows_the_show(files: Path) -> None:
 
 @pytest.mark.skipif(shutil.which("openssl") is None, reason="needs the openssl program")
 def test_https_with_a_certificate_of_ones_own(files: Path, tmp_path: Path) -> None:
-    from fourdvr_stream.cli import cert_command
+    from fivedx_stream.cli import cert_command
 
     done = subprocess.run(cert_command(tmp_path, ["127.0.0.1", "localhost"]), capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr

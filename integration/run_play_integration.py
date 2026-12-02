@@ -2,19 +2,19 @@
 """End-to-end test of the interactive mode on one PC, with the real programs and the real network paths.
 
 Part A - a game session:
-    fourdvr play run (two simulated platforms, a venue patch through ESP32s)  <- 4DPLAY over WebSocket ->
-    a game, an operator and two players of this script, then `fourdvr play bots --game`;
+    5dx play run (two simulated platforms, a venue patch through ESP32s)  <- 5DPLAY over WebSocket ->
+    a game, an operator and two players of this script, then `5dx play bots --game`;
     two seat boards = the firmware's own core built for this PC (fxnode_sim), with seat buttons.
-Part B - questions inside a film (needs the Control Server: `fourdvr-server`, or --server CMD):
-    Control Server plays a film -> show service (fourdvr controller run: platforms, the boards, their seat
-    buttons passed on) and -> fourdvr play run --no-outputs (follows the film, asks in two "headsets").
+Part B - questions inside a film (needs the Control Server: `5dx-server`, or --server CMD):
+    Control Server plays a film -> show service (5dx controller run: platforms, the boards, their seat
+    buttons passed on) and -> 5dx play run --no-outputs (follows the film, asks in two "headsets").
     A decision point pauses the film, a seat button and a headset answer, the film goes on; a second vote
     starts another programme; a pause at the Control Server pauses the session; a block stops the film.
 
 Without a C++ compiler the boards are the controller's Python stand-in (said in the output). Nothing here
 needs hardware; nothing here proves a real board, headset or phone.
 
-    python integration/run_play_integration.py [--fourdvr CMD] [--server CMD] [--skip-film] [--work DIR] [--keep]
+    python integration/run_play_integration.py [--5dx CMD] [--server CMD] [--skip-film] [--work DIR] [--keep]
 """
 
 from __future__ import annotations
@@ -36,8 +36,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))      # the script next 
 
 from run_effects_integration import Api, free_port, log, make_video, wait_for
 
-from fourdvr_motion import motionfile
-from fourdvr_play.client import PlayClient, PlayClientError
+from fivedx_motion import motionfile
+from fivedx_play.client import PlayClient, PlayClientError
 
 ROOT = Path(__file__).resolve().parents[1]
 FIRMWARE = ROOT / "firmware" / "esp32-actuator-bridge"
@@ -208,7 +208,7 @@ class Board:
             if "fxnode_sim" not in self.proc.stdout.readline():
                 raise RuntimeError(f"{name} did not start")
         else:
-            from fourdvr_fx.bridge import SimNode
+            from fivedx_fx.bridge import SimNode
 
             self.sim = SimNode(node_id, 1, 0, actuators=True, host=host, port=port, inputs=4).start()
 
@@ -269,14 +269,14 @@ def flush(client: PlayClient) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--fourdvr", default="fourdvr", help="the Editor's command")
-    ap.add_argument("--server", default="fourdvr-server", help="Control Server command (part B)")
+    ap.add_argument("--5dx", dest="fivedx", default="5dx", help="the Editor's command")
+    ap.add_argument("--server", default="5dx-server", help="Control Server command (part B)")
     ap.add_argument("--skip-film", action="store_true", help="part A only")
     ap.add_argument("--no-compiler", action="store_true", help="use the Python stand-in for the boards even if g++ is there")
     ap.add_argument("--work", help="working folder (default: a temporary one)")
     ap.add_argument("--keep", action="store_true", help="keep the working folder")
     args = ap.parse_args()
-    work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="fourdvr-play-it-"))
+    work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="5dx-play-it-"))
     (work / "logs").mkdir(parents=True, exist_ok=True)
     results: list[tuple[str, bool, str]] = []
 
@@ -321,26 +321,26 @@ def main() -> int:
         compiler = None if args.no_compiler else (shutil.which("g++") or shutil.which("c++"))
         if compiler:
             binary = work / "fxnode_sim"
-            core = FIRMWARE / "lib" / "fourdvr_fx" / "src"
+            core = FIRMWARE / "lib" / "fivedx_fx" / "src"
             tool(compiler, "-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", f"-I{core}", "-o", str(binary),
-                 str(FIRMWARE / "test" / "host" / "fxnode_sim.cpp"), str(core / "fourdvr_fx.cpp"))
-            log("  the firmware's effects core, built for this PC (lib/fourdvr_fx)")
+                 str(FIRMWARE / "test" / "host" / "fxnode_sim.cpp"), str(core / "fivedx_fx.cpp"))
+            log("  the firmware's effects core, built for this PC (lib/fivedx_fx)")
         else:
             log("  note: no C++ compiler - the boards are the controller's Python stand-in, not the firmware's core")
         fx_port = free_port(socket.SOCK_DGRAM)
         game_boards = new_boards("game", fx_port, binary)
 
-        log("A2/5 the show: fourdvr play check, fourdvr play run")
+        log("A2/5 the show: 5dx play check, 5dx play run")
         port = free_port()
         play_toml = work / "play.toml"
         play_toml.write_text(platforms_toml + f'\n[effects]\npatch = "{patch_file(work / "venue.toml", fx_port)}"\n'
                              f'\n[cueing]\ngain = 1.0\n\n[play]\ntitle = "Integration show"\noperator_key = "{KEY}"\ncountdown_s = 1\n'
                              f'results = "{work / "results"}"\n' + seats_toml + GAME_BLOCKS)
-        listing = tool(args.fourdvr, "play", "check", "-c", str(play_toml), "--strict")
+        listing = tool(args.fivedx, "play", "check", "-c", str(play_toml), "--strict")
         (work / "logs/play-check.txt").write_text(listing)
-        check("fourdvr play check --strict accepts the show and puts its blocks into words",
+        check("5dx play check --strict accepts the show and puts its blocks into words",
               "hit" in listing and "Which way?" in listing and "this configuration can run" in listing, f"{len(listing.splitlines())} lines")
-        hub = subprocess.Popen([args.fourdvr, "play", "run", "-c", str(play_toml), "--port", str(port), "--bind", "127.0.0.1"],
+        hub = subprocess.Popen([args.fivedx, "play", "run", "-c", str(play_toml), "--port", str(port), "--bind", "127.0.0.1"],
                                stdin=subprocess.DEVNULL, stdout=(work / "logs/play-run.log").open("wb"), stderr=subprocess.STDOUT)
         procs.append(hub)
         base, ws = f"http://127.0.0.1:{port}", f"ws://127.0.0.1:{port}/ws"
@@ -384,7 +384,7 @@ def main() -> int:
         time.sleep(1.5)
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:          # the seat's own motion, as a game sends it
             for k in range(60):
-                udp.sendto(json.dumps({"4dlive": 1, "seat": "A1", "accel": [0.0, 2.0 if k < 40 else 0.0, 0.0], "speed": 20.0}).encode(),
+                udp.sendto(json.dumps({"5dlive": 1, "seat": "A1", "accel": [0.0, 2.0 if k < 40 else 0.0, 0.0], "speed": 20.0}).encode(),
                            ("127.0.0.1", port))
                 time.sleep(0.02)
         st = status()
@@ -394,10 +394,10 @@ def main() -> int:
               and seat2["telemetry"] == "waiting for the source" and st["engine"]["play"]["reactions"] == 2,
               f"A1: {seat1['telemetry']}, A2: {seat2['telemetry']}, {st['network']['telemetry']} packets")
 
-        log("A4/5 simulated players and a simulated game for 12 s (fourdvr play bots --game); the vote at 14 s")
+        log("A4/5 simulated players and a simulated game for 12 s (5dx play bots --game); the vote at 14 s")
         for c in (p1, p2, game):
             c.close()
-        bots = subprocess.Popen([args.fourdvr, "play", "bots", "-c", str(play_toml), "--url", ws, "--game", "--seconds", "12", "--seed", "7"],
+        bots = subprocess.Popen([args.fivedx, "play", "bots", "-c", str(play_toml), "--url", ws, "--game", "--seconds", "12", "--seed", "7"],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         vote: dict[str, Any] | None = None
         while bots.poll() is None or vote is None:                            # the operator keeps reading, as its page does
@@ -430,7 +430,7 @@ def main() -> int:
             c.close()
         clients.clear()
         code = stop(hub)
-        check("fourdvr play run ends cleanly on Ctrl+C", code == 0, f"exit {code}")
+        check("5dx play run ends cleanly on Ctrl+C", code == 0, f"exit {code}")
         sums = [b.finish() for b in game_boards]
         boards.clear()
         check("the boards: no invalid packet, the seat button reported, wind only where it was meant",
@@ -447,7 +447,7 @@ def main() -> int:
             log("B1/4 a film (two programmes) on the Control Server")
             video, motion = work / "film.mp4", work / "programme1.motion"
             make_video(video, 24.0)
-            tool(args.fourdvr, "extract", "generate", str(video), "-o", str(motion), "--projection", "360", "--profile", str(PROFILE), "-q")
+            tool(args.fivedx, "extract", "generate", str(video), "-o", str(motion), "--projection", "360", "--profile", str(PROFILE), "-q")
             second = work / "programme2.motion"
             m = motionfile.read_motion(motion)
             motionfile.write_motion(second, {**m.header, "programme_id": 2}, m.samples)
@@ -484,19 +484,19 @@ def main() -> int:
                 + "".join(f'\n[[platforms]]\nconfig = "{PROFILE}"\nid = "{pid}"\nlink_platform_id = {k + 1}\ndevice_key = "{keys[pid]}"\n'
                           for k, pid in enumerate(PLATFORMS))
                 + f'\n[effects]\npatch = "{patch_file(work / "film-venue.toml", fx_port)}"\nbuttons_to = "{ws}"\n')
-            listing = tool(args.fourdvr, "controller", "check-config", "-c", str(ctl))
-            check("fourdvr controller check-config names the hub the seat buttons go to", f"interactive show at {ws}" in listing)
+            listing = tool(args.fivedx, "controller", "check-config", "-c", str(ctl))
+            check("5dx controller check-config names the hub the seat buttons go to", f"interactive show at {ws}" in listing)
             (work / "server-password.txt").write_text(ADMIN_PASSWORD + "\n")
             film_toml = work / "film.toml"
             film_toml.write_text(platforms_toml + f'\n[play]\ntitle = "Integration film"\noperator_key = "{KEY}"\n'
                                  f'results = "{work / "film-results"}"\n\n[play.film]\nserver = "http://127.0.0.1:{sport}"\nuser = "admin"\n'
                                  'password_file = "server-password.txt"\npoll_s = 0.1\n' + seats_toml + FILM_BLOCKS)
-            tool(args.fourdvr, "play", "check", "-c", str(film_toml), "--strict")
-            hub = subprocess.Popen([args.fourdvr, "play", "run", "-c", str(film_toml), "--no-outputs", "--port", str(port), "--bind", "127.0.0.1"],
+            tool(args.fivedx, "play", "check", "-c", str(film_toml), "--strict")
+            hub = subprocess.Popen([args.fivedx, "play", "run", "-c", str(film_toml), "--no-outputs", "--port", str(port), "--bind", "127.0.0.1"],
                                    stdin=subprocess.DEVNULL, stdout=(work / "logs/film-hub.log").open("wb"), stderr=subprocess.STDOUT)
             procs.append(hub)
             wait_for(lambda: get_json(base + "/api/info"), 30, "the hub")
-            service = subprocess.Popen([args.fourdvr, "controller", "run", "-c", str(ctl)], stdout=(work / "logs/controller.log").open("wb"),
+            service = subprocess.Popen([args.fivedx, "controller", "run", "-c", str(ctl)], stdout=(work / "logs/controller.log").open("wb"),
                                        stderr=subprocess.STDOUT)
             procs.append(service)
             wait_for(lambda: len([p for p in api.call("GET", "/api/v1/devices", timeout=5)["motion_platforms"]

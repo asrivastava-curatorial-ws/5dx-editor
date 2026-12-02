@@ -1,10 +1,10 @@
-// Host tests of the actuator side (lib/fourdvr_io): outputs, the GP8403 and ADS1115 bytes, sensors, supply input.
+// Host tests of the actuator side (lib/fivedx_io): outputs, the GP8403 and ADS1115 bytes, sensors, supply input.
 #include <cmath>
 #include <cstdio>
 
-#include "fourdvr_io.h"
+#include "fivedx_io.h"
 
-using namespace fdvr::io;
+using namespace fivedx::io;
 
 static int checks = 0, failed = 0;
 #define CHECK(cond)                                                     \

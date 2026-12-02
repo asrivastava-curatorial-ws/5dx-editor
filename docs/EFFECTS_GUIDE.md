@@ -36,14 +36,14 @@ At show time the show service evaluates the patch 40 times per second:
 ## 2. Getting a patch
 
 ```bash
-fourdvr fx example-patch -o patch.toml          # the commented example (network DMX, sound card)
-fourdvr fx example-patch --esp32 -o patch.toml  # ... or the one with everything through ESP32 boards
-fourdvr fx check-patch patch.toml --platforms PLATFORM-01,PLATFORM-02
+5dx fx example-patch -o patch.toml          # the commented example (network DMX, sound card)
+5dx fx example-patch --esp32 -o patch.toml  # ... or the one with everything through ESP32 boards
+5dx fx check-patch patch.toml --platforms PLATFORM-01,PLATFORM-02
 ```
 
 The Editor's venue window (*Live ▸ Venue…*) makes and changes the same file with forms, takes
 real devices from the fixture library and shows the result with the film; on the command line
-`fourdvr fx fixtures entry <device> --effect fog --patch patch.toml` appends a device of the
+`5dx fx fixtures entry <device> --effect fog --patch patch.toml` appends a device of the
 library to a patch ([VENUE.md](VENUE.md)).
 
 `check-patch` validates the file and prints the address table — keep a printout in the rack:
@@ -68,7 +68,7 @@ enabled = true                        # false: keep everything configured, switc
 reference_platform = "PLATFORM-01"
 ```
 
-`fourdvr controller check-config -c controller.toml` prints the same table for the platforms of
+`5dx controller check-config -c controller.toml` prints the same table for the platforms of
 that controller. A patch with errors does not stop the service: it starts, plays motion only and
 reports the error in every platform's status on the Control Server.
 
@@ -101,7 +101,7 @@ Notes for the network:
   address there (`interface_ip`).
 * Set every node and DMX device to **switch off on loss of signal** ("hold last look" off). The
   service sends dark frames when it stops, but a pulled cable sends nothing.
-* `fourdvr fx monitor` on any PC of that network prints what arrives (sACN or `--protocol artnet`).
+* `5dx fx monitor` on any PC of that network prints what arrives (sACN or `--protocol artnet`).
 
 ### 3.1 Through ESP32 boards
 
@@ -141,13 +141,13 @@ latency_offset_s = 0.0
 * **The show service finds the boards by itself:** a platform's board is the address of that
   platform's motion link (`udp://…` in the controller configuration). List a platform in
   `[output.esp32.platforms]` only if its effects are on another board. The Editor's LIVE mode and
-  the `fourdvr fx` tools know no motion links: for them, list every board.
+  the `5dx fx` tools know no motion links: for them, list every board.
 * **What is not there is left out.** Once a second the service asks every board what it has: a DMX
   line or two, one or two audio outputs. A board that does not answer, a board without a DMX line
   or without an audio output, a platform without a board address: its part of the effects is not
   sent, nothing is reported as an error, and the platforms and all other boards run as always. A
   board that is switched on later is found and driven within three seconds.
-  `fourdvr fx nodes --patch patch.toml --platforms …` lists what answers.
+  `5dx fx nodes --patch patch.toml --platforms …` lists what answers.
 * **Sound.** A platform's board plays the bass and the seat vibration of *that platform's* show (so
   a shaker stops with its platform); a board for theatre devices only plays the theatre's. The
   board's output is 16-bit sound through an I2S converter at the audio rate of the firmware (4 kHz
@@ -183,7 +183,7 @@ One `[[fixtures]]` table per device type:
 | `flash` | `fixture` | strobe: `fixture` = the device flashes itself (send level and rate); `software` = the service pulses the level, all such strobes in step (below) |
 | `flash_on_s` | 0.03 | software flash: length of one flash (0.01–0.5 s; at least one DMX frame, at most half a period) |
 | `label` | — | free text |
-| `model`, `mode` | — | new in 3.2: the device of the fixture library the channels were taken from, and its DMX mode ([VENUE.md](VENUE.md) §3). For people; the show plays the `channels` |
+| `model`, `mode` | — | the device of the fixture library the channels were taken from, and its DMX mode ([VENUE.md](VENUE.md) §3). For people; the show plays the `channels` |
 | `[fixtures.limits]` | per type | section 5 |
 
 Platform fixtures — where each platform's copy is:
@@ -210,7 +210,7 @@ Channels (`channels = [ { … }, { … } ]`), each with `offset` from the fixtur
 | `rate` | the cue's flash rate, `hz_min`…`hz_max` mapped to `min`…`max` (strobe) | `hz_min` (1), `hz_max` (20), `min`, `max`, `off` |
 | `static` | a fixed `value` while the effect is active (`when = "always"`: permanently) | `value`, `when`, `off` |
 
-Every channel may carry a `name` (new in 3.2: what the channel is on the device, "Fog output"); the
+Every channel may carry a `name` (what the channel is on the device, "Fog output"); the
 venue window's DMX monitor shows it. A `rate` channel whose `hz_min` is above the fixture's flash-rate
 limit earns a warning: the device cannot flash as slowly as the venue allows and would flash faster -
 use `flash = "software"` for it.
@@ -370,7 +370,7 @@ no activation limit at all.
 
 **While a programme is being made** the Editor checks it against these defaults (button
 **3 Check**, and by itself after every edit) and marks in red what they would cut — as soon as the
-venue's patch is loaded in the Editor, against that venue's limits instead. `fourdvr fx check`
+venue's patch is loaded in the Editor, against that venue's limits instead. `5dx fx check`
 does the same on the command line.
 
 **Software flash.** Flashes are counted along the programme from the start of the cue, so all
@@ -388,12 +388,12 @@ With `flash = "fixture"` the software only sends level and (capped) rate; when a
 device flashes is the device's business, and it keeps flashing for as long as the level is held.
 
 Levels below 1 % count as off. A fixture held off by a limit is listed in the platform status on
-the Control Server (`effects.limited`), in the Editor's *Live* tab, and by `fourdvr fx play`.
+the Control Server (`effects.limited`), in the Editor's *Live* tab, and by `5dx fx play`.
 
 What a venue's limits do to a particular programme is shown before the show:
 
 ```bash
-fourdvr fx check ride.motion --patch patch.toml --platforms PLATFORM-01,PLATFORM-02
+5dx fx check ride.motion --patch patch.toml --platforms PLATFORM-01,PLATFORM-02
   fog-main      fog    on  7.0 s of 11.0 s requested, peak 100 %  - LIMITED: maximum on-time 4.0 s
                          01:14.03 - 01:18.00  held off: maximum on-time
   no fixture for effect type 'vibration': its cues are ignored at this venue
@@ -409,7 +409,7 @@ enabled = false
 master = 0.7
 ```
 
-The service reads the patch when it starts: `sudo systemctl restart fourdvr-motion` after a change
+The service reads the patch when it starts: `sudo systemctl restart fivedx-motion` after a change
 (between shows — the platforms return to park).
 
 ## 6. Bass and seat vibration
@@ -420,7 +420,7 @@ locked to the show timeline (the headsets keep their own audio).
 ```toml
 [audio]
 enabled = true
-device = "USB Audio"           # part of the device name (fourdvr fx devices); empty = system default
+device = "USB Audio"           # part of the device name (5dx fx devices); empty = system default
 sample_rate_hz = 48000
 channels = 2
 bass_channels = [1, 2]         # outputs that carry the programme's bass track (1 = left, 2 = right, ...)
@@ -441,7 +441,7 @@ buffer_ms = 40
 * `latency_offset_s`: play a programme with a clear bass hit, compare with the headset audio, and
   enter the difference (positive if the bass is late).
 * The service user must be in group `audio` (the supplied unit does that) so that the sound card
-  can be opened without a desktop session. `fourdvr fx devices` lists the outputs it sees.
+  can be opened without a desktop session. `5dx fx devices` lists the outputs it sees.
 * Needs the `miniaudio` package (`pip install ".[show]"`; in the AppImage). Without it, or without
   the device, the status says so and everything else runs.
 
@@ -454,7 +454,7 @@ Shakers on the audio outputs of ESP32 boards are configured in `[output.esp32.au
 
 Do this with the room closed to visitors. Have the emergency stop within reach.
 
-`fourdvr fx ready --patch patch.toml` (or *Is the venue ready?…* in the Editor's venue window) is
+`5dx fx ready --patch patch.toml` (or *Is the venue ready?…* in the Editor's venue window) is
 the short form of the first two steps for a venue on ESP32 boards, and the check before every
 opening: it asks every board, times its answers, and sees its DMX line go dark when the signal
 stops - without switching anything on ([VENUE.md](VENUE.md) §4). It does not replace step 3:
@@ -462,11 +462,11 @@ only a person in the room sees whether the right device did the right thing.
 
 1. **Wiring and addresses.** Set node and device addresses as in the address table. Set every
    device to switch off on DMX loss.
-2. **See the data** before connecting consumers: `fourdvr fx monitor -u 1 -u 2` on a laptop in the
+2. **See the data** before connecting consumers: `5dx fx monitor -u 1 -u 2` on a laptop in the
    effects network, then on the show PC
-   `fourdvr fx fire fog-main --patch patch.toml --seconds 1` — the monitor must show that channel
+   `5dx fx fire fog-main --patch patch.toml --seconds 1` — the monitor must show that channel
    and nothing else.
-3. **One device at a time**: `fourdvr fx fire <fixture> --patch patch.toml [--level 0.5] [--seconds 2]`
+3. **One device at a time**: `5dx fx fire <fixture> --patch patch.toml [--level 0.5] [--seconds 2]`
    (platform fixtures: `wind@PLATFORM-03`). Check that the right device at the right seat reacts.
    The Editor's *Live* tab does the same with a button per fixture.
 4. **Lead times**: fire each device and time how long it takes until a person in a seat notices
@@ -477,18 +477,18 @@ only a person in the room sees whether the right device did the right thing.
    rate with the considerations in section 8.
 6. **Levels**: `min` of fans (the lowest DMX value at which they turn reliably), `max_level` where
    full power is too much.
-7. **A programme**: `fourdvr fx play ride.motion --patch patch.toml --platforms PLATFORM-01,PLATFORM-02`
+7. **A programme**: `5dx fx play ride.motion --patch patch.toml --platforms PLATFORM-01,PLATFORM-02`
    plays the effects of a programme without the server and without motion; one line per second
    shows the levels and what is held by a limit. Ctrl+C blacks out.
-   `fourdvr fx blackout --patch patch.toml` sends zero to every universe of the patch.
-8. **Bass**: `fourdvr fx devices`, enable `[audio]`, play a programme with a bass track, set the
+   `5dx fx blackout --patch patch.toml` sends zero to every universe of the patch.
+8. **Bass**: `5dx fx devices`, enable `[audio]`, play a programme with a bass track, set the
    amplifier, measure `latency_offset_s`.
-   **ESP32 boards**: `fourdvr fx nodes --patch patch.toml --platforms …` must list every board with
+   **ESP32 boards**: `5dx fx nodes --patch patch.toml --platforms …` must list every board with
    what it has; then steps 2 to 8 work as described (the monitor of step 2 is replaced by a DMX
    tester or the first device on the board's line). First power-on of a board:
    [ESP32_EFFECTS_LINK.md](ESP32_EFFECTS_LINK.md).
 9. **With the show service**: add `[effects]` to the controller configuration, restart, run
-   `fourdvr controller check-config`, play a programme from the Control Server with nobody in the
+   `5dx controller check-config`, play a programme from the Control Server with nobody in the
    seats, then with staff. The platform details on the server show the effects state.
 10. Write down the result: address table, limits, lead times, the date, who tested.
 
@@ -566,4 +566,4 @@ configured:
 | `nodes` | effects through ESP32 boards: every board with its address, whether it answers, what it has (`dmx`, `audio`), DMX frames sent, time-outs, sound buffer, emergency-stop state. A board that does not answer is listed with `present: false`; that is information, not an error |
 | `error` | why effects are not running at all (disabled, patch error) |
 
-The service log (`journalctl -u fourdvr-motion`) records the same events.
+The service log (`journalctl -u fivedx-motion`) records the same events.

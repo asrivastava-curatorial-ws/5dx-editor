@@ -11,13 +11,13 @@ from typing import Any
 
 import pytest
 
-from fourdvr_fx import bridge as br
-from fourdvr_motion.config import ControllerConfigError, EffectsSettings, load_controller_config
-from fourdvr_motion.effects_link import EffectsLink
-from fourdvr_play import relay as relay_module
-from fourdvr_play.hub import Hub
-from fourdvr_play.relay import ButtonRelay
-from fourdvr_play.server import PlayServer
+from fivedx_fx import bridge as br
+from fivedx_motion.config import ControllerConfigError, EffectsSettings, load_controller_config
+from fivedx_motion.effects_link import EffectsLink
+from fivedx_play import relay as relay_module
+from fivedx_play.hub import Hub
+from fivedx_play.relay import ButtonRelay
+from fivedx_play.server import PlayServer
 from play_helpers import PROFILE, Session, make_cfg
 
 BLOCKS = [{"id": "fire", "type": "on_input", "button": "a", "then": ["shot"]}, {"id": "shot", "type": "score", "points": 1.0}]

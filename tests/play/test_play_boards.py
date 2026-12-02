@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 
-from fourdvr_fx import bridge as br
-from fourdvr_fx.patch import patch_from_dict
-from fourdvr_play.engine import PlayEngine
-from fourdvr_play.hub import Hub
+from fivedx_fx import bridge as br
+from fivedx_fx.patch import patch_from_dict
+from fivedx_play.engine import PlayEngine
+from fivedx_play.hub import Hub
 from play_helpers import make_cfg
 
 HOSTS = ["127.0.0.1", "127.0.0.2"]
@@ -87,7 +87,7 @@ def test_a_button_on_a_seats_board_reaches_the_blocks(port: int) -> None:
 
 
 def test_the_firmwares_own_code_reports_a_button(port: int, tmp_path: Any) -> None:
-    """The node is the firmware's portable core (lib/fourdvr_fx), built for this PC: its debouncing and its
+    """The node is the firmware's portable core (lib/fivedx_fx), built for this PC: its debouncing and its
     INPUT packets, received by the controller's real output."""
     import json
     import shutil
@@ -99,10 +99,10 @@ def test_the_firmwares_own_code_reports_a_button(port: int, tmp_path: Any) -> No
     if compiler is None:
         pytest.skip("no C++ compiler here")
     firmware = Path(__file__).resolve().parents[2] / "firmware" / "esp32-actuator-bridge"
-    core = firmware / "lib" / "fourdvr_fx" / "src"
+    core = firmware / "lib" / "fivedx_fx" / "src"
     binary = tmp_path / "fxnode_sim"
     subprocess.run([compiler, "-std=c++17", "-O1", f"-I{core}", "-o", str(binary), str(firmware / "test" / "host" / "fxnode_sim.cpp"),
-                    str(core / "fourdvr_fx.cpp")], check=True)
+                    str(core / "fivedx_fx.cpp")], check=True)
     node = subprocess.Popen([str(binary), "--host", HOSTS[0], "--port", str(port), "--node", "1", "--dmx-ports", "1",
                              "--audio-channels", "0", "--actuators", "--inputs", "4", "--log", str(tmp_path)],
                             stdout=subprocess.PIPE, text=True)

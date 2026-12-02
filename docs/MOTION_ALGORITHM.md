@@ -1,9 +1,8 @@
 # Motion Algorithm
 
-> **Names.** Since version 2.0 the *Motion Controller* and the *Motion Extractor* are parts of one program,
-> Extended 4D Editor: "Motion Controller" below is its show service (`fourdvr controller …`), "Motion
-> Extractor" its motion extraction (the Editor and `fourdvr extract …`). The former commands
-> `fourdvr-motion` and `fourdvr-extract` used in the examples still work unchanged.
+> **Names.** "Motion Controller" below is the show service of 5Dx Editor (`5dx controller …`),
+> "Motion Extractor" its motion extraction (the Editor and `5dx extract …`). The commands
+> `5dx-motion` and `5dx-extract` used in the examples are `5dx controller` and `5dx extract`.
 
 How the Motion Extractor turns a video into platform motion. Everything is deterministic classical
 signal processing and computer vision (OpenCV, NumPy, SciPy); random sampling (RANSAC) uses a fixed

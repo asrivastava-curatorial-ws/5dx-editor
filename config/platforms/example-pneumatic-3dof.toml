@@ -3,7 +3,7 @@
 # per cylinder (GP8403 DACs) to the positioners and reads the cylinders' position sensors (4-20 mA,
 # ADS1115). EVERY value is an EXAMPLE. docs/ACTUATORS.md explains it.
 #
-# Firmware: pio run -e wt32-eth01-analog with FDVR_AXES 3 (include/config.h: strokes, sensor scale).
+# Firmware: pio run -e wt32-eth01-analog with FIVEDX_AXES 3 (include/config.h: strokes, sensor scale).
 
 [platform]
 id = "PLATFORM-01"

@@ -8,8 +8,8 @@ import random
 import numpy as np
 import pytest
 
-from fourdvr_fx import BassTrack, Cue, EffectsDocument, EffectsError, Track, effect_type, embed
-from fourdvr_motion import motionfile
+from fivedx_fx import BassTrack, Cue, EffectsDocument, EffectsError, Track, effect_type, embed
+from fivedx_motion import motionfile
 
 
 def sample_doc() -> EffectsDocument:

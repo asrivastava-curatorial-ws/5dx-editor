@@ -7,14 +7,14 @@ import numpy as np
 import pytest
 
 from controller_helpers import EXAMPLE, SIM
-from fourdvr_motion.kinematics import (
+from fivedx_motion.kinematics import (
     StewartGeometry,
     matrix_to_rpy,
     rotation_matrices,
     rotation_matrix,
     symmetric_hexapod,
 )
-from fourdvr_motion.platform_config import PlatformConfigError, load_platform_config, parse_platform_config
+from fivedx_motion.platform_config import PlatformConfigError, load_platform_config, parse_platform_config
 
 
 def test_rotation_matrix_properties() -> None:
@@ -124,7 +124,7 @@ def test_calibration_offsets_change_commands() -> None:
     data["calibration"]["zero_offsets"] = [0, 0, 0.002, 0, 0, 0]
     cfg = parse_platform_config(data)
     base = load_platform_config(EXAMPLE)
-    from fourdvr_motion.pipeline import PlatformPipeline
+    from fivedx_motion.pipeline import PlatformPipeline
 
     p1, p0 = PlatformPipeline(cfg, 100), PlatformPipeline(base, 100)
     p1.reset(np.zeros(6))

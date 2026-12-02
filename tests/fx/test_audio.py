@@ -7,12 +7,12 @@ import time
 import numpy as np
 import pytest
 
-from fourdvr_fx import BassTrack, Cue, EffectsDocument
-from fourdvr_fx.audio import AudioOutput, AudioState, BassRenderer, miniaudio_available, resample, soft_clip
-from fourdvr_fx.dmx import CaptureOutput
-from fourdvr_fx.engine import THEATRE, ShowState
-from fourdvr_fx.patch import AudioConfig, patch_from_dict
-from fourdvr_fx.service import EffectsService
+from fivedx_fx import BassTrack, Cue, EffectsDocument
+from fivedx_fx.audio import AudioOutput, AudioState, BassRenderer, miniaudio_available, resample, soft_clip
+from fivedx_fx.dmx import CaptureOutput
+from fivedx_fx.engine import THEATRE, ShowState
+from fivedx_fx.patch import AudioConfig, patch_from_dict
+from fivedx_fx.service import EffectsService
 
 RATE = 48000
 

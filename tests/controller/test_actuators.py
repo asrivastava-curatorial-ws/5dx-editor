@@ -10,19 +10,19 @@ import numpy as np
 import pytest
 
 from controller_helpers import ROOT, FakeClock, make_runtime, run_for, write_motion
-from fourdvr_motion.esp32_protocol import Fault
-from fourdvr_motion.kinematics import AXES, StewartGeometry, seat_geometry
-from fourdvr_motion.pipeline import OnOffStage, PlatformPipeline
-from fourdvr_motion.platform_config import (
+from fivedx_motion.esp32_protocol import Fault
+from fivedx_motion.kinematics import AXES, StewartGeometry, seat_geometry
+from fivedx_motion.pipeline import OnOffStage, PlatformPipeline
+from fivedx_motion.platform_config import (
     OnOffSettings,
     PlatformConfigError,
     SupervisionSettings,
     load_platform_config,
     parse_platform_config,
 )
-from fourdvr_motion.runtime import Phase
-from fourdvr_motion.sources import ConstantSource
-from fourdvr_motion.supervision import FollowingErrorMonitor
+from fivedx_motion.runtime import Phase
+from fivedx_motion.sources import ConstantSource
+from fivedx_motion.supervision import FollowingErrorMonitor
 
 PLATFORMS = ROOT / "config" / "platforms"
 HYDRAULIC = PLATFORMS / "example-hydraulic-6dof.toml"

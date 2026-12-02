@@ -47,7 +47,7 @@ splashing to the sound model for half a minute; without a picture that agrees, n
 from it.
 
 What was seen and heard is shown in the Editor's *Effects* tab (*Found in the video*), printed by
-`fourdvr extract generate --effects suggest`, and saved in the project, so effects can be
+`5dx extract generate --effects suggest`, and saved in the project, so effects can be
 suggested again without a new analysis.
 
 Nothing else is derived from the pictures: no people, faces, places or texts are looked for, and
@@ -152,8 +152,8 @@ The licence texts are in the file `LICENSES.txt` next to the models and in
 [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md).
 
 Where the Editor looks for the models, in this order: the folder named by the environment variable
-`FOURDVR_MODELS`; the folder `models` inside the installed `fourdvr_extractor` package (where the
-AppImage has them); `~/.local/share/extended-4d-editor/models`. Without models the analysis works
+`FIVEDX_MODELS`; the folder `models` inside the installed `fivedx_extractor` package (where the
+AppImage has them); `~/.local/share/5dx-editor/models`. Without models the analysis works
 as before and the *Effects* tab says that scenes cannot be looked for.
 
 ### Building the models yourself
@@ -163,7 +163,7 @@ you:
 
 ```bash
 pip install ".[studio]" onnx                         # onnx is needed for building only
-python packaging/models/build_models.py --out ~/.local/share/extended-4d-editor/models
+python packaging/models/build_models.py --out ~/.local/share/5dx-editor/models
 ```
 
 The script downloads five files from GitHub (720 MB the first time; kept in
@@ -178,4 +178,4 @@ a manifest. PyTorch is not needed. `--offline` uses the cache only.
 `packaging/models/concepts.json` holds the descriptions. Changing a description, or the
 look-alikes of a concept, and building again changes how that concept is scored — try it on your
 own material before trusting it. A new concept needs a rule in
-`src/fourdvr_extractor/suggest.py` as well to become an effect.
+`src/fivedx_extractor/suggest.py` as well to become an effect.

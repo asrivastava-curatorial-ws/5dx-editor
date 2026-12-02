@@ -9,8 +9,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fourdvr_extractor import scene as sc
-from fourdvr_studio.project import StudioProject
+from fivedx_extractor import scene as sc
+from fivedx_studio.project import StudioProject
 
 pytest.importorskip("onnx")
 pytest.importorskip("onnxruntime")
@@ -48,7 +48,7 @@ def test_project_detects_scenes_without_touching_the_motion_analysis(models: Pat
     # the scores travel with the project file
     with_scenes.generate()
     with_scenes.process()
-    again = StudioProject.load(with_scenes.save(tmp_path / "ride.4dvr"))
+    again = StudioProject.load(with_scenes.save(tmp_path / "ride.5dx"))
     assert again.scene is not None and np.allclose(again.scene.picture["rain"], scene.picture["rain"], atol=1e-3)
     assert np.allclose(again.scene.sound["rain"], scene.sound["rain"], atol=1e-3)
     # a silent video: the pictures are scored, the sound is not there

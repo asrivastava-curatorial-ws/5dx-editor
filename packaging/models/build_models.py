@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the scene-detection models of the Extended 4D Editor from their published originals.
+"""Build the scene-detection models of the 5Dx Editor from their published originals.
 
-    python packaging/models/build_models.py --out ~/.local/share/extended-4d-editor/models
+    python packaging/models/build_models.py --out ~/.local/share/5dx-editor/models
 
 Downloads (about 720 MB, once, into --cache; every file is checked against a pinned SHA-256):
 
@@ -397,7 +397,7 @@ def build_image_onnx(sd: dict[str, np.ndarray], half: bool = True):  # type: ign
         [helper.make_tensor_value_info("embedding", TensorProto.FLOAT, ["n", int(sd["visual.proj"].shape[1])])],
         inits,
     )
-    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 18)], producer_name="extended-4d-editor")
+    model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 18)], producer_name="5dx-editor")
     model.ir_version = 9
     onnx.checker.check_model(model)
     return model
@@ -471,7 +471,7 @@ def main(argv: list[str] | None = None) -> int:
         sound_readme = readme.read().decode("utf-8", "replace") if readme is not None else ""
 
     (out / "LICENSES.txt").write_text(
-        "Models of the Extended 4D Editor's scene detection\n"
+        "Models of the 5Dx Editor's scene detection\n"
         "==================================================\n\n"
         "scene.onnx, concepts.npz - CLIP ViT-B/32 trained on LAION-400M by the OpenCLIP authors, published in the\n"
         "OpenCLIP repository (https://github.com/mlfoundations/open_clip, release v0.2-weights,\n"

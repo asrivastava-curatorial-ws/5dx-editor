@@ -1,17 +1,17 @@
-# Extended 4D Editor - a live show: motion, effects and bass from a running game or a live picture.
-#   fourdvr live check -c live.toml          what this file says, and whether it can run
-#   fourdvr live monitor -c live.toml        what the source delivers, in plain words (check the directions)
-#   fourdvr live run -c live.toml            the show
+# 5Dx Editor - a live show: motion, effects and bass from a running game or a live picture.
+#   5dx live check -c live.toml          what this file says, and whether it can run
+#   5dx live monitor -c live.toml        what the source delivers, in plain words (check the directions)
+#   5dx live run -c live.toml            the show
 # docs/LIVE.md explains every setting.
 
 [live]
 controller = "controller.toml"   # platforms, their addresses and limits, and the venue's effects patch:
                                  # the same file the show service uses. Leave out for a bench test.
-# record = "sessions"            # record every run into this folder (.4dlive; open it in the Editor)
+# record = "sessions"            # record every run into this folder (.5dlive; open it in the Editor)
 # hold = true                    # start held: nothing moves until the operator releases it (Space)
 
 [source]
-type = "forza"                   # 'fourdvr live sources' lists them: open, forza, f1, dirt, pcars2, assetto,
+type = "forza"                   # '5dx live sources' lists them: open, forza, f1, dirt, pcars2, assetto,
 port = 5300                      # outsim, beamng, xplane, flightgear, gt7, screen, sound, replay, demo
 # host = "192.168.10.60"         # the game's / console's address, where the format needs it (assetto, gt7)
 

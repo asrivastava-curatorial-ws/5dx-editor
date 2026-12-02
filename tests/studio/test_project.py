@@ -9,17 +9,17 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fourdvr_extractor import soundtrack as st_mod
-from fourdvr_extractor.manual import GESTURES, MotionEdits, curve_at, insert_shape, sample_curve
-from fourdvr_extractor.pipeline import DEFAULT_PROFILE
-from fourdvr_extractor.soundtrack import load_soundtrack, make_bass_track
-from fourdvr_extractor.suggest import apply_suggestions, find_flashes, simplify, suggest_all
-from fourdvr_fx import BassTrack, Cue, EffectsDocument
-from fourdvr_fx.embed import read_effects
-from fourdvr_motion import motionfile
-from fourdvr_motion.platform_config import load_platform_config
-from fourdvr_studio.cli import main
-from fourdvr_studio.project import ProjectError, StudioProject
+from fivedx_extractor import soundtrack as st_mod
+from fivedx_extractor.manual import GESTURES, MotionEdits, curve_at, insert_shape, sample_curve
+from fivedx_extractor.pipeline import DEFAULT_PROFILE
+from fivedx_extractor.soundtrack import load_soundtrack, make_bass_track
+from fivedx_extractor.suggest import apply_suggestions, find_flashes, simplify, suggest_all
+from fivedx_fx import BassTrack, Cue, EffectsDocument
+from fivedx_fx.embed import read_effects
+from fivedx_motion import motionfile
+from fivedx_motion.platform_config import load_platform_config
+from fivedx_studio.cli import main
+from fivedx_studio.project import ProjectError, StudioProject
 
 
 # ------------------------------------------------------------------------------ sound track
@@ -168,7 +168,7 @@ def test_project_export_with_and_without_effects(analysed: StudioProject, tmp_pa
     project.export(plain)                                                           # no effects: a plain motion file
     header = motionfile.read_motion(plain).header
     assert "effects" not in header and read_effects(plain) is None
-    assert header["generation"]["generator"] == "Extended-4D-Editor"
+    assert header["generation"]["generator"] == "5Dx-Editor"
     project.bass_wanted = True
     project.refresh_bass()
     assert project.suggest() == ["vibration", "strobe"]
@@ -180,7 +180,7 @@ def test_project_export_with_and_without_effects(analysed: StudioProject, tmp_pa
     assert np.array_equal(mf.samples, motionfile.read_motion(plain).samples) and len(sha) == 64
     doc = read_effects(full)
     assert doc is not None and [t.id for t in doc.tracks] == ["vibration", "strobe", "water"] and doc.bass is not None
-    assert doc.duration_s == pytest.approx(project.duration_s) and doc.meta["generator"] == "Extended-4D-Editor"
+    assert doc.duration_s == pytest.approx(project.duration_s) and doc.meta["generator"] == "5Dx-Editor"
     assert main(["extract", "validate", str(full)]) == 0 and main(["fx", "info", str(full)]) == 0
 
 
@@ -219,23 +219,23 @@ def test_project_file_round_trip(analysed: StudioProject, tmp_path: Path, media)
     shutil.copy(media["stereo"], video_copy)
     project.extraction.video.path = str(video_copy)
     saved = project.save(tmp_path / "work" / "ride")
-    assert saved.name == "ride.4dvr" and json.loads(saved.read_text())["video"]["relative"] == "pan.mp4"
+    assert saved.name == "ride.5dx" and json.loads(saved.read_text())["video"]["relative"] == "pan.mp4"
     moved = tmp_path / "elsewhere"
     shutil.move(str(tmp_path / "work"), moved)                                      # the folder is moved: still opens
-    again = StudioProject.load(moved / "ride.4dvr")
+    again = StudioProject.load(moved / "ride.5dx")
     assert again.mode == "video" and again.extraction.analysis is not None and again.platform_ids == project.platform_ids
     assert np.allclose(again.extraction.analysis.angular_velocity, project.extraction.analysis.angular_velocity, atol=1e-6)
     assert again.edits.offsets == project.edits.offsets and again.effects.to_dict() == project.effects.to_dict()
     assert again.restore_motion() and np.allclose(again.extraction.motion, project.extraction.motion, atol=1e-6)
     (moved / "pan.mp4").write_bytes(media["silent"].read_bytes())
     with pytest.raises(ProjectError, match="not the video this project was made from"):
-        StudioProject.load(moved / "ride.4dvr")
+        StudioProject.load(moved / "ride.5dx")
     (moved / "pan.mp4").unlink()
     with pytest.raises(ProjectError, match="video not found"):
-        StudioProject.load(moved / "ride.4dvr")
-    (tmp_path / "junk.4dvr").write_text("{}")
+        StudioProject.load(moved / "ride.5dx")
+    (tmp_path / "junk.5dx").write_text("{}")
     with pytest.raises(ProjectError):
-        StudioProject.load(tmp_path / "junk.4dvr")
+        StudioProject.load(tmp_path / "junk.5dx")
     project.edits = MotionEdits()
     project.extraction.video.path = str(media["stereo"])
 
@@ -257,7 +257,7 @@ def test_motion_file_project_edits_effects_only(analysed: StudioProject, tmp_pat
     project.export(out)
     assert np.array_equal(motionfile.read_motion(out).samples, motionfile.read_motion(source).samples)
     assert read_effects(out).track("air").cues[0].t == 1.0 and source.read_bytes() == original
-    saved = project.save(tmp_path / "fx-only.4dvr")
+    saved = project.save(tmp_path / "fx-only.5dx")
     again = StudioProject.load(saved)
     assert again.mode == "motion" and again.effects.track("air") is not None and not again.restore_motion()
     # a bass track that came with the file can be switched off and on again without the sound it was made from
@@ -316,7 +316,7 @@ def test_command_line_extraction_without_an_audio_decoder(media, tmp_path: Path,
         raise st_mod.SoundtrackError(st_mod.NO_DECODER)
 
     monkeypatch.setattr(st_mod, "available_decoder", lambda: "")
-    monkeypatch.setattr("fourdvr_studio.project.load_soundtrack", no_decoder)
+    monkeypatch.setattr("fivedx_studio.project.load_soundtrack", no_decoder)
     out_file = tmp_path / "n.motion"
     assert main(["extract", "generate", str(media["stereo"]), "-o", str(out_file), "--projection", "360", "-q", "--bass"]) == 2
     captured = capsys.readouterr()

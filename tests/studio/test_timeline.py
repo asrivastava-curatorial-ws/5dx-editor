@@ -15,9 +15,9 @@ from PySide6.QtGui import QMouseEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from fourdvr_fx import Cue, EffectsDocument
-from fourdvr_studio.gui import theme
-from fourdvr_studio.gui.timeline import HEADER_W, PAD, RULER_H, Lane, TimelineCanvas, TimelinePanel
+from fivedx_fx import Cue, EffectsDocument
+from fivedx_studio.gui import theme
+from fivedx_studio.gui.timeline import HEADER_W, PAD, RULER_H, Lane, TimelineCanvas, TimelinePanel
 
 LEFT = Qt.MouseButton.LeftButton
 NONE = Qt.KeyboardModifier.NoModifier

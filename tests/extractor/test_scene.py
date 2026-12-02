@@ -14,8 +14,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fourdvr_extractor import scene as sc
-from fourdvr_extractor.suggest import SCENE_SUGGESTABLE, scene_segments, suggest_scene
+from fivedx_extractor import scene as sc
+from fivedx_extractor.suggest import SCENE_SUGGESTABLE, scene_segments, suggest_scene
 
 pytest.importorskip("onnx")
 pytest.importorskip("onnxruntime")
@@ -270,7 +270,7 @@ def test_onnx_runtime_is_loaded_with_its_telemetry_off() -> None:
     """ONNX Runtime 1.29+ can report usage to its maker; this program must send nothing anywhere."""
     import os
 
-    assert os.environ.get("ORT_DISABLE_TELEMETRY") == "1"                     # set when fourdvr_extractor.scene is imported
+    assert os.environ.get("ORT_DISABLE_TELEMETRY") == "1"                     # set when fivedx_extractor.scene is imported
     os.environ["ORT_DISABLE_TELEMETRY"] = "0"
     ort = sc._onnxruntime()
     assert os.environ["ORT_DISABLE_TELEMETRY"] == "1" and sc.availability()[1] != "the onnxruntime package is not installed"

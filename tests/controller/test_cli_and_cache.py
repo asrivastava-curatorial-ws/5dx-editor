@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 
 from controller_helpers import EXAMPLE, SIM, write_motion
-from fourdvr_motion import motionfile
-from fourdvr_motion.cli import main
-from fourdvr_motion.config import ControllerConfigError, load_controller_config
-from fourdvr_motion.content_cache import ContentError, MotionCache
+from fivedx_motion import motionfile
+from fivedx_motion.cli import main
+from fivedx_motion.config import ControllerConfigError, load_controller_config
+from fivedx_motion.content_cache import ContentError, MotionCache
 
 
 def test_cli_platform_tools(capsys) -> None:

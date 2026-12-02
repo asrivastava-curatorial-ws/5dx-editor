@@ -3,13 +3,13 @@
 First steps:
 
 ```bash
-fourdvr --version
-fourdvr fx info programme.motion                                   # what is in the file
-fourdvr fx check programme.motion --patch patch.toml               # what the venue does with it
-fourdvr fx nodes --patch patch.toml --platforms PLATFORM-01,…      # effects through ESP32 boards: who answers
-fourdvr controller check-config -c /etc/fourdvr-motion/controller.toml
-sudo systemctl status fourdvr-motion
-sudo journalctl -u fourdvr-motion -n 200 --no-pager
+5dx --version
+5dx fx info programme.motion                                   # what is in the file
+5dx fx check programme.motion --patch patch.toml               # what the venue does with it
+5dx fx nodes --patch patch.toml --platforms PLATFORM-01,…      # effects through ESP32 boards: who answers
+5dx controller check-config -c /etc/fivedx-motion/controller.toml
+sudo systemctl status fivedx-motion
+sudo journalctl -u fivedx-motion -n 200 --no-pager
 ```
 
 On the Control Server dashboard, click a platform tile: state, fault reason, errors, link
@@ -20,13 +20,13 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 
 | Problem | Fix |
 |---|---|
-| `error: the Editor window needs the workstation packages` / `motion extraction needs …` | this installation has only the show service. `pip install 'extended-4d-editor[studio]'` (or use the AppImage) |
+| `error: the Editor window needs the workstation packages` / `motion extraction needs …` | this installation has only the show service. `pip install ".[studio]"` in the package's folder (or use the AppImage) |
 | "Could not load the Qt platform plugin xcb" (Linux, installed with pip) | install the XCB libraries listed in INSTALL.md §2, or use the AppImage |
-| Editor on a remote/headless machine | use the command line (`fourdvr extract generate …`, `fourdvr fx …`), or X11 forwarding |
-| Windows: `fourdvr` not found | activate the virtual environment (`…\Scripts\Activate.ps1`); allow scripts with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| Editor on a remote/headless machine | use the command line (`5dx extract generate …`, `5dx fx …`), or X11 forwarding |
+| Windows: `5dx` not found | activate the virtual environment (`…\Scripts\Activate.ps1`); allow scripts with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | AppImage: an error about FUSE or `fusermount` | install `fuse3` (or `fuse`), or run with `--appimage-extract-and-run`, or extract once with `--appimage-extract` (APPIMAGE.md) |
 | AppImage: `GLIBC_2.34 not found` | the distribution is older than the minimum (Ubuntu 22.04, Debian 12, RHEL 9); install with pip instead |
-| The text is not in JetBrains Mono | the font files are missing from the installation (`fourdvr_studio/gui/fonts`); reinstall. The Editor then uses the system's monospace font |
+| The text is not in JetBrains Mono | the font files are missing from the installation (`fivedx_studio/gui/fonts`); reinstall. The Editor then uses the system's monospace font |
 
 ## Opening video, analysis, motion
 
@@ -72,25 +72,25 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 | Heat on every candle or fireplace | fire is fire to the model. Delete what is not wanted; the venue's limit keeps each activation short in any case |
 | "Heard: sea, splash …" in a video without water | wind and ride noise sound like it to the sound model. Sound alone never drafts an effect |
 | The same video gives slightly different cues on another computer | scores can differ in the last digits between processors; a passage right at the threshold may shift by a second |
-| The analysis takes longer than in version 2 | scene detection adds about 0.1 s per second of video on a small machine, plus the sound. Switch it off for motion-only work (`--no-scenes`, or the switch in the Effects tab) |
+| The analysis takes long | scene detection adds about 0.1 s per second of video on a small machine, plus the sound. Switch it off for motion-only work (`--no-scenes`, or the switch in the Effects tab) |
 | Does the analysis send my video anywhere? | no. Both models run on this computer's processor; the program opens no network connection for it (APPIMAGE.md §4) |
 
 ## Effects through ESP32 boards
 
 | Message / symptom | Cause / fix |
 |---|---|
-| `fourdvr fx nodes`: "no answer" | the board is off or at another address; the firmware on it has no effects part (a platform-only build does not open port 47002); a firewall on the PC drops UDP 47002; `port` in `[output.esp32]` differs from `FDVR_FX_UDP_PORT` |
-| A board answers, but "nothing" / no DMX line listed | the firmware was built without `FDVR_HAS_DMX` / `FDVR_HAS_AUDIO` (ESP32_EFFECTS_LINK.md §3) |
+| `5dx fx nodes`: "no answer" | the board is off or at another address; the firmware on it has no effects part (a platform-only build does not open port 47002); a firewall on the PC drops UDP 47002; `port` in `[output.esp32]` differs from `FIVEDX_FX_UDP_PORT` |
+| A board answers, but "nothing" / no DMX line listed | the firmware was built without `FIVEDX_HAS_DMX` / `FIVEDX_HAS_AUDIO` (ESP32_EFFECTS_LINK.md §3) |
 | Platform status shows a board with `present: false`, yet no error | intended: missing hardware is left out silently. The devices on that board do not play; everything else does |
-| The Editor's LIVE mode or `fourdvr fx fire` reach no board, the show service does | they know no motion links: list every board in `[output.esp32.platforms]` |
+| The Editor's LIVE mode or `5dx fx fire` reach no board, the show service does | they know no motion links: list every board in `[output.esp32.platforms]` |
 | `theatre fixtures have no ESP32` (check-patch) | set `theatre = "<address>"` or `theatre_platform = "<platform id>"` in `[output.esp32]` |
 | `with the esp32 output a theatre fixture is on universe 1 …` | theatre fixtures use `universe = 1` (the board's first DMX line) or `2` (its second) |
 | Two fixtures "already used" on a board's line | the theatre's devices share a line with a platform's: their addresses overlap |
 | Devices on a board flicker or go dark for a moment | DMX packets are lost (Wi-Fi, an overloaded switch): the board's `dmx_timeouts` counter rises when a whole second passes without data. Use a cable |
-| Shaker sound crackles or drops out | `audio_underruns` / `audio_gaps` in `fourdvr fx nodes` or the platform status: network jitter larger than the board's buffer. Use a cable, or raise `FDVR_AUDIO_BUFFER_MS` (200 for Wi-Fi) |
+| Shaker sound crackles or drops out | `audio_underruns` / `audio_gaps` in `5dx fx nodes` or the platform status: network jitter larger than the board's buffer. Use a cable, or raise `FIVEDX_AUDIO_BUFFER_MS` (200 for Wi-Fi) |
 | Shaker early or late against the motion | `latency_offset_s` in `[output.esp32.audio]` (positive: earlier) |
 | DMX devices do not react although the board reports frames | A / B swapped at the RS-485 driver, driver not enabled (DE), no termination, wrong start address or DMX mode at the device. Check the line with a DMX tester |
-| "EMERGENCY STOP ACTIVE: outputs dark" on a board without an emergency-stop wire | `FDVR_ESTOP_PIN` points to a pin that floats low. Effects-only builds default to −1 (no input); wire the input or set −1 |
+| "EMERGENCY STOP ACTIVE: outputs dark" on a board without an emergency-stop wire | `FIVEDX_ESTOP_PIN` points to a pin that floats low. Effects-only builds default to −1 (no input); wire the input or set −1 |
 | Build fails: "pin used twice" (static assertion) | two functions were given the same GPIO in `config.h` / `platformio.ini`. On a WT32-ETH01 that moves a platform only one output pin (GPIO17) is free: DMX fits, audio needs a second board |
 | Build of `src/main.cpp` fails in the UART or I2S calls | the firmware was checked against the declarations of ESP-IDF 4.4 and 5.1 but never compiled for a board here: please report the compiler message |
 
@@ -104,11 +104,11 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 | `fixture X: platform scope needs address_step, universe_step or addresses` | several platforms would share one address |
 | `USB DMX output carries one universe; fixtures also use universes [...]` | a USB interface is one universe: move the fixtures or use a network node |
 | `effects.programme_has_effects: false` | the programme on the server is a motion-only file. Export it from the Editor with its effects and upload it again |
-| `effects.programme_error: …` | the effects section of the file is damaged; it is ignored and the motion plays. Export again; `fourdvr fx info file.motion` shows the same message |
+| `effects.programme_error: …` | the effects section of the file is damaged; it is ignored and the motion plays. Export again; `5dx fx info file.motion` shows the same message |
 | `effects.playing: false` while the platform runs | the platform is not in the playing state yet (engaging, paused), or the programme has no effects |
-| A device does not react | `fourdvr fx fire <fixture> --patch …` and `fourdvr fx monitor` on a laptop in the same network: is the channel sent? Then universe/address at the node, the node's protocol (sACN / Art-Net), its universe numbering (Art-Net: `universe_base`), cabling, the device's DMX mode |
+| A device does not react | `5dx fx fire <fixture> --patch …` and `5dx fx monitor` on a laptop in the same network: is the channel sent? Then universe/address at the node, the node's protocol (sACN / Art-Net), its universe numbering (Art-Net: `universe_base`), cabling, the device's DMX mode |
 | Monitor shows nothing | wrong interface (`interface_ip` in the patch, `--bind` for the monitor), firewall (UDP 5568 sACN, 6454 Art-Net), multicast blocked by the switch (use `unicast = ["node address"]`) |
-| A cue is cut short or missing | a limit of the venue: `effects.limited` in the status, `LIMITED` lines of `fourdvr fx check`, red marks in the Editor. Shorten the cue, or change the limit in the patch if the device allows it |
+| A cue is cut short or missing | a limit of the venue: `effects.limited` in the status, `LIMITED` lines of `5dx fx check`, red marks in the Editor. Shorten the cue, or change the limit in the patch if the device allows it |
 | Rain / heat / bubbles / snow stop after a few seconds | their default limits (EFFECTS_GUIDE.md §5): rain 5 s on and 5 s off, heat 6 s on and 10 s off, bubbles and snow 10 s on and 5 s off. Set the limits your devices and your room allow in `[fixtures.limits]` |
 | A `bubbles` or `snow` fixture behaves differently after updating from 2.0 | these names have default limits now, for every limit value the patch does not set (MIGRATION.md) |
 | Second water / fog cue never comes | it starts inside the pause (`min_off_s`) after the first one |
@@ -119,7 +119,7 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 | Effects of one platform missing | platform fixtures follow *their* platform: it is paused, faulted or not started. Theatre fixtures follow the reference platform |
 | Flicker with two show-service processes | two processes send the same universe: give each universe to one process only (EFFECTS_GUIDE.md §4) |
 | `output_errors` rising | sACN/Art-Net: no route to the node or the interface is down (it recovers by itself). USB: `USB DMX interface … is not open` — unplugged or no permission (group `dialout`); it is retried every 5 s |
-| No bass | `effects.audio.error`: device name not found (`fourdvr fx devices`), no permission (group `audio`), `miniaudio` not installed (`pip install ".[show]"`); or the programme has no bass track (`fourdvr fx info`) |
+| No bass | `effects.audio.error`: device name not found (`5dx fx devices`), no permission (group `audio`), `miniaudio` not installed (`pip install ".[show]"`); or the programme has no bass track (`5dx fx info`) |
 | Bass late or early | `latency_offset_s` in `[audio]` (positive: earlier) |
 | Bass distorted | lower `bass_gain_db` / `vibration_gain_db`; the output is soft-limited, so distortion usually comes after the PC (amplifier input, shaker excursion) |
 | Devices stay on after the PC was switched off or unplugged | the device holds its last DMX value: set it to switch off on signal loss. This is a device setting, not something software can fix |
@@ -130,13 +130,12 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 |---|---|
 | The tiles and the DMX grid stay empty: "The patch has errors: nothing to show" | the red lines under the device table say what; the simulation starts as soon as the patch is complete |
 | A tile shows "held: maximum on-time" while the playhead rests on a cue | intended: the levels under a paused playhead are held, and a device held on for longer than its limit allows is cut off, as in the room |
-| *Find boards* finds none | boards in another network segment (or behind a switch that drops broadcasts) are not reached: type the address. `fourdvr fx nodes ADDRESS` asks one board directly |
-| Saved from the window, and the comments of my patch file are gone | the window writes the whole file; add devices with `fourdvr fx fixtures entry … --patch FILE` (it appends) to keep a hand-written file as it is |
-| The show service: "unknown key(s) model, mode" / "name" | the show PC runs a version before 3.2: update it, or delete those keys from the patch |
+| *Find boards* finds none | boards in another network segment (or behind a switch that drops broadcasts) are not reached: type the address. `5dx fx nodes ADDRESS` asks one board directly |
+| Saved from the window, and the comments of my patch file are gone | the window writes the whole file; add devices with `5dx fx fixtures entry … --patch FILE` (it appends) to keep a hand-written file as it is |
 | `fixtures entry`: "cannot be patched as a strobe" | the library does not say how fast the device flashes, or it cannot flash as slowly as the limit, and it has no dimmer we could switch instead: measure its rates and write its channels by hand (EFFECTS_GUIDE.md §4) |
 | A device from the library does nothing, or the wrong thing | the device itself is in another DMX mode than the one chosen (its menu or DIP switches); or the library's file is wrong for this firmware of the device - correct the channel in the device's *Channels* |
 | A hazer fogs but nothing moves the fog | its own fan channel was left at 0 (the note said so): give that channel a value, *static*, while the effect is on |
-| `fourdvr fx ready`: "something is sending to it now - the test was left out" | intended while the show service or the Editor's LIVE runs; stop it to have the signal-loss test done |
+| `5dx fx ready`: "something is sending to it now - the test was left out" | intended while the show service or the Editor's LIVE runs; stop it to have the signal-loss test done |
 | … "no Art-Net node answered the poll" | a node need not answer one, and another program on this PC may hold port 6454; look at the node's own display |
 | … "0 of 20 headset(s) the server expects are connected" | the Control Server's configuration expects more devices than the venue has (`[devices] expected_vr_players`), or the headsets are off |
 | … "is not known to the server" | `--platforms` names a platform whose controller never connected to the server, or has another id there |
@@ -153,69 +152,69 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 | Timeline shows red marks | a limit would hold those cues off: the loaded venue patch's, or — without a patch — the default limit of that effect type (Effects tab ▸ Limits) |
 | The ESP32 table says "no answer: left out" | that board did not reply to the Editor (see the section on ESP32 boards above); the rest plays |
 
-## Live show from a game or a picture (`fourdvr live`)
+## Live show from a game or a picture (`5dx live`)
 
 ```bash
-fourdvr live check -c live.toml          # what the configuration says, and whether it can run
-fourdvr live monitor -c live.toml        # what arrives from the game, in plain words; nothing moves
-fourdvr live sim --format forza --to SHOW-PC     # on another PC: plays the game's part, to prove the network path
+5dx live check -c live.toml          # what the configuration says, and whether it can run
+5dx live monitor -c live.toml        # what arrives from the game, in plain words; nothing moves
+5dx live sim --format forza --to SHOW-PC     # on another PC: plays the game's part, to prove the network path
 ```
 
 | Symptom | Cause / fix |
 |---|---|
 | `waiting for the source`, 0 samples a second | nothing arrives: wrong address or port in the game, a firewall on the show PC, the game not in a session yet |
 | Samples arrive, the platform stays still | held (Space releases), or a platform shows a fault (its reason is printed; clear the cause, press E) |
-| Faults or jerks as soon as the live show starts | the show service is still running: two programs command the same boards. `sudo systemctl stop fourdvr-motion` first |
+| Faults or jerks as soon as the live show starts | the show service is still running: two programs command the same boards. `sudo systemctl stop fivedx-motion` first |
 | The platform moves the wrong way on one axis | the game's value is the other way round: `[axes]` (LIVE.md §4) — not the platform's calibration, if programmes play correctly |
 | `no sound: …` in the report or the window | no sound device, or the sound library is not installed (`pip install ".[show]"`) |
-| Server refuses a programme made of a session: `motion_video_match` or `motion_duration` | it was made without the video of the session: `fourdvr live convert --video` (LIVE.md §11) |
+| Server refuses a programme made of a session: `motion_video_match` or `motion_duration` | it was made without the video of the session: `5dx live convert --video` (LIVE.md §11) |
 | `could not find where the video belongs in the session` | the picture does not turn as the vehicle did (a chase or fixed camera, another session): give `--offset` |
 
 More: LIVE.md §14.
 
-## Interactive show (`fourdvr play`)
+## Interactive show (`5dx play`)
 
 ```bash
-fourdvr play check -c play.toml          # what the file says, the logic in words, whether it can run
-fourdvr play status --key KEY            # what a running session is doing
-fourdvr play send event hit --seat A1    # one event, as the game would send it
+5dx play check -c play.toml          # what the file says, the logic in words, whether it can run
+5dx play status --key KEY            # what a running session is doing
+5dx play send event hit --seat A1    # one event, as the game would send it
 ```
 
 | Symptom | Cause / fix |
 |---|---|
-| `error: … controller.toml: No such file` at the first try | the example expects the venue's files. For one PC: `fourdvr play example-config --bench -o play.toml`, then `run --simulate` |
-| `port 47020 cannot be opened … address already in use` | another `fourdvr play run` is still running, or another program has the port: `--port N` |
+| `error: … controller.toml: No such file` at the first try | the example expects the venue's files. For one PC: `5dx play example-config --bench -o play.toml`, then `run --simulate` |
+| `port 47020 cannot be opened … address already in use` | another `5dx play run` is still running, or another program has the port: `--port N` |
 | A page says "reconnecting" | the hub is not running or not reachable from that device: same network? a firewall on the hub's PC (TCP 47020)? The pages come back by themselves |
 | The operator page says "refused" | the key is not this run's key: without `operator_key` in the file a new one is made at every start (it is printed) |
 | The game connects but nothing happens | the session is in the lobby (Start), or held (Space / Release). "Left out (not running)" on the operator page counts what arrived in between |
 | A seat does not move | its motion is "off" or "gentle" (seat page, operator page), the seat is switched off, its platform shows a fault (the reason is on the operator page; clear it, then "Go on after the fault"), or the gain is low |
-| An event arrives (it is in the log) but no block reacts | the event's name in the `on_event` block is another one; `fourdvr play check` writes the blocks out in words |
+| An event arrives (it is in the log) but no block reacts | the event's name in the `on_event` block is another one; `5dx play check` writes the blocks out in words |
 | `some were left out` / code `slow_down` | a program sends more than `max_events_per_s` messages a second. Telemetry belongs in `motion` messages or UDP, which are not counted |
-| "Logic: …" on the operator page, blocks "dropped" | one signal ran through more than 400 blocks, or scores set off scores eight levels deep: a wire circle that grows. `fourdvr play check --strict` |
-| A seat button on a board does nothing | `fourdvr fx nodes` must list the board with "seat buttons" (firmware 1.2.0 built with `FDVR_INPUT_COUNT`, e.g. `wt32-eth01-buttons`). The buttons answer an open question first: a-d are then answers, not `on_input` |
-| … in a film | the board talks to the show service then: `buttons_to` in its `controller.toml`, the same platform ids in both files (PLAY.md §9); `fourdvr controller check-config` says where the buttons go |
+| "Logic: …" on the operator page, blocks "dropped" | one signal ran through more than 400 blocks, or scores set off scores eight levels deep: a wire circle that grows. `5dx play check --strict` |
+| A seat button on a board does nothing | `5dx fx nodes` must list the board with "seat buttons" (a firmware built with `FIVEDX_INPUT_COUNT`, e.g. `wt32-eth01-buttons`). The buttons answer an open question first: a-d are then answers, not `on_input` |
+| … in a film | the board talks to the show service then: `buttons_to` in its `controller.toml`, the same platform ids in both files (PLAY.md §9); `5dx controller check-config` says where the buttons go |
 | Film: `film: no Control Server` in the status line | `[play.film] server`, the account, the password file; a viewer account can follow the film, only an operator account can pause it or start a programme |
 | Film: a question appears twice, or late | the hub's clock is the Control Server's: check `poll_s` (0.25 s by default) and the network. A cue is never repeated after a pause; if it is, please report it with the hub's log |
 | Film: a block's pause does nothing | the account is a viewer ("needs an operator account" in the log), or the Control Server refused (a transition was in progress: the reason is in the log) |
-| The headset shows no question | VR Player 1.1.0 with `play_url` and `seat` in its `config.json`; its diagnostics screen has a line "Interactive" |
+| The headset shows no question | 5Dx Player with `play_url` and `seat` in its `config.json`; its diagnostics screen has a line "Interactive" |
 | Windows: the build or a program fails | [WINDOWS.md](WINDOWS.md): nothing of it was run on Windows by the author; the workflow's log is what is needed |
 
 More: PLAY.md §11 says what was tested.
 
-## Streaming (`fourdvr stream`)
+## Streaming (`5dx stream`)
 
 ```bash
-fourdvr stream check FOLDER --viewers 50 --network 800      # what the videos are, and what they ask of the network
-fourdvr stream probe http://SERVER:8080/media/NAME --viewers 50    # from where the viewers are: does the network carry them?
-fourdvr stream control status --url http://SERVER:8080 --key KEY   # the show, who is watching, how far off they are
+5dx stream check FOLDER --viewers 50 --network 800      # what the videos are, and what they ask of the network
+5dx stream probe http://SERVER:8080/media/NAME --viewers 50    # from where the viewers are: does the network carry them?
+5dx stream control status --url http://SERVER:8080 --key KEY   # the show, who is watching, how far off they are
 ```
 
 | Symptom | Cause / fix |
 |---|---|
-| A device says it cannot play the video | its browser lacks the codec: `fourdvr stream prepare --transcode` makes H.264 with AAC, which plays everywhere |
+| A device says it cannot play the video | its browser lacks the codec: `5dx stream prepare --transcode` makes H.264 with AAC, which plays everywhere |
 | Devices show *loading* again and again | the network (usually the Wi-Fi) does not carry viewers × bitrate: fewer devices per access point, or a lower bitrate |
 | Devices wait although the theatre plays (`--follow`) | the note on the page and in the server's status line says why: the account, the Control Server's address, or the programme's video is not among the served files |
-| No VR button in a headset's browser | the page must come over https: `fourdvr stream cert`, then `--cert`, `--cert-key` |
+| No VR button in a headset's browser | the page must come over https: `5dx stream cert`, then `--cert`, `--cert-key` |
 
 More: STREAMING.md §9.
 
@@ -224,15 +223,21 @@ More: STREAMING.md §9.
 | Symptom | Cause / fix |
 |---|---|
 | Platform never appears on the dashboard | wrong `server_url`, firewall, server down; reconnection is automatic |
-| `server rejected authentication` | wrong key for this platform id: `fourdvr-server device-key PLATFORM-07` |
+| `server rejected authentication` | wrong key for this platform id: `5dx-server device-key PLATFORM-07` |
 | `server unreachable for 10s: returning to neutral` | by design after `server_loss_timeout_s`; effects stop with it |
 | ERROR `no reply from actuator controller` | bridge not powered/flashed, wrong IP/port, wrong `link_platform_id`, firewall dropping UDP 47000 |
 | ERROR `communication with actuator controller lost` | cable, switch, bridge reset. Fix the cause, then STOP (manual recovery) |
+| ERROR `no reply from actuator controller` although the board is on and its address is right | the board still has a firmware 1.x: it counts this program's packets as invalid and does not answer. Flash the firmware of this package (INSTALL.md, "ESP32 and Arduino firmware") |
+| ERROR `actuator controller fault: TIMEOUT` | the link was silent for more than 200 ms during the show. (A `TIMEOUT` a bridge holds from the time before the program was started is reset at the start by the show service, `nudge` and `pose`) |
+| ERROR `no reply from actuator controller`, an **Arduino** on a USB cable | the address lacks `board=arduino` (`serial:///dev/ttyACM0?board=arduino`): without it the PC speaks at an ESP32's 921600 baud and at once, while the Arduino is restarting - a Mega 2560 then stays in its boot loader until its port is opened again. Or the wrong port: `5dx controller ports`. An old Nano whose boot loader takes longer than 2 s: `…?board=arduino&settle=3` |
+| an Arduino's servos lose their pulse for a second when the theatre or a command starts | an UNO, Nano or Mega restarts whenever a program opens its USB port; the firmware then puts the servos in the middle, where a platform that was stopped already is. A Leonardo or Micro does not restart |
+| `serial address …: unknown board …` / `unknown option …` | the address is `serial://PORT?board=esp32` or `?board=arduino`, with `baud=` and `settle=` if needed (CLI.md, "A board on a USB cable") |
+| `… is in use by another program` (a serial port) | the show service, the theatre or a serial monitor holds the port: one program per port |
 | ERROR `… ESTOP` | the safety chain is open. Reset the hardware E-stop, then STOP on the dashboard |
-| `driver "hydraulic" …: the kind of actuator is set with actuator = …` | since 3.4 `driver` is the link (`esp32`, `modbus_tcp`, `udp`) and `actuator` the kind (ACTUATORS.md §3) |
-| ERROR `CONFIG: the board drives 6 actuators, the profile has 3` | the board's `FDVR_AXES` (or its output kind: valves or positions) does not fit the profile: build the firmware for the platform (ACTUATORS.md §4) |
+| `driver "hydraulic" …: the kind of actuator is set with actuator = …` | `driver` is the link (`esp32`, `modbus_tcp`, `udp`) and `actuator` the kind (ACTUATORS.md §3) |
+| ERROR `CONFIG: the board drives 6 actuators, the profile has 3` | the board's `FIVEDX_AXES` (or its output kind: valves or positions) does not fit the profile: build the firmware for the platform (ACTUATORS.md §4) |
 | ERROR `actuator 2 does not follow its command: … mm off` | jammed or overloaded actuator, no pressure or air, a drive or amplifier off or in fault, a sensor wrongly scaled. Check that actuator, then STOP. Thresholds: `[supervision]` (ACTUATORS.md §5) — raise them only for a real, measured delay |
-| ERROR `FEEDBACK` (ESP32) | a position sensor reads outside its valid range: wire, sensor supply, the 150 Ω resistor, `FDVR_SENSOR_RAW_*` |
+| ERROR `FEEDBACK` (ESP32) | a position sensor reads outside its valid range: wire, sensor supply, the 150 Ω resistor, `FIVEDX_SENSOR_RAW_*` |
 | ERROR `SUPPLY` / `SUPPLY: the device is not ready` | the pressure switch, power unit or drive "ready" dropped while the platform moved |
 | ERROR `DEVICE: the device reports a fault` | the PLC's or drive's own fault bit (`[modbus] fault_bit`): read its diagnostics |
 | Modbus: `exception 2` (illegal address) | `[modbus]` register numbers are protocol addresses from 0: a PLC's 40001 is 0 |
@@ -246,6 +251,6 @@ More: STREAMING.md §9.
 
 ## Reporting a problem
 
-Include `fourdvr --version`, `fourdvr fx info <file>`, the patch, the output of
-`fourdvr controller check-config`, the relevant part of the service log, and for extraction
-problems `fourdvr extract info <video>` and the settings JSON.
+Include `5dx --version`, `5dx fx info <file>`, the patch, the output of
+`5dx controller check-config`, the relevant part of the service log, and for extraction
+problems `5dx extract info <video>` and the settings JSON.

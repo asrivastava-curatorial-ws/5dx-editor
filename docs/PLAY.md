@@ -3,7 +3,7 @@
 A 4D film does the same to every seat. In the interactive mode every seat is somebody: it has its
 own motion and effects, buttons, a score and a team, and the audience is asked questions - in a game,
 or inside a film. The trade sells this as "5D", "6D", "7D" and so on; those names have no fixed
-meaning. What they come to is 4D plus interaction, and that is what `fourdvr play` adds:
+meaning. What they come to is 4D plus interaction, and that is what `5dx play` adds:
 
 * **every seat its own motion and effects** - from a game's telemetry per seat, and from *reactions*
   (a push, a shake, wind, water ... for the seat that was hit);
@@ -32,16 +32,16 @@ uses its cueing, its limits and its safety rules.
 11. [What was tested, and what was not](#11-what-was-tested-and-what-was-not)
 
 The messages themselves are in [PLAY_PROTOCOL.md](PLAY_PROTOCOL.md), the commands in
-[CLI.md](CLI.md#fourdvr-play--the-interactive-mode).
+[CLI.md](CLI.md#5dx-play--the-interactive-mode).
 
 ## 1. Try it on one PC
 
 No platform, no board, no headset and no game are needed:
 
 ```bash
-fourdvr play example-config --bench -o play.toml   # the example show and a platform profile next to it
-fourdvr play check -c play.toml                    # what the file says, in words
-fourdvr play run -c play.toml --simulate           # two simulated platforms; prints the addresses and the key
+5dx play example-config --bench -o play.toml   # the example show and a platform profile next to it
+5dx play check -c play.toml                    # what the file says, in words
+5dx play run -c play.toml --simulate           # two simulated platforms; prints the addresses and the key
 ```
 
 `run` prints four addresses: the **operator** page (with its key), the **seats** page for phones, the
@@ -50,7 +50,7 @@ in a second window (take seat A1), and press **Start** (or `s` in the terminal).
 terminal, simulated players and a simulated game play along:
 
 ```bash
-fourdvr play bots -c play.toml --game
+5dx play bots -c play.toml --game
 ```
 
 The example show: a seat that is hit is pushed back, shaken and loses five points; button A tells
@@ -60,7 +60,7 @@ way?" and the majority decides. `Ctrl+C` (or `q`) ends `run`; it prints the resu
 ## 2. The parts, and who talks to whom
 
 ```
-                    ┌──────────────────────── fourdvr play run ────────────────────────┐
+                    ┌──────────────────────── 5dx play run ────────────────────────┐
  game ── events, ──▶│  hub: seats, scores, teams, questions, the blocks                │──▶ platforms (one per seat)
  (Godot add-on,     │   │                                                              │──▶ effects: DMX / the seats' ESP32s
   any WebSocket     │   └─ per seat: its telemetry + reactions ─▶ cueing ─▶ limits     │──▶ shaker sound
@@ -68,18 +68,18 @@ way?" and the majority decides. `Ctrl+C` (or `q`) ends `run`; it prints the resu
                     └───▲──────────────▲──────────────▲──────────────▲────────────────┘
                         │              │              │              │
                   seat buttons     phones        headsets       operator page,
-                 (ESP32 boards)  (seat page)   (VR Player)       scoreboard
+                 (ESP32 boards)  (seat page)   (5Dx Player)       scoreboard
 ```
 
-One program, `fourdvr play run`, is the **hub**. Everything else connects to it:
+One program, `5dx play run`, is the **hub**. Everything else connects to it:
 
 | Who | How | Port |
 |---|---|---|
 | the game (role `game`) | WebSocket `ws://HUB:47020/ws`, JSON messages; seat telemetry also over UDP | TCP and UDP 47020 |
 | phones and tablets | the seat page `http://HUB:47020/` (role `player`) | TCP 47020 |
-| headsets (VR Player 1.1.0) | WebSocket, role `headset`: the question panel | TCP 47020 |
+| headsets (5Dx Player) | WebSocket, role `headset`: the question panel | TCP 47020 |
 | operator, scoreboard | `http://HUB:47020/operator`, `/scoreboard` | TCP 47020 |
-| seat buttons | the seats' ESP32 boards, over the effects link ("4DFX" 1.1, [ESP32_EFFECTS_LINK.md](ESP32_EFFECTS_LINK.md)) | UDP 47002 |
+| seat buttons | the seats' ESP32 boards, over the effects link ("5DFX" 1.1, [ESP32_EFFECTS_LINK.md](ESP32_EFFECTS_LINK.md)) | UDP 47002 |
 | a film | the hub asks the Control Server's ordinary HTTP interface | the server's port |
 
 The pages, their script and their font come from the hub itself: no Internet is needed. The port is
@@ -88,8 +88,8 @@ The pages, their script and their font come from the hub itself: no Internet is 
 ## 3. The show's file: play.toml
 
 A `play.toml` is a live configuration ([LIVE.md](LIVE.md) §3: `[live]`, `[source]`, `[cueing]`,
-`[safety]`, `[rules]`, `[shaker]`) with a `[play]` section. `fourdvr play example-config` prints a
-commented one; `fourdvr play check -c play.toml` says what a file means and whether it can run
+`[safety]`, `[rules]`, `[shaker]`) with a `[play]` section. `5dx play example-config` prints a
+commented one; `5dx play check -c play.toml` says what a file means and whether it can run
 (`--strict`: notes count as errors).
 
 ```toml
@@ -97,7 +97,7 @@ commented one; `fourdvr play check -c play.toml` says what a file means and whet
 controller = "controller.toml"   # platforms, limits and the venue's effects patch: the show service's own file
 
 # [source]                       # optional: motion and effects every seat shares (a ride everybody is on);
-# type = "open"                  # any source of 'fourdvr live sources'. Left out: only seats and blocks act.
+# type = "open"                  # any source of '5dx live sources'. Left out: only seats and blocks act.
 
 [cueing]
 gain = 0.7                       # overall strength, 0..2 - start low
@@ -194,7 +194,7 @@ A signal carries the **seat** it is about (and its team), a **value**, and after
 | `film` | pauses, resumes or stops the film, or starts another programme | `action` = pause \| resume \| stop \| play, `programme` |
 | `phase` | ends, pauses or resumes the session | `action` = end \| pause \| resume |
 
-`fourdvr play blocks --settings` prints this list with the defaults.
+`5dx play blocks --settings` prints this list with the defaults.
 
 **Questions.** `mode = "each"`: every seat answers for itself; with `correct = "b"` and `points`,
 the right answer scores, and each seat's answer goes down its own wire. `mode = "vote"`: the
@@ -209,7 +209,7 @@ most 400 blocks; a score that sets off a score, and so on, stops at eight levels
 counted and shown to the operator. Timers run on the session's clock: they stand still while the
 session is paused.
 
-**The logic in words.** `fourdvr play check` writes the blocks out as sentences ("when an event
+**The logic in words.** `5dx play check` writes the blocks out as sentences ("when an event
 arrives: event “hit” -> give points: -5 points: seat"), and so does the Interaction window. Read
 them once before a show: it is the quickest way to see a wire that leads nowhere.
 
@@ -234,7 +234,7 @@ cueing - stays as it is, and the window refuses to save if it cannot guarantee t
 themselves are written anew, at the end of the file: comments on and between the
 `[[play.blocks]]` tables are not kept, and every block gets its `pos` line. A file whose
 blocks are written as one inline list (`blocks = [...]`) is not rewritten; use `[[play.blocks]]`
-tables. The window edits the file; it does not talk to a running session - restart `fourdvr play
+tables. The window edits the file; it does not talk to a running session - restart `5dx play
 run` to use what you saved.
 
 ## 6. The game's side
@@ -242,26 +242,26 @@ run` to use what you saved.
 A game says what happens ("seat A2 was hit"), may send each seat's motion, and hears buttons,
 answers and whatever the blocks tell it. It does not need to know about platforms, limits or DMX.
 
-**Godot 4.** `fourdvr play addon -o MY_GODOT_PROJECT` writes the add-on to `addons/fourd_theatre`.
-Switch it on under *Project Settings > Plugins*; it adds the autoload `FourD`:
+**Godot 4.** `5dx play addon -o MY_GODOT_PROJECT` writes the add-on to `addons/fivedx`.
+Switch it on under *Project Settings > Plugins*; it adds the autoload `FiveDx`:
 
 ```gdscript
 func _ready() -> void:
-    FourD.input_received.connect(_on_button)      # a seat's buttons (board, phone, headset)
-    FourD.event_received.connect(_on_event)       # what the blocks "tell the game"
+    FiveDx.input_received.connect(_on_button)      # a seat's buttons (board, phone, headset)
+    FiveDx.event_received.connect(_on_event)       # what the blocks "tell the game"
 
 func _on_player_hit(seat: String) -> void:
-    FourD.event("hit", seat)                      # the blocks decide: points, a jolt, effects ...
+    FiveDx.event("hit", seat)                      # the blocks decide: points, a jolt, effects ...
 ```
 
-A `FourDSeatMotion` node under a vehicle sends that seat's telemetry. The add-on's own
+A `FiveDxSeatMotion` node under a vehicle sends that seat's telemetry. The add-on's own
 `README.md` lists every call and signal. The add-on was checked for syntax only: **it has not been
 run in Godot** (§11).
 
 **Python.**
 
 ```python
-from fourdvr_play.client import PlayClient
+from fivedx_play.client import PlayClient
 
 with PlayClient("ws://192.168.10.2:47020/ws", role="game") as hub:
     hub.event("hit", seat="A1")
@@ -270,22 +270,22 @@ with PlayClient("ws://192.168.10.2:47020/ws", role="game") as hub:
 ```
 
 **Anything else** that can open a WebSocket and write JSON: [PLAY_PROTOCOL.md](PLAY_PROTOCOL.md).
-From a shell, for scripts and tests: `fourdvr play send event hit --seat A1`.
+From a shell, for scripts and tests: `5dx play send event hit --seat A1`.
 
 **A seat's own motion** is the open live format ([LIVE_FORMAT.md](LIVE_FORMAT.md)) with one more
 key, `"seat"`: over the WebSocket as a `motion` message, or as UDP datagrams to the hub's port
-(`{"4dlive": 1, "seat": "A1", "accel": [...], ...}`). The hub makes the platform's motion of it with
+(`{"5dlive": 1, "seat": "A1", "accel": [...], ...}`). The hub makes the platform's motion of it with
 the live mode's cueing; a seat whose telemetry stops comes to rest by itself. Motion messages are
 not counted against `max_events_per_s`.
 
 ## 7. Seats: buttons, phones, headsets
 
-**Buttons on the seat.** Up to eight inputs on the seat's ESP32, firmware 1.2.0. The build
+**Buttons on the seat.** Up to eight inputs on the seat's ESP32. The build
 `wt32-eth01-buttons` is a platform board with two buttons; any other build gets buttons with
-`-D FDVR_INPUT_COUNT=N`. Wiring, pins and settings are in
+`-D FIVEDX_INPUT_COUNT=N`. Wiring, pins and settings are in
 [ESP32_EFFECTS_LINK.md](ESP32_EFFECTS_LINK.md). The board debounces (20 ms) and reports every
 change three times; the hub names input 1 "a", input 2 "b" and so on (`buttons` in `[play]`).
-`fourdvr fx nodes` and the venue check show whether a board has buttons.
+`5dx fx nodes` and the venue check show whether a board has buttons.
 
 **Phones and tablets.** `http://HUB:47020/` is the seat page: choose a seat, give a name, then a
 score, four buttons, the question when there is one, and the rider's own comfort settings. The
@@ -294,7 +294,7 @@ A page finds the hub again by itself after a restart.
 
 ![The seat page on a phone](images/play-seat.png)
 
-**Headsets.** VR Player 1.1.0 shows a question as a panel in front of the viewer: look at an answer
+**Headsets.** 5Dx Player shows a question as a panel in front of the viewer: look at an answer
 for a moment (1.2 s by default), or point and press the trigger; on a PC, keys 1-4. Two settings
 in the player's `config.json`: `play_url` (`ws://HUB:47020/ws`) and `seat`. Without `play_url` the
 player is as before.
@@ -302,8 +302,8 @@ player is as before.
 ## 8. Running a session
 
 ```bash
-fourdvr play run -c play.toml            # --simulate: simulated platforms   --no-outputs: logic only
-                                         # --hold: start held   --start: start at once   --seconds N: end by itself
+5dx play run -c play.toml            # --simulate: simulated platforms   --no-outputs: logic only
+                                     # --hold: start held   --start: start at once   --seconds N: end by itself
 ```
 
 A session goes **lobby → countdown → running ⇄ paused → results**, and with *Reset* back to the
@@ -331,10 +331,10 @@ order, the open question and - when its time is up - how the room answered.
 "folder"` writes `results-DATE-TIME.json`: place, score, answers, right answers and reactions per
 seat, the teams, the questions asked and the shared values.
 
-`fourdvr play status --key KEY` prints what a running session is doing (`--json` for scripts);
+`5dx play status --key KEY` prints what a running session is doing (`--json` for scripts);
 the same is at `http://HUB:47020/api/status?key=KEY`.
 
-**Keys.** The operator key opens the operator page and `fourdvr play send phase ...`; without
+**Keys.** The operator key opens the operator page and `5dx play send phase ...`; without
 `operator_key` in the file a new one is made at every start. With a `game_key`, a program must give
 it to be the game. The traffic is not encrypted: the hub belongs in the theatre's own network, not
 on the Internet.
@@ -347,14 +347,14 @@ The Control Server plays the film as always; the hub follows it and asks. Add to
 [play.film]
 server = "http://192.168.10.2:8080"     # the Control Server
 user = "operator"                       # an operator account if blocks steer the film; a viewer account
-password_file = "server-password.txt"   # is enough to follow it (or the environment: FOURDVR_SERVER_PASSWORD)
+password_file = "server-password.txt"   # is enough to follow it (or the environment: FIVEDX_SERVER_PASSWORD)
 # poll_s = 0.25                         # how often the film's position is read
 ```
 
 and run the hub **without outputs**, on any PC of the theatre's network:
 
 ```bash
-fourdvr play run -c film.toml --no-outputs
+5dx play run -c film.toml --no-outputs
 ```
 
 During a film the platforms and the effects belong to the film - the show service plays its
@@ -462,9 +462,9 @@ Tested on one PC, without hardware (the scripts are in the source):
   limits, the server and its pages' addresses, the film link, the seat-button relay, the Interaction
   window, the firmware's seat-button packets against the controller's own code.
 * **`integration/run_play_integration.py`**: the real programs over real sockets. A game session
-  (`fourdvr play run`, two simulated platforms, effects through two boards that are the firmware's
-  own core built for the PC, seat buttons, seat telemetry, `fourdvr play bots`), and questions
-  inside a film: the real Control Server 1.0.0, the show service with `buttons_to`, a decision point
+  (`5dx play run`, two simulated platforms, effects through two boards that are the firmware's
+  own core built for the PC, seat buttons, seat telemetry, `5dx play bots`), and questions
+  inside a film: the real Control Server, the show service with `buttons_to`, a decision point
   answered by a seat button and a "headset", a vote that starts another programme, a pause at the
   Control Server, a block that stops the film.
 * **The pages** in a browser (headless Chromium): two phones, the operator page and the scoreboard
@@ -475,7 +475,7 @@ Not tested - please treat as unproven until you have tried it:
 * **No real hardware**: no platform, no ESP32 board (the firmware was never compiled for or run on
   one; its core and its seat buttons were run on the PC), no DMX device, no phone, no headset, no
   real network with Wi-Fi.
-* **Godot**: the add-on and the VR Player's question panel were checked for syntax and references
+* **Godot**: the add-on and 5Dx Player's question panel were checked for syntax and references
   (gdtoolkit) and their logic by tests that could not be run - Godot was not available. The first
   run in Godot is their first test.
 * **Windows**: see [WINDOWS.md](WINDOWS.md).

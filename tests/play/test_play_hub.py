@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from fourdvr_play.hub import FilmState, PlayError
+from fivedx_play.hub import FilmState, PlayError
 from play_helpers import KEY, Session
 
 HIT = [{"id": "hit", "type": "on_event", "event": "hit", "then": ["jolt", "pts"]},

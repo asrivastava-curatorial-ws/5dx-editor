@@ -1,7 +1,202 @@
 # Changelog
 
-All notable changes are documented here. The project uses semantic versioning. Versions before
-2.0.0 are those of the two products this one replaces.
+All notable changes are documented here. The project uses semantic versioning. Up to 3.6.0 the
+program was called Extended 4D Editor; versions before 2.0.0 are those of the two products that
+one replaced.
+
+## 5.1.0 - 2026-12-01 — 5Dx Editor: every name is new, nothing else is
+
+5Dx Editor 5.1.0 is Extended 4D Editor 3.6.0 under new names. What the program does and how it
+computes is the same - a project of 3.6.0, converted, exports the same motion samples bit for
+bit. Because the names are in the commands, the files and the links, nothing of 3.x is used as
+it is: docs/MIGRATION.md says how each thing is brought over.
+
+The number continues after 3.6.0; 4.x was never used. Trial builds numbered 5.0.0 were made
+earlier and withdrawn: 5.1.0 is not built on them and contains none of their changes.
+
+### Renamed
+
+* **The program:** 5Dx Editor (window title, documents, AppImage `5Dx-Editor-5.1.0-x86_64.AppImage`,
+  source package `5Dx-Editor-5.1.0.zip`, Windows installer and programs `5Dx Editor.exe`, `5dx.exe`).
+* **The commands:** `5dx` (was `fourdvr`), `5dx-server`, `5dx-motion`, `5dx-extract`, and
+  `5dx-editor` for the window. The aliases `fourdvr-studio` and `fourdvr-extractor-gui` have no
+  successor.
+* **Inside:** the Python packages `fivedx_studio`, `fivedx_extractor`, `fivedx_fx`, `fivedx_motion`,
+  `fivedx_live`, `fivedx_stream`, `fivedx_play`, `fivedx_server` (a Python name may not begin with
+  a digit); the distribution `5dx-editor`; environment variables `FIVEDX_…`; the theatre's folder
+  `~/5Dx/theatre`; data folders `5dx-editor` / `5Dx Editor`; the services `fivedx-motion`,
+  `fivedx-server`, `fivedx-stream` with their users and folders; the server's database
+  `fivedx.sqlite3`.
+* **Files:** projects `.5dx` (`5dx-project`), live sessions `.5dlive` (`5dx-live-session`),
+  `.motion` files call themselves `5dx-motion` and begin with the bytes `5DMOTION`, effects
+  documents `5dx-effects`, the platform's coordinate system `5dx-platform-iso8855`.
+* **Protocols and links:** the server's protocol `5dx/1`; the motion link's packets begin with
+  `5DMC` and `5DMS`, the effects link's with `5DFX`; the open live format's key is `"5dlive"`; the
+  FlightGear protocol file is `fivedx.xml` with lines beginning `5DFG1`. Versions and contents are
+  those of 3.6.0.
+* **Firmware 2.0.0** (was 1.5.0): the settings begin with `FIVEDX_`, the libraries are
+  `fivedx_link`, `fivedx_io`, `fivedx_fx`, the namespace is `fivedx`, and a board reports firmware
+  2.0. The new number is for the new first bytes of the packets: boards with firmware 1.x and this
+  program do not understand each other.
+* **Godot add-on:** `addons/fivedx`, autoload `FiveDx`, classes `FiveDxLink` and
+  `FiveDxSeatMotion`, settings `fivedx/…`, command-line options `--5dx-url` …; the plug-in is
+  called "5Dx".
+* **On the network:** the DMX source name (sACN) and the sound output's name are "5Dx"; the
+  Control Server's page is titled "5Dx Control Server".
+
+### Removed with the names
+
+* Two modules that only kept earlier import paths alive (`…extractor.gui.app`, the name
+  `MainWindow` for the Editor window) and the firmware's alias for a setting's name before 1.3.
+* The documents no longer say in which version a thing was added, and no longer describe what
+  boards, players and files of earlier versions do: none of them work with 5.1.0.
+
+### Corrected on the way
+
+* The Control Server's guides (docs/server/) described scripts and container files of the package
+  the server once was. They now give the commands this package has (`5dx server backup`,
+  `restore`, a systemd timer that uses them).
+* Messages that suggested `pip install` with the package's name now say to install from the
+  package's folder (`pip install ".[studio]"`): the package is not in a public index, and the
+  name there could be anyone's.
+* docs/APPIMAGE.md listed five of the eight end-to-end tests and an AppImage size of 3.3.0.
+
+### Tests
+
+* The 614 unit tests, the firmware's host tests (link core 1027 checks with each size of CRC
+  table, effects 182, inputs and outputs 48, the build variants), the eight end-to-end tests, the
+  AppImage build and its content tests were run again under the new names; the test vectors of
+  both links and the protocol's schema were generated again.
+* The converter of docs/MIGRATION.md was tried on files made by 3.6.0.
+* **Not tested, as before:** any board, platform, headset, DMX device or real game; the Windows
+  build; the firmware compiled for an ESP32 or with avr-gcc (README.md, "What was tested").
+
+---
+
+Everything below was written for Extended 4D Editor and its predecessors and is kept as it was:
+the names in it (`fourdvr`, `.4dvr`, firmware 1.x) are those of that time.
+
+## 3.6.0 - 2026-12-01 — an Arduino in place of the ESP32; the board on a USB cable is chosen, not typed
+
+One addition to 3.5.0; nothing else is changed (docs/FIRST_TEST.md, docs/SERVO_ARMS.md §3,
+firmware/esp32-actuator-bridge/README.md).
+
+### An Arduino as the board of a servo platform (new)
+
+* Firmware 1.5.0 has a build for Arduino boards with an ATmega chip: `uno-servo`, `nano-servo`,
+  `nano-old-servo`, `mega-servo`, `leonardo-servo`, `micro-servo` (`src/main_arduino.cpp`,
+  `include/config_arduino.h`). Six RC servos on pins 2-7 over the USB cable, with the link, the
+  watchdog and the park ramp of the ESP32's servo build - and nothing else: no network, no effects,
+  no sensors, no other actuators. Nothing changes on an ESP32.
+* The link core (`lib/fourdvr_link`) builds for an 8-bit chip: its CRC table takes 64 bytes of
+  flash there instead of 1 KB of RAM, and `FDVR_STALE_MS 0` switches the check for old commands
+  off (an UNO's or Mega's resonator is too far off for it; the Arduino build does).
+* **The address says the board:** `serial://PORT?board=arduino` means 250000 baud and 2 s of
+  silence after the port is opened - an UNO, Nano or Mega restarts then, and a Mega's boot loader
+  never starts the firmware while bytes keep arriving. `board=esp32` is the default (921600 baud,
+  no silence); `baud=` and `settle=` say otherwise. `serial:///dev/ttyUSB0?baud=921600` of 3.5
+  means what it meant. The show service and the commissioning commands allow the board that much
+  longer for its first answer. A misspelt board or option is refused when the profile is read.
+* **The Control Server window:** a platform's *Board* is now a choice - as the profile says; on a
+  USB cable, with the port picked from the list of this computer's ports and the kind of board
+  (ESP32 or Arduino) beside it; or another address. The list of platforms shows "Arduino on
+  /dev/ttyACM0".
+* `fourdvr controller ports` lists the USB ports with the address for each;
+  `fourdvr theatre platform --usb PORT --board esp32|arduino`.
+
+### Tests
+
+* 614 unit tests (598 in 3.5.0): the address and its options, the silence after opening an
+  Arduino's port, the longer wait of the driver, the show service and the commissioning commands,
+  the USB port list, the board choice in the window (16) - five of them with the Arduino
+  firmware's own source running as a program on the PC.
+* `test/host` of the firmware: the link core's 1027 checks with both sizes of CRC table (the CRC
+  against a bit-by-bit reference), a board with a fast clock, compile checks of
+  `main_arduino.cpp` in 6 variants and 9 that must fail, and `arduino_sim`: the Arduino firmware
+  behind a pseudo-terminal that restarts when its port is opened, hangs like a Mega's boot loader
+  when it hears a byte too early, and hears nonsense at the wrong speed.
+* `integration/run_arduino_integration.py`: `nudge`, `pose` and a show through the Control Server
+  on that program (19 checks).
+* A test of 3.5.0 that runs in real time (`test_the_first_test_over_the_usb_cable`) failed on a busy
+  computer: a board's own STATUS could arrive before the first answer. It now allows for that.
+* The Arduino firmware, the link core and the Servo library 1.3.0 pass clang's check for the
+  ATmega328P, ATmega2560 and ATmega32U4 (16-bit `int`) against the Arduino AVR core 1.8.6 and
+  1.8.8 and avr-libc 2.0.0. **Not compiled with avr-gcc, not linked, not run on a board.**
+
+## 3.5.0 - 2026-12-01 — the Control Server in the Editor; platforms on servo arms
+
+Two additions to 3.4.0; nothing else is changed. Films, `.motion` files, projects, configurations,
+the protocols and the look of the Editor are those of 3.4 (docs/CONTROL_SERVER.md,
+docs/SERVO_ARMS.md, docs/FIRST_TEST.md).
+
+### The Control Server (new in this package)
+
+* The 4D VR Theatre Control Server 1.0 - videos by code, the master clock, headsets and motion
+  controllers, its web page, users, audit log, backup - is now the package `fourdvr_server` of the
+  Editor: `fourdvr server …` (= `fourdvr-server …`). Protocol `4D-VR-THEATRE/1` 1.0.0, its API and
+  its database are unchanged; VR Player 1.x and the show service connect as before.
+* **The Control Server window** (**5 Control Server…**, menu *Server*, `Ctrl+Shift+K`): start and
+  stop the server and this computer's motion controller as processes of their own (they outlive
+  the Editor), add a video with its `.motion` file under its code, see every headset and platform,
+  play / pause / resume / stop / sync / black screens, set up this computer's platforms, write the
+  players' setup files. Started from the AppImage, the two processes keep the image's files mounted
+  after the Editor has ended.
+* `fourdvr theatre …`: the same on the command line (`init`, `platform`, `up`, `down`, `status`,
+  `add`, `remove`, `play`, `pause`, `resume`, `stop`, `sync`, `black`, `players`, `log`). A theatre is
+  one folder: `theatre.toml`, the two configurations written from it, the server's data, logs.
+* New extra `server` (FastAPI, Uvicorn, SQLAlchemy), part of `studio`; the AppImage contains it.
+  `deploy/systemd/fourdvr-server.service`, `config/server.example.toml`, the server's guides in
+  `docs/server/`.
+
+### Servo arms (new)
+
+* `[actuators] type = "rotary"`: a Stewart platform on six RC servos with horns and rods. Inverse
+  and forward kinematics of the horn-and-rod leg; an actuator's position is the servo's travel in
+  radians, so the limits, the pose limiter, the actuator guard, the links and the simulation work
+  unchanged. Poses at or beyond a toggle point (horn and rod in line) are outside the servos' range
+  by construction.
+* Profile keys `horn_length`, `rod_length`, `horn_direction_deg`, `reversed`, `servo_travel_deg`,
+  `min_angle_deg`, `max_angle_deg`, `trim_deg`, `max_velocity_deg_s`, `max_acceleration_deg_s2`,
+  `soft_margin_deg`; example `config/platforms/example-rotary-6dof.toml`.
+* `fourdvr controller geometry --rotary` prints `[geometry]` and `[actuators]` from five
+  measurements; `check-platform`, `ik`, `pose`, `motion-info` and `play-local` speak of horn angles
+  and servo speed. New `fourdvr controller nudge`: move one actuator a little and back (which servo
+  is it, which way does it turn?).
+* The Editor: the 3D view draws horns and rods (and magnifies a small platform), the validation
+  table and the status line give servo travel and speed in degrees.
+* Firmware 1.4.0: `FDVR_RC_SERVO` (environments `esp32dev-serial-servo`, `esp32dev-wifi-servo`): a
+  50 Hz servo pulse (`FDVR_SERVO_MIN_US`, `FDVR_SERVO_MAX_US`, `FDVR_SERVO_TRAVEL_DEG`) on GPIO 18,
+  19, 21, 22, 23, 25; positions in micro-radians; parks at the middle of the travel. The board
+  reports that it is a servo build (STATUS capability bit 8); a servo profile on another firmware,
+  or the reverse, is a `CONFIG` fault and the platform does not move.
+
+### A board that stays on between programs (fixed)
+
+A first test is one program after the other on a board that stays switched on: `nudge`, `pose`, then
+the theatre. Each program counts its commands from 1 again, and the board has parked itself with
+`TIMEOUT` when the one before ended. In 3.4.0 the second program was not heard until its command
+numbers had passed those of the first, `pose` moved nothing after an earlier program and still
+printed "reached", and the show service reported the old `TIMEOUT` as a fault.
+
+* Firmware 1.4.0: a command after a silence longer than the watchdog opens a new session, whatever
+  its number.
+* The show service, `nudge` and `pose`: go on from the command number of a board with older firmware;
+  reset a fault found at start (FAULT_RESET until the board answers without one, at most 0.3 s) and
+  report only a fault that stays. `nudge` and `pose` end with an error when the board does not
+  follow them. The link's counters have `sequence_resyncs`.
+* A serial port is opened for one program: a second one is refused with "in use by another program".
+* The simulated board (`fourdvr controller esp32-sim`, the simulation driver) answers as the
+  firmware does: a STATUS for an accepted command and every 100 ms, nothing for a refused packet.
+
+### Tests
+
+* 598 unit tests (497 in 3.4.0): servo arms (26), the Control Server's own tests (44, taken over),
+  the theatre folder and its two processes (8), the Control Server window (4), a board that stays
+  on between programs - also over a serial port (19).
+* `integration/run_theatre_integration.py`: the theatre of one computer with a simulated servo
+  board over UDP and two simulated headsets, after `nudge` and `pose` on the same board (23 checks).
+  The integration tests of 3.4 run against the built-in server.
+* Not run on hardware: no ESP32, servo, platform or headset was available.
 
 ## 3.4.0 - 2026-11-20 — electric, hydraulic and pneumatic platforms; seats on three or two actuators
 

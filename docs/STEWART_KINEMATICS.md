@@ -1,11 +1,10 @@
 # Stewart Platform Kinematics, Limits and Driver Interface
 
-> **Names.** Since version 2.0 the *Motion Controller* and the *Motion Extractor* are parts of one program,
-> Extended 4D Editor: "Motion Controller" below is its show service (`fourdvr controller …`), "Motion
-> Extractor" its motion extraction (the Editor and `fourdvr extract …`). The former commands
-> `fourdvr-motion` and `fourdvr-extract` used in the examples still work unchanged.
+> **Names.** "Motion Controller" below is the show service of 5Dx Editor (`5dx controller …`),
+> "Motion Extractor" its motion extraction (the Editor and `5dx extract …`). The commands
+> `5dx-motion` and `5dx-extract` used in the examples are `5dx controller` and `5dx extract`.
 
-Implementation: `fourdvr_motion/kinematics.py` (one implementation, used by the show service and the Editor),
+Implementation: `fivedx_motion/kinematics.py` (one implementation, used by the show service and the Editor),
 `limits.py`, `sources.py`, `pipeline.py`, `drivers.py`.
 
 ## 1. Frames and pose
@@ -36,7 +35,12 @@ Leg *i* connects base joint *i* to platform joint *i*; the order of the joints i
 defines the actuator numbering (actuator 1 = first entry). The inverse kinematics is closed-form and
 exact; it runs every control period for every platform.
 
-**Fewer than six actuators** (since 3.4.0). A platform has 2 to 6 legs; `[geometry] dof` names the
+**Servo arms.** A leg can be a servo with a horn and a rod of fixed length instead of
+a linear actuator: its position is then the servo's travel in radians, found from the same leg vector
+([SERVO_ARMS.md](SERVO_ARMS.md) §5). Everything below - the limits, the guard, the drivers - works on
+that number as it does on a length.
+
+**Fewer than six actuators.** A platform has 2 to 6 legs; `[geometry] dof` names the
 axes it moves (a seat on three actuators heave, roll and pitch around a guided pivot, on two roll and
 pitch around a fixed pivot). The other axes are held at zero by the limiter (`axes_left_out` counts
 the samples in which a programme asked for them). The loader refuses a geometry whose legs cannot
@@ -50,7 +54,7 @@ kinematics.
 compute the current pose from the positions the device reports, so motion always starts from the real
 platform pose. A platform on plain valves starts from its park pose (its cylinders are at an end).
 
-**Symmetric 6-6 geometry generator**: `fourdvr-motion geometry --base-radius R_b --platform-radius R_p
+**Symmetric 6-6 geometry generator**: `5dx-motion geometry --base-radius R_b --platform-radius R_p
 --base-pair-angle α_b --platform-pair-angle α_p --neutral-length L0 --rotation-centre x,y,z` prints a
 `[geometry]` section (joint pairs 120° apart, platform pairs rotated by 60°, neutral height solved so
 every leg has length L0). With `--legs 3` or `--legs 2` it prints a seat (`--base-radius`: the
@@ -103,15 +107,15 @@ braking-distance check, and finally clamps position to `limits.position` (counte
    `actuator_accel_excess`).
 
 These limits are enforced **before** any command leaves the controller. The ESP32 adds an independent
-slew limit (`FDVR_MAX_SPEED_UM_S`). Neither replaces limits in the servo drives nor the mechanical and
+slew limit (`FIVEDX_MAX_SPEED_UM_S`). Neither replaces limits in the servo drives nor the mechanical and
 electrical safety measures listed in README.md.
 
-`fourdvr-motion check-platform <profile>` prints the single-axis reach of the geometry against the
+`5dx-motion check-platform <profile>` prints the single-axis reach of the geometry against the
 configured limits and the worst-case combined actuator demand.
 
 ## 4. Driver interface (`ActuatorDriver`)
 
-Every actuator technology implements this interface (`fourdvr_motion/drivers.py`):
+Every actuator technology implements this interface (`fivedx_motion/drivers.py`):
 
 ```python
 class ActuatorDriver(ABC):
@@ -135,7 +139,7 @@ to the server, and needs `positions_m` to restart from the real pose.
 
 | `driver` | What |
 |---|---|
-| `esp32` | the ESP32 board (ESP32_PROTOCOL.md) over UDP or serial: PWM, 0–10 V or valve outputs, position sensors, ready input. `servo_electric` is its name before 3.4 |
+| `esp32` | the ESP32 board (ESP32_PROTOCOL.md) over UDP or serial: PWM, 0–10 V or valve outputs, position sensors, ready input (`servo_electric` is read as `esp32`) |
 | `modbus_tcp` | a PLC, drive or valve controller with Modbus TCP (`[modbus]`, ACTUATORS.md §6) |
 | `udp` | a controller with a UDP set-point format of its own (`[udp]`, ACTUATORS.md §6) |
 | `simulation` | the `esp32` driver with an in-process simulated board and simulated actuators of the profile's kind (testing only) |

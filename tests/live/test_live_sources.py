@@ -10,9 +10,9 @@ import xml.etree.ElementTree as ET
 import numpy as np
 import pytest
 
-from fourdvr_live import sim
-from fourdvr_live.sample import G, LiveSample
-from fourdvr_live.sources import DECODERS, INFOS, ORDER, SourceError, canonical, create, flight, openformat, racing
+from fivedx_live import sim
+from fivedx_live.sample import G, LiveSample
+from fivedx_live.sources import DECODERS, INFOS, ORDER, SourceError, canonical, create, flight, openformat, racing
 
 EXACT = ("open", "forza", "f1", "pcars2", "beamng", "xplane", "flightgear")       # carry every value directly
 PUBLISHED_SIZES = {          # bytes per packet, as the makers' documents state them
@@ -235,7 +235,7 @@ def test_flightgear_protocol_file_matches_the_decoder() -> None:
     chunks = out.findall("chunk")
     assert chunks[0].findtext("format") == flight.FG_MAGIC and chunks[0].find("node") is None
     assert [c.findtext("node") for c in chunks[1:]] == [c[1] for c in flight.FG_CHUNKS]
-    line = (b"4DFG1,3.2808,0.0,-32.1740,0,10.0,0,0,0,100,90,2300,1,0,0.5,0\n")
+    line = (b"5DFG1,3.2808,0.0,-32.1740,0,10.0,0,0,0,100,90,2300,1,0,0.5,0\n")
     s = flight.FlightGearDecoder().feed(line, 0.0)
     assert s is not None and s.accel == pytest.approx((1.0, 0.0, 0.0), abs=2e-3)
     assert s.rates[1] == pytest.approx(-0.17453, abs=1e-4) and s.effects == {"rain": 0.5} and not s.airborne
@@ -245,17 +245,17 @@ def test_flightgear_protocol_file_matches_the_decoder() -> None:
 
 def test_open_format_reads_what_a_sender_may_send() -> None:
     d = openformat.OpenDecoder()
-    s = d.feed(json.dumps({"4dlive": 1, "accel_g": [0.5, 0, 0], "rates_deg": [0, 0, 90], "speed": 12, "attitude": [0.1, 0.2],
+    s = d.feed(json.dumps({"5dlive": 1, "accel_g": [0.5, 0, 0], "rates_deg": [0, 0, 90], "speed": 12, "attitude": [0.1, 0.2],
                            "effects": {"rain": 0.4, "fog": 2}, "scent": 3, "strobe_hz": 5}).encode(), 0.0)
     assert s is not None and s.accel[0] == pytest.approx(0.5 * G) and s.rates[2] == pytest.approx(np.pi / 2)
     assert s.effects == {"rain": 0.4, "fog": 2.0} and s.params == {"scent": {"slot": 3.0}, "strobe": {"rate_hz": 5.0}}
-    assert d.feed(b'{"4dlive": 1}', 0.1) is not None             # everything else is optional
-    for bad in (b"not json", b"[1, 2]", b'{"accel": [1, 2, 3]}', b'{"4dlive": 2}', b'{"4dlive": 1, "accel": [1, 2]}',
-                b'{"4dlive": 1, "effects": 3}', b'{"4dlive": 1, "speed": "fast"}', b"{" + b" " * 5000 + b"}"):
+    assert d.feed(b'{"5dlive": 1}', 0.1) is not None             # everything else is optional
+    for bad in (b"not json", b"[1, 2]", b'{"accel": [1, 2, 3]}', b'{"5dlive": 2}', b'{"5dlive": 1, "accel": [1, 2]}',
+                b'{"5dlive": 1, "effects": 3}', b'{"5dlive": 1, "speed": "fast"}', b"{" + b" " * 5000 + b"}"):
         assert d.feed(bad, 0.2) is None
     assert d.invalid == 8
     fresh = openformat.OpenDecoder()
-    assert fresh.feed(b'{"4dlive": 1, "rates": 1}', 0.0) is None and "rates must be three numbers" in fresh.last_problem
+    assert fresh.feed(b'{"5dlive": 1, "rates": 1}', 0.0) is None and "rates must be three numbers" in fresh.last_problem
 
 
 def test_open_format_velocity_instead_of_acceleration() -> None:
@@ -264,7 +264,7 @@ def test_open_format_velocity_instead_of_acceleration() -> None:
     for k in range(120):                                         # 20 m/s forwards, turning left at 0.3 rad/s, then braking
         t = k / 60.0
         v = 20.0 if t < 1.0 else 20.0 - 6.0 * (t - 1.0)
-        out.append(d.feed(json.dumps({"4dlive": 1, "t": t, "velocity": [v, 0, 0], "rates": [0, 0, 0.3]}).encode(), t))
+        out.append(d.feed(json.dumps({"5dlive": 1, "t": t, "velocity": [v, 0, 0], "rates": [0, 0, 0.3]}).encode(), t))
     assert out[0] is not None and out[0].accel == (0.0, 0.0, 0.0)
     assert out[30].accel == pytest.approx((0.0, 6.0, 0.0), abs=1e-6)      # sideways: speed x turning rate, to the left
     assert out[100].accel[0] == pytest.approx(-6.0, abs=1e-3) and out[100].speed == pytest.approx(16.0, abs=0.1)

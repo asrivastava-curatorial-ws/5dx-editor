@@ -5,14 +5,14 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from fourdvr_fx.audio import AudioState, BassRenderer
-from fourdvr_fx.engine import THEATRE, EffectsEngine, ShowState
-from fourdvr_fx.patch import AudioConfig
-from fourdvr_fx.preflight import default_patch
-from fourdvr_live.effects import LiveDocument, LiveRules, RuleEngine
-from fourdvr_live.sample import LiveSample
-from fourdvr_live.shaker import CaptureFeed, MixFeed, ShakerSettings, SynthFeed
-from fourdvr_live.sources.sound import BassBand
+from fivedx_fx.audio import AudioState, BassRenderer
+from fivedx_fx.engine import THEATRE, EffectsEngine, ShowState
+from fivedx_fx.patch import AudioConfig
+from fivedx_fx.preflight import default_patch
+from fivedx_live.effects import LiveDocument, LiveRules, RuleEngine
+from fivedx_live.sample import LiveSample
+from fivedx_live.shaker import CaptureFeed, MixFeed, ShakerSettings, SynthFeed
+from fivedx_live.sources.sound import BassBand
 
 
 def settle(rules: RuleEngine, sample: LiveSample, seconds: float = 4.0, envelope: float = 1.0) -> dict[str, float]:

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """End-to-end test of electric, hydraulic and pneumatic platforms, each through another kind of link.
 
-    python integration/run_actuator_integration.py --server /path/to/fourdvr-server
+    python integration/run_actuator_integration.py --server /path/to/5dx-server
 
-What runs: a programme (made by `fourdvr extract generate`, its motion replaced by a test pattern on
+What runs: a programme (made by `5dx extract generate`, its motion replaced by a test pattern on
 all six axes) -> the unchanged Control Server -> one show service with four platforms -> four
 simulated devices, each a process of its own with simulated actuators of its kind (plants.py):
 
-    PLATFORM-01  hydraulic hexapod, valve amplifiers behind a PLC   Modbus TCP          fourdvr controller modbus-sim
-    PLATFORM-02  pneumatic seat, 3 proportional valves              ESP32 board, 0-10 V  fourdvr controller esp32-sim --platform
-    PLATFORM-03  pneumatic seat, 3 plain on/off valves              ESP32 board, valves  fourdvr controller esp32-sim --platform
-    PLATFORM-04  electric seat, 2 drives with their own UDP format  UDP                  fourdvr controller udp-sim
+    PLATFORM-01  hydraulic hexapod, valve amplifiers behind a PLC   Modbus TCP          5dx controller modbus-sim
+    PLATFORM-02  pneumatic seat, 3 proportional valves              ESP32 board, 0-10 V  5dx controller esp32-sim --platform
+    PLATFORM-03  pneumatic seat, 3 plain on/off valves              ESP32 board, valves  5dx controller esp32-sim --platform
+    PLATFORM-04  electric seat, 2 drives with their own UDP format  UDP                  5dx controller udp-sim
 
 The profiles are the examples in config/platforms/ with only their addresses changed.
 
@@ -45,8 +45,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from run_effects_integration import ADMIN_PASSWORD, ROOT, Api, free_port, log, make_video, wait_for
 
-from fourdvr_motion import motionfile
-from fourdvr_motion.platform_config import load_platform_config
+from fivedx_motion import motionfile
+from fivedx_motion.platform_config import load_platform_config
 
 EXAMPLES = ROOT / "config" / "platforms"
 # id: (example profile, simulator, socket kind, driver, actuator, control, axes it moves)
@@ -72,15 +72,15 @@ def test_pattern(duration: float, rate: float) -> np.ndarray:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--server", default="fourdvr-server", help="Control Server command")
-    ap.add_argument("--fourdvr", default=str(Path(sys.executable).with_name("fourdvr")), help="this product's command")
+    ap.add_argument("--server", default="5dx-server", help="Control Server command")
+    ap.add_argument("--5dx", dest="fivedx", default=str(Path(sys.executable).with_name("5dx")), help="this product's command")
     ap.add_argument("--work", help="working directory (default: a temporary one, removed afterwards)")
     ap.add_argument("--report", help="write the result as JSON")
     args = ap.parse_args()
     if shutil.which(args.server) is None and not Path(args.server).is_file():
         log(f"error: Control Server command '{args.server}' not found (use --server)")
         return 2
-    work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="fourdvr-actuators-it-"))
+    work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="5dx-actuators-it-"))
     shutil.rmtree(work, ignore_errors=True)
     (work / "logs").mkdir(parents=True)
     (work / "profiles").mkdir()
@@ -103,7 +103,7 @@ def main() -> int:
 
     def start_device(pid: str) -> None:
         sim = PLATFORMS[pid][1]
-        cmd = [args.fourdvr, "controller", sim, "--platform", str(profiles[pid]), "--port", str(ports[pid])]
+        cmd = [args.fivedx, "controller", sim, "--platform", str(profiles[pid]), "--port", str(ports[pid])]
         out = (work / "logs" / f"{pid}-{sim}.log").open("ab")
         devices[pid] = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT)
         procs.append(devices[pid])
@@ -117,7 +117,7 @@ def main() -> int:
             text = re.sub(r'^address = "[^"]*"', f'address = "{scheme}://127.0.0.1:{ports[pid]}"', text, count=1, flags=re.M)
             profiles[pid] = work / "profiles" / example
             profiles[pid].write_text(text)
-            said = tool(args.fourdvr, "controller", "check-platform", str(profiles[pid]))
+            said = tool(args.fivedx, "controller", "check-platform", str(profiles[pid]))
             (work / "logs" / f"{pid}-check-platform.txt").write_text(said)
             check(f"{pid}: check-platform accepts {example}", "configuration OK" in said, said.splitlines()[2].strip())
             start_device(pid)
@@ -125,7 +125,7 @@ def main() -> int:
         log("2/7 programme")
         video, motion = work / "test-ride.mp4", work / "programme1.motion"
         make_video(video, 30.0)
-        tool(args.fourdvr, "extract", "generate", str(video), "-o", str(motion), "--projection", "360",
+        tool(args.fivedx, "extract", "generate", str(video), "-o", str(motion), "--projection", "360",
              "--profile", str(EXAMPLES / "simulation-6dof.toml"), "-q")
         mf = motionfile.read_motion(motion)
         rate = float(mf.header["sample_rate_hz"])
@@ -157,10 +157,10 @@ def main() -> int:
             'status_interval_s = 0.25\ntime_sync_interval_s = 2.0\nlog_level = "INFO"\n'
             + "".join(f'\n[[platforms]]\nconfig = "{profiles[pid]}"\nid = "{pid}"\ndevice_key = "{keys[pid]}"\n' for pid in PLATFORMS)
         )
-        said = tool(args.fourdvr, "controller", "check-config", "-c", str(ctl))
+        said = tool(args.fivedx, "controller", "check-config", "-c", str(ctl))
         (work / "logs/check-config.txt").write_text(said)
-        check("fourdvr controller check-config accepts four platforms on four kinds of link", "configuration OK" in said)
-        procs.append(subprocess.Popen([args.fourdvr, "controller", "run", "-c", str(ctl)], stdout=(work / "logs/controller.log").open("wb"),
+        check("5dx controller check-config accepts four platforms on four kinds of link", "configuration OK" in said)
+        procs.append(subprocess.Popen([args.fivedx, "controller", "run", "-c", str(ctl)], stdout=(work / "logs/controller.log").open("wb"),
                                       stderr=subprocess.STDOUT))
 
         def platforms() -> dict[str, dict[str, Any]]:

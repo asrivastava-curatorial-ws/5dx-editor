@@ -26,10 +26,10 @@ def _wait(app, cond, timeout: float = 60.0) -> None:  # type: ignore[no-untyped-
 
 
 def test_gui_full_workflow(app, videos, tmp_path) -> None:  # type: ignore[no-untyped-def]
-    from fourdvr_extractor import motionfile
-    from fourdvr_extractor.gui.app import MainWindow
+    from fivedx_extractor import motionfile
+    from fivedx_studio.gui.main_window import StudioWindow
 
-    win = MainWindow()
+    win = StudioWindow()
     win.resize(1280, 800)
     win.show()
     win.open_video(str(videos["yaw360"]))

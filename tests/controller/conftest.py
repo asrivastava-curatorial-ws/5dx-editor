@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from controller_helpers import SIM
-from fourdvr_motion.platform_config import PlatformConfig, load_platform_config
+from fivedx_motion.platform_config import PlatformConfig, load_platform_config
 
 
 @pytest.fixture(scope="session")

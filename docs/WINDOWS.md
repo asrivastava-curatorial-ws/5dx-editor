@@ -1,7 +1,7 @@
 # Windows
 
-Extended 4D Editor is developed and tested on Linux. Since 3.3 the source also holds everything
-needed for a Windows build: code that no longer assumes Linux, a PyInstaller build of two programs,
+5Dx Editor is developed and tested on Linux. The source also holds everything needed for a
+Windows build: code that no longer assumes Linux, a PyInstaller build of two programs,
 an installer, and a GitHub Actions workflow that builds and tries them on a Windows machine.
 
 **None of it has run on Windows yet.** The author's build machine is Linux and cannot build or start
@@ -14,11 +14,11 @@ the workflow is the first test - read its log before you trust the result.
 
 1. Put the source into a GitHub repository (the whole folder, including `.github/`).
 2. On GitHub: **Actions > Windows build > Run workflow**. Tick *Bundle the scene models* if you want
-   scene detection without a download later (about 205 MB more). Or push a tag: `git tag v3.4.0 &&
-   git push origin v3.4.0` builds with the models and attaches the files to a release of that name.
+   scene detection without a download later (about 205 MB more). Or push a tag: `git tag v5.1.0 &&
+   git push origin v5.1.0` builds with the models and attaches the files to a release of that name.
 3. After 20-40 minutes the run offers two downloads under *Artifacts*:
-   * `Extended-4D-Editor-3.4.0-windows-x64-setup` - the installer;
-   * `Extended-4D-Editor-3.4.0-windows-x64-zip` - the same programs as a folder, and
+   * `5Dx-Editor-5.1.0-windows-x64-setup` - the installer;
+   * `5Dx-Editor-5.1.0-windows-x64-zip` - the same programs as a folder, and
      `windows-test-log.txt`.
 
 What the workflow does, in this order: installs the program with all its options on Python 3.12;
@@ -34,14 +34,14 @@ If a run fails, the log of the failed step is what is needed to fix it.
 
 | | |
 |---|---|
-| `Extended 4D Editor.exe` | the Editor's window |
-| `fourdvr.exe` | every command of [CLI.md](CLI.md), in a command prompt |
+| `5Dx Editor.exe` | the Editor's window |
+| `5dx.exe` | every command of [CLI.md](CLI.md), in a command prompt |
 | `_internal\` | Python, Qt, the libraries, the documents (`_internal\docs`), example configurations |
 
 The installer installs for the current user by default (no administrator needed; it asks if you
-want it for everybody). Options: a desktop icon, **add the folder to PATH** so that `fourdvr` works
-in every command prompt, and opening `.4dvr` projects with a double-click. The Start menu gets the
-Editor, "fourdvr command line" (a prompt in which the command works without PATH) and the
+want it for everybody). Options: a desktop icon, **add the folder to PATH** so that `5dx` works
+in every command prompt, and opening `.5dx` projects with a double-click. The Start menu gets the
+Editor, "5dx command line" (a prompt in which the command works without PATH) and the
 documents. Uninstalling removes all of it; your projects and settings stay.
 
 The ZIP needs no installation: unpack it and start a program from the folder. The two programs
@@ -53,13 +53,20 @@ certificate in your organisation's name; the workflow has no step for it.
 ## What is different on Windows
 
 * **Your own data** - downloaded scene models, your own fixture files - is under
-  `%LOCALAPPDATA%\Extended 4D Editor` instead of `~/.local/share/extended-4d-editor`.
+  `%LOCALAPPDATA%\5Dx Editor` instead of `~/.local/share/5dx-editor`.
 * **Serial ports** are named `COM3` and so on, where the documents say `/dev/ttyUSB0`.
-* **The show service** (`fourdvr controller run`) runs as a program in a command prompt. The
+* **The show service** (`5dx controller run`) runs as a program in a command prompt. The
   systemd unit and the installation script in `deploy/` are for Linux; running it as a Windows
   service (Task Scheduler, NSSM) is not set up.
 * **The firewall** asks the first time a program listens: allow it on private networks for the
-  stream server (TCP 8080), the interactive hub (TCP and UDP 47020) and the live sources' ports.
+  Control Server and the stream server (TCP 8080), the interactive hub (TCP and UDP 47020) and the
+  live sources' ports.
+* **The Control Server window** starts the server and the motion controller as `5dx.exe`
+  processes without a window of their own; *Switch off* ends them at once (there is no gentle stop
+  signal on Windows; the boards park by themselves when the commands stop). The theatre's folder is
+  `%USERPROFILE%\5Dx\theatre`. The workflow tries `5dx theatre up` with a simulated servo
+  platform and reports the result without stopping the build: like the rest of the Windows build, it
+  has not run yet.
 * **The live mode's screen source** was written for X11; whether it captures a Windows screen was
   not tried. Game telemetry over UDP, the open live format and sound input do not depend on it.
 * **The AppImage** is Linux only.
@@ -70,15 +77,15 @@ certificate in your organisation's name; the workflow has no step for it.
 py -3.12 -m venv .venv
 .venv\Scripts\activate
 python -m pip install ".[all]" "pyinstaller>=6.6,<7"
-pyinstaller --noconfirm --clean packaging\windows\extended-4d-editor.spec
-dist\Extended-4D-Editor\fourdvr.exe version
+pyinstaller --noconfirm --clean packaging\windows\5dx-editor.spec
+dist\5Dx-Editor\5dx.exe version
 ```
 
 For the installer, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) and run
-`ISCC.exe /DAppVersion=3.4.0 packaging\windows\installer.iss`. To bundle the scene models, build
+`ISCC.exe /DAppVersion=5.1.0 packaging\windows\installer.iss`. To bundle the scene models, build
 them first (`python packaging\models\build_models.py --out build\models --cache
 build\models-cache`, see [SCENE_DETECTION.md](SCENE_DETECTION.md)) and set
-`FOURDVR_MODELS_DIR` to that folder before running PyInstaller.
+`FIVEDX_MODELS_DIR` to that folder before running PyInstaller.
 
 Running from source needs no build at all: `pip install ".[studio]"` in a Python 3.12 (or newer)
-environment, then `fourdvr gui`.
+environment, then `5dx gui`.

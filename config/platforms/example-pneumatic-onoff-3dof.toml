@@ -1,10 +1,10 @@
 # Example: a 4D-cinema seat on three PNEUMATIC cylinders with plain solenoid valves: each cylinder is
 # either down or up. The smooth motion of a programme becomes valve states: a cylinder goes up when
 # the motion asks for more than on_level of its half stroke above neutral, and down again below
-# off_level. An ESP32 board switches the valves (FDVR_OUTPUT_VALVES, valve power through its enable
+# off_level. An ESP32 board switches the valves (FIVEDX_OUTPUT_VALVES, valve power through its enable
 # output). EVERY value is an EXAMPLE. docs/ACTUATORS.md explains it.
 #
-# Firmware: pio run -e wt32-eth01-valves (FDVR_AXES 3).
+# Firmware: pio run -e wt32-eth01-valves (FIVEDX_AXES 3).
 
 [platform]
 id = "PLATFORM-01"

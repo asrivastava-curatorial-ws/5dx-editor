@@ -7,6 +7,18 @@ annotated-types==0.8.0
 typing-extensions==4.16.0
 typing-inspection==0.4.5
 websockets==17.4
+# the Control Server (a package of its own until 3.4). opentelemetry-api is required by FastAPI: the
+# interface alone - without an SDK and an exporter (neither is installed) it records and sends nothing.
+fastapi==0.165.0
+starlette==1.10.0
+annotated-doc==0.0.7
+anyio==4.16.0
+idna==3.20
+uvicorn==0.55.0
+h11==0.16.0
+click==8.5.1
+sqlalchemy==2.1.9
+opentelemetry-api==1.45.2
 scipy==1.18.1
 opencv-python-headless==5.0.0.93
 pyside6-essentials==6.12.0

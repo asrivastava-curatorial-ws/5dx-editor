@@ -1,0 +1,28 @@
+# 5Dx Editor - Control Server (videos by code, the master clock, headsets and motion controllers) - systemd unit.
+# For a server PC that runs without the Editor's window (docs/CONTROL_SERVER.md, "As a service").
+#   sudo install -m 0644 deploy/systemd/fivedx-server.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now fivedx-server
+[Unit]
+Description=5Dx Control Server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=fivedx
+Group=fivedx
+ExecStart=/opt/fivedx/venv/bin/5dx server -c /etc/fivedx/server.toml serve
+# From the extracted AppImage instead of a Python environment (docs/APPIMAGE.md):
+# ExecStart=/opt/5dx-editor/squashfs-root/AppRun server -c /etc/fivedx/server.toml serve
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/fivedx
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

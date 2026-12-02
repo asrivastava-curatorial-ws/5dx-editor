@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from fourdvr_fx import Cue, EffectsDocument
-from fourdvr_fx.dmx import CaptureOutput, DmxOutput
-from fourdvr_fx.engine import THEATRE, EffectsEngine, Limiter, ShowState
-from fourdvr_fx.patch import Limits, PatchError, load_patch, patch_from_dict
-from fourdvr_fx.service import EffectsService
+from fivedx_fx import Cue, EffectsDocument
+from fivedx_fx.dmx import CaptureOutput, DmxOutput
+from fivedx_fx.engine import THEATRE, EffectsEngine, Limiter, ShowState
+from fivedx_fx.patch import Limits, PatchError, load_patch, patch_from_dict
+from fivedx_fx.service import EffectsService
 
 ROOT = Path(__file__).resolve().parents[2]
 PLATFORMS = ["PLATFORM-01", "PLATFORM-02"]

@@ -1,4 +1,4 @@
-"""The show in a process of its own, with the live window as its client (fourdvr_live.remote)."""
+"""The show in a process of its own, with the live window as its client (fivedx_live.remote)."""
 
 from __future__ import annotations
 
@@ -12,11 +12,11 @@ import cv2
 import numpy as np
 import pytest
 
-from fourdvr_live.config import LiveConfig, load_live_config
-from fourdvr_live.remote import RemoteEngine, RemoteSource, blank_status, from_wire, to_wire
-from fourdvr_live.sample import AXES, LiveSample
-from fourdvr_live.session import Session
-from fourdvr_live.sources import SourceError, create
+from fivedx_live.config import LiveConfig, load_live_config
+from fivedx_live.remote import RemoteEngine, RemoteSource, blank_status, from_wire, to_wire
+from fivedx_live.sample import AXES, LiveSample
+from fivedx_live.session import Session
+from fivedx_live.sources import SourceError, create
 from live_helpers import PROFILE, texture, turned
 
 DEMO = ["run", "--source", "demo", "--platform", str(PROFILE), "--simulate", "--gain", "0.8"]
@@ -75,8 +75,8 @@ def test_the_show_runs_in_a_process_of_its_own_and_takes_the_operators_calls(tmp
         # recording
         engine.start_recording()
         wait_for(engine, lambda s: (s["recording_s"] or 0.0) >= 1.0)
-        saved = engine.stop_recording(tmp_path / "lap.4dlive")
-        assert saved == tmp_path / "lap.4dlive" and saved.exists()
+        saved = engine.stop_recording(tmp_path / "lap.5dlive")
+        assert saved == tmp_path / "lap.5dlive" and saved.exists()
         session = Session.load(saved)
         assert 0.9 <= session.duration_s <= 4.0 and np.abs(session.pose).max() > 0.002
         assert wait_for(engine, lambda s: s["recording_s"] is None)["max_late_ms"] < 150.0
@@ -180,11 +180,11 @@ def test_the_engines_end_of_a_picture_source() -> None:
 
 
 def test_the_window_opens_on_a_show_in_its_own_process(qapp, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
-    """`fourdvr live run --window` as the program does it: open_window, the operator's keys, close."""
+    """`5dx live run --window` as the program does it: open_window, the operator's keys, close."""
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
-    from fourdvr_live.window import open_window
+    from fivedx_live.window import open_window
 
     def spin(cond: Callable[[dict[str, Any]], bool], seconds: float = 12.0) -> dict[str, Any]:
         end = time.monotonic() + seconds
@@ -197,7 +197,7 @@ def test_the_window_opens_on_a_show_in_its_own_process(qapp, tmp_path: Path) -> 
 
     cfg = LiveConfig()
     cfg.source = {"type": "demo"}
-    engine, window = open_window(cfg, DEMO, record=str(tmp_path / "show.4dlive"), audio_backend="null")
+    engine, window = open_window(cfg, DEMO, record=str(tmp_path / "show.5dlive"), audio_backend="null")
     try:
         assert isinstance(engine, RemoteEngine) and window.isVisible() and not window.has_picture
         spin(playing)
@@ -210,7 +210,7 @@ def test_the_window_opens_on_a_show_in_its_own_process(qapp, tmp_path: Path) -> 
         QTest.keyClick(window, Qt.Key.Key_Plus)
         spin(lambda s: s["gain"] == pytest.approx(0.85))
         QTest.keyClick(window, Qt.Key.Key_R)                     # stop the recording: saved where --record said
-        assert window.saved == tmp_path / "show.4dlive" and window.saved.exists()
+        assert window.saved == tmp_path / "show.5dlive" and window.saved.exists()
         image = window.grab().toImage()
         assert len({image.pixel(x, 30) for x in range(20, 500, 7)}) > 3
     finally:

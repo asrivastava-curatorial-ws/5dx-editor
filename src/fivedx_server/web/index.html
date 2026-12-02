@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5Dx Control Server</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div id="login-view" class="login" hidden>
+  <form id="login-form" class="login-card" autocomplete="on">
+    <div class="brand">5Dx</div>
+    <div class="sub">Control Server</div>
+    <label>Username<input name="username" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">Sign in</button>
+    <div id="login-error" class="error-text" role="alert"></div>
+  </form>
+</div>
+
+<div id="app-view" hidden>
+  <header class="topbar">
+    <div class="brand">5Dx</div>
+    <nav id="nav">
+      <a href="#show" data-view="show">Show</a>
+      <a href="#programmes" data-view="programmes" data-min-role="TECHNICIAN">Programmes</a>
+      <a href="#devices" data-view="devices" data-min-role="TECHNICIAN">Devices</a>
+      <a href="#audit" data-view="audit" data-min-role="TECHNICIAN">Audit log</a>
+      <a href="#users" data-view="users" data-min-role="ADMIN">Users</a>
+      <a href="#system" data-view="system">System</a>
+    </nav>
+    <div class="who"><span id="link-state" class="dot" title="Live connection"></span><span id="who"></span>
+      <button id="logout" class="btn small ghost">Sign out</button></div>
+  </header>
+
+  <main>
+    <section id="view-show" class="view">
+      <div class="status-panel">
+        <div class="status-grid">
+          <div><div class="k">Current programme</div><div class="v big" id="st-programme">—</div></div>
+          <div><div class="k">Playback state</div><div class="v big"><span id="st-state" class="state">IDLE</span></div></div>
+          <div><div class="k">Current time</div><div class="v big mono" id="st-clock">--:--:--</div></div>
+          <div><div class="k">Programme position / duration</div><div class="v big mono" id="st-position">--:--.- / --:--.-</div></div>
+        </div>
+        <div class="progress"><div id="st-progress"></div></div>
+        <div class="status-foot">
+          <span id="st-loop" class="muted"></span>
+          <span id="st-black" class="pill warn" hidden>BLACK SCREEN</span>
+          <span id="st-phase" class="muted"></span>
+        </div>
+        <div id="st-last" class="last-command"></div>
+      </div>
+
+      <div class="controls" data-min-role="OPERATOR">
+        <div class="k">Programme</div>
+        <div id="programme-buttons" class="programme-buttons"></div>
+        <div class="command-buttons">
+          <button class="btn cmd play" data-cmd="PLAY">PLAY</button>
+          <button class="btn cmd" data-cmd="PAUSE">PAUSE</button>
+          <button class="btn cmd" data-cmd="RESUME">RESUME</button>
+          <button class="btn cmd stop" data-cmd="STOP">STOP</button>
+          <button class="btn cmd" data-cmd="RESTART">RESTART</button>
+          <button class="btn cmd" data-cmd="SYNC">SYNC ALL</button>
+          <button class="btn cmd black" data-cmd="BLACK_SCREEN" id="btn-black">BLACK SCREEN</button>
+        </div>
+      </div>
+
+      <div class="section-head"><h2>VR players</h2><span id="vr-summary" class="muted"></span></div>
+      <div id="vr-grid" class="tile-grid"></div>
+      <div class="section-head"><h2>Motion platforms</h2><span id="mc-summary" class="muted"></span></div>
+      <div id="mc-grid" class="tile-grid"></div>
+    </section>
+
+    <section id="view-programmes" class="view" hidden>
+      <div class="section-head"><h2>Programmes</h2><button id="new-programme" class="btn primary small">New programme</button></div>
+      <div class="table-wrap"><table class="table" id="programme-table"><thead><tr>
+        <th>ID</th><th>Name</th><th>Format</th><th>Duration</th><th>Video</th><th>Motion</th><th>Validation</th><th>Status</th><th>Actions</th>
+      </tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <section id="view-devices" class="view" hidden>
+      <div class="section-head"><h2>Registered devices</h2><span class="muted">Devices register automatically when they authenticate.</span></div>
+      <div class="table-wrap"><table class="table" id="device-table"><thead><tr>
+        <th>ID</th><th>Type</th><th>Label</th><th>Version</th><th>Connection</th><th>Last seen</th><th>Address</th><th>Enabled</th><th>Actions</th>
+      </tr></thead><tbody></tbody></table></div>
+      <div class="card" data-min-role="ADMIN">
+        <h3>Provisioning key</h3>
+        <p class="muted">Each device authenticates with a key derived from this server's secret. Enter a device ID (e.g. VR-07 or PLATFORM-03) to show its key.</p>
+        <div class="row"><input id="key-device" placeholder="VR-01" maxlength="64"><button id="key-show" class="btn small">Show key</button></div>
+        <pre id="key-out" class="mono"></pre>
+      </div>
+    </section>
+
+    <section id="view-audit" class="view" hidden>
+      <div class="section-head"><h2>Audit log</h2>
+        <div class="row"><input id="audit-filter" placeholder="Filter action (e.g. PLAY)"><button id="audit-refresh" class="btn small">Refresh</button></div></div>
+      <div class="table-wrap"><table class="table" id="audit-table"><thead><tr>
+        <th>Time (UTC)</th><th>User</th><th>Action</th><th>Programme</th><th>Result</th><th>Detail</th><th>Request ID</th>
+      </tr></thead><tbody></tbody></table></div>
+      <div class="row pager"><button id="audit-prev" class="btn small">Newer</button><span id="audit-page" class="muted"></span><button id="audit-next" class="btn small">Older</button></div>
+    </section>
+
+    <section id="view-users" class="view" hidden>
+      <div class="section-head"><h2>Users</h2></div>
+      <div class="table-wrap"><table class="table" id="user-table"><thead><tr>
+        <th>Username</th><th>Role</th><th>Enabled</th><th>Last login</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+      <form id="user-form" class="card form-row">
+        <h3>Add user</h3>
+        <input name="username" placeholder="username" required pattern="[A-Za-z0-9_.\-]{3,64}">
+        <input name="password" type="password" placeholder="password (min 8)" required minlength="8">
+        <select name="role"><option>VIEWER</option><option>OPERATOR</option><option>TECHNICIAN</option><option>ADMIN</option></select>
+        <button class="btn primary small" type="submit">Add</button>
+      </form>
+    </section>
+
+    <section id="view-system" class="view" hidden>
+      <div class="section-head"><h2>System</h2></div>
+      <div id="system-info" class="card kv"></div>
+      <form id="password-form" class="card form-row">
+        <h3>Change my password</h3>
+        <input name="current_password" type="password" placeholder="current password" required>
+        <input name="new_password" type="password" placeholder="new password (min 8)" required minlength="8">
+        <button class="btn small" type="submit">Change</button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<dialog id="modal"><form method="dialog" class="modal-body"><div id="modal-content"></div>
+  <div class="modal-actions"><button class="btn small ghost" value="cancel">Close</button><button id="modal-ok" class="btn small primary" value="ok" hidden>OK</button></div></form></dialog>
+<div id="toast" class="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

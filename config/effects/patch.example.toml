@@ -1,11 +1,11 @@
-# Extended 4D Editor - effects patch of one venue (example: DMX over the network or USB).
+# 5Dx Editor - effects patch of one venue (example: DMX over the network or USB).
 #
 # The patch says which effect devices exist, where they are on DMX and how hard they may be driven.
 # It belongs to the venue; programmes only say "wind 60 %" or "water burst" on the timeline.
 # Effects without a patched fixture are skipped. Without this file the controller plays motion only.
 #
-#   fourdvr fx check-patch config/effects/patch.example.toml --platforms PLATFORM-01,PLATFORM-02
-#   fourdvr fx fire fog-main --patch config/effects/patch.example.toml          (commissioning test)
+#   5dx fx check-patch config/effects/patch.example.toml --platforms PLATFORM-01,PLATFORM-02
+#   5dx fx fire fog-main --patch config/effects/patch.example.toml          (commissioning test)
 #
 # DMX is not a safety system: power to water, fog, scent and strobe devices that must drop on an
 # emergency stop is switched by the safety circuit, not by this software (docs/EFFECTS_GUIDE.md).
@@ -15,7 +15,7 @@ protocol = "sacn"          # sacn | artnet | enttec-pro | none - or esp32: see p
 refresh_hz = 40            # DMX frames per second (1..44)
 
 [output.sacn]              # streaming ACN (ANSI E1.31)
-source_name = "4D VR Theatre"
+source_name = "5Dx"
 priority = 100
 multicast = true           # 239.255.<universe hi>.<universe lo>
 unicast = []               # and/or node addresses, e.g. ["192.168.30.50"]

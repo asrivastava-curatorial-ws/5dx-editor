@@ -8,13 +8,13 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from fourdvr_fx.patch import Patch
-from fourdvr_live.config import LiveConfig
-from fourdvr_motion.platform_config import load_platform_config
-from fourdvr_play.config import FilmConfig, PlayConfig, SeatConfig
-from fourdvr_play.engine import PlayEngine
-from fourdvr_play.hub import Client, Hub
-from fourdvr_play.logic import Graph, Reaction
+from fivedx_fx.patch import Patch
+from fivedx_live.config import LiveConfig
+from fivedx_motion.platform_config import load_platform_config
+from fivedx_play.config import FilmConfig, PlayConfig, SeatConfig
+from fivedx_play.engine import PlayEngine
+from fivedx_play.hub import Client, Hub
+from fivedx_play.logic import Graph, Reaction
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE = ROOT / "config" / "platforms" / "example-electric-6dof.toml"
@@ -147,7 +147,7 @@ class ManualSource:
 
 
 def manual_source() -> Any:
-    from fourdvr_live.sources.base import DEMO, LiveSource
+    from fivedx_live.sources.base import DEMO, LiveSource
 
     class _Manual(LiveSource):
         info = DEMO

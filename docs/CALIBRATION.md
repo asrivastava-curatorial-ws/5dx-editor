@@ -1,9 +1,8 @@
 # Commissioning and Calibration
 
-> **Names.** Since version 2.0 the *Motion Controller* and the *Motion Extractor* are parts of one program,
-> Extended 4D Editor: "Motion Controller" below is its show service (`fourdvr controller …`), "Motion
-> Extractor" its motion extraction (the Editor and `fourdvr extract …`). The former commands
-> `fourdvr-motion` and `fourdvr-extract` used in the examples still work unchanged.
+> **Names.** "Motion Controller" below is the show service of 5Dx Editor (`5dx controller …`),
+> "Motion Extractor" its motion extraction (the Editor and `5dx extract …`). The commands
+> `5dx-motion` and `5dx-extract` used in the examples are `5dx controller` and `5dx extract`.
 
 This is the **software part** of commissioning a platform. It assumes the mechanical, electrical
 and safety design has been done and verified by qualified engineers (README.md, safety section).
@@ -12,7 +11,7 @@ Nothing here certifies a platform for passengers.
 > Work with at least two people. Keep the hardware emergency stop within reach at all times.
 > Nobody sits on or stands next to the platform during commissioning; use ballast for load tests.
 
-Tools: the platform profile (PLATFORM_CONFIGURATION.md), `fourdvr-motion`, a tape measure or
+Tools: the platform profile (PLATFORM_CONFIGURATION.md), `5dx-motion`, a tape measure or
 laser distance meter, a digital inclinometer, the drive manufacturer's commissioning software.
 
 ## 1. Before software controls anything
@@ -34,16 +33,16 @@ laser distance meter, a digital inclinometer, the drive manufacturer's commissio
    the profile.
 2. Enter `min_length`/`max_length` (pin-to-pin, from the actuator data sheet and measured), the
    rated `max_velocity`/`max_acceleration` at the payload (with margin), conservative limits.
-3. `fourdvr-motion check-platform my-hexapod.toml` — must say `configuration OK`; read the reach table:
+3. `5dx-motion check-platform my-hexapod.toml` — must say `configuration OK`; read the reach table:
    every configured limit must lie inside the reach.
-4. `fourdvr-motion ik --platform my-hexapod.toml --pose 0,0,0,0,0,0` — the neutral leg lengths must
+4. `5dx-motion ik --platform my-hexapod.toml --pose 0,0,0,0,0,0` — the neutral leg lengths must
    match the measured lengths within a few millimetres; otherwise the geometry is wrong.
 
 ## 3. Link test without motion
 
 Drives **disabled** (or actuators mechanically decoupled):
 
-1. Flash the bridge (INSTALL.md §5) with the right `FDVR_PLATFORM_ID`, IP, stroke and park values.
+1. Flash the bridge (INSTALL.md §5) with the right `FIVEDX_PLATFORM_ID`, IP, stroke and park values.
 2. Run the controller with this platform; the dashboard shows the platform READY.
 3. Check the platform details: `link.connected = true`, RTT a few ms, `lost/duplicate/invalid/stale`
    stay 0 (a few `lost` after start-up are normal).
@@ -51,25 +50,30 @@ Drives **disabled** (or actuators mechanically decoupled):
    actuator controller lost"; the bridge reports state PARKING → PARKED. Re-plug, press STOP on the
    dashboard (manual fault recovery): the platform returns to READY.
 
+> One actuator at a time, before any pose: `5dx controller nudge --platform
+> my-hexapod.toml --actuator 3 --by 5` moves actuator 3 five millimetres out and back (a servo arm:
+> its horn five degrees up) - is it the third one, and does it go the right way? A platform on servo
+> arms is commissioned in [SERVO_ARMS.md](SERVO_ARMS.md) §4.
+
 ## 4. First motion (drives enabled, no load, no people)
 
-1. Start with the platform at park. Small pose steps with `fourdvr-motion pose` (stop the
+1. Start with the platform at park. Small pose steps with `5dx-motion pose` (stop the
    controller service for this platform first, the tool talks to the bridge directly):
 
    ```bash
-   fourdvr-motion pose --platform my-hexapod.toml --pose 0,0,0,0,0,0 --hold 5       # neutral
-   fourdvr-motion pose --platform my-hexapod.toml --pose 0,0,0.02,0,0,0 --hold 5    # heave +20 mm
-   fourdvr-motion pose --platform my-hexapod.toml --pose 0.02,0,0,0,0,0 --hold 5    # surge forward
-   fourdvr-motion pose --platform my-hexapod.toml --pose 0,0,0,0.035,0,0 --hold 5   # roll +2°: right side down
-   fourdvr-motion pose --platform my-hexapod.toml --pose 0,0,0,0,0.035,0 --hold 5   # pitch +2°: nose down
-   fourdvr-motion pose --platform my-hexapod.toml --pose 0,0,0,0,0,0.035 --hold 5   # yaw +2°: nose left
+   5dx-motion pose --platform my-hexapod.toml --pose 0,0,0,0,0,0 --hold 5       # neutral
+   5dx-motion pose --platform my-hexapod.toml --pose 0,0,0.02,0,0,0 --hold 5    # heave +20 mm
+   5dx-motion pose --platform my-hexapod.toml --pose 0.02,0,0,0,0,0 --hold 5    # surge forward
+   5dx-motion pose --platform my-hexapod.toml --pose 0,0,0,0.035,0,0 --hold 5   # roll +2°: right side down
+   5dx-motion pose --platform my-hexapod.toml --pose 0,0,0,0,0.035,0 --hold 5   # pitch +2°: nose down
+   5dx-motion pose --platform my-hexapod.toml --pose 0,0,0,0,0,0.035 --hold 5   # yaw +2°: nose left
    ```
 
    Values are metres and radians. Each command blends to the pose, holds it, and returns to
    neutral. **Verify every direction** against MOTION_FORMAT.md §3. A wrong direction means a wrong
    joint order/coordinates or a reversed drive — fix it before anything else.
 2. **Actuator offsets**: at neutral, measure each actuator's pin-to-pin length and compare it with
-   the IK length (`fourdvr-motion ik --pose 0,0,0,0,0,0`). Add `L_ik − L_measured` (metres; positive
+   the IK length (`5dx-motion ik --pose 0,0,0,0,0,0`). Add `L_ik − L_measured` (metres; positive
    when the actuator is too short) to that actuator's entry in `calibration.actuator_offsets`; repeat
    until all six match within 1 mm.
 3. **Levelling**: at neutral, measure seat roll and pitch with the inclinometer (and height). Enter the
@@ -88,8 +92,8 @@ keeps its rate) and `max |drift|` on the dashboard stays small.
 
 ## 6. Content and load tests (ballast)
 
-1. Validate each programme against this profile: `fourdvr-extract validate programme.motion --profile my-hexapod.toml`
-   and dry-run it: `fourdvr-motion play-local programme.motion --platform my-hexapod.toml`
+1. Validate each programme against this profile: `5dx-extract validate programme.motion --profile my-hexapod.toml`
+   and dry-run it: `5dx-motion play-local programme.motion --platform my-hexapod.toml`
    (limiter activity and actuator demand for the whole file).
 2. Run every programme with **maximum ballast** (worst-case payload and centre of gravity) through the
    Control Server, including PAUSE/RESUME, STOP mid-programme, a programme switch and loop points.

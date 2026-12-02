@@ -7,16 +7,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fourdvr_extractor import motionfile
-from fourdvr_extractor.analysis import Analysis
-from fourdvr_extractor.cli import main
-from fourdvr_extractor.constraints import apply_constraints, soft_limit
-from fourdvr_extractor.cueing import CueingSettings, compute_cues
-from fourdvr_extractor.events import CLASSES, MotionEvents, analyse_events, bridge_handheld
-from fourdvr_extractor.pipeline import DEFAULT_PROFILE, ExtractionProject, ExtractionSettings
-from fourdvr_extractor.platform_config import load_platform_config
-from fourdvr_extractor.signals import fade_envelope, washout_angle, washout_position
-from fourdvr_extractor.validation import validate
+from fivedx_extractor import motionfile
+from fivedx_extractor.analysis import Analysis
+from fivedx_extractor.cli import main
+from fivedx_extractor.constraints import apply_constraints, soft_limit
+from fivedx_extractor.cueing import CueingSettings, compute_cues
+from fivedx_extractor.events import CLASSES, MotionEvents, analyse_events, bridge_handheld
+from fivedx_extractor.pipeline import DEFAULT_PROFILE, ExtractionProject, ExtractionSettings
+from fivedx_extractor.platform_config import load_platform_config
+from fivedx_extractor.signals import fade_envelope, washout_angle, washout_position
+from fivedx_extractor.validation import validate
 
 FS = 100.0
 
@@ -125,7 +125,7 @@ def test_project_end_to_end_and_export(videos, tmp_path: Path) -> None:
     assert mf.video_sha256 == project.video.sha256  # type: ignore[union-attr]
     assert mf.duration_s == pytest.approx(3.0) and mf.sample_count == 301
     assert mf.header["validation"]["passed"] is True
-    assert mf.header["generation"]["generator"] == "Extended-4D-Editor"
+    assert mf.header["generation"]["generator"] == "5Dx-Editor"
     assert np.allclose(mf.samples[0], 0) and np.allclose(mf.samples[-1], 0)  # loops seamlessly
     assert np.max(np.abs(mf.samples[:, 5])) > 0  # the turn produced a yaw cue
 
@@ -181,7 +181,7 @@ def test_settings_validation() -> None:
 def test_settings_reject_unknown_keys() -> None:
     import pytest
 
-    from fourdvr_extractor.pipeline import ExtractionSettings
+    from fivedx_extractor.pipeline import ExtractionSettings
 
     base = ExtractionSettings().to_dict()
     assert ExtractionSettings.from_dict(base).to_dict() == base

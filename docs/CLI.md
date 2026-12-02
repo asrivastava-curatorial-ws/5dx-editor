@@ -1,23 +1,23 @@
 # Command reference
 
 ```
-fourdvr [FILE]                 the Editor (desktop application); FILE = project (.4dvr), video, .motion
-                               or a recorded live session (.4dlive)
-fourdvr extract COMMAND ...    video -> .motion
-fourdvr controller COMMAND ... show service and platform tools
-fourdvr fx COMMAND ...         effects files, venue patch, live DMX tools
-fourdvr live COMMAND ...       live mode: motion, effects and bass from a game, a picture or sound
-fourdvr stream COMMAND ...     streaming: videos to any device on the network, on one clock
-fourdvr play COMMAND ...       interactive mode: every seat its own motion, events, scores, questions
-fourdvr version | --version | --help
+5dx [FILE]                 the Editor (desktop application); FILE = project (.5dx), video, .motion
+                           or a recorded live session (.5dlive)
+5dx extract COMMAND ...    video -> .motion
+5dx controller COMMAND ... show service and platform tools
+5dx fx COMMAND ...         effects files, venue patch, live DMX tools
+5dx live COMMAND ...       live mode: motion, effects and bass from a game, a picture or sound
+5dx stream COMMAND ...     streaming: videos to any device on the network, on one clock
+5dx play COMMAND ...       interactive mode: every seat its own motion, events, scores, questions
+5dx version | --version | --help
 ```
 
-Every part has `--help` (`fourdvr fx --help`, `fourdvr fx play --help`, …). The AppImage is the
-`fourdvr` command: `./Extended-4D-Editor-3.4.0-x86_64.AppImage fx info ride.motion`.
+Every part has `--help` (`5dx fx --help`, `5dx fx play --help`, …). The AppImage is the
+`5dx` command: `./5Dx-Editor-5.1.0-x86_64.AppImage fx info ride.motion`.
 
-Former names: `fourdvr-extract …` = `fourdvr extract …`, `fourdvr-motion …` = `fourdvr controller …`
-(also `fourdvr motion …`), `fourdvr-studio` and `fourdvr-extractor-gui` = `fourdvr` (the desktop
-launcher is also installed as `extended-4d-editor`).
+Commands of their own for three parts: `5dx-extract …` = `5dx extract …`, `5dx-motion …` =
+`5dx controller …` (also `5dx motion …`), `5dx-server …` = `5dx server …`. The desktop
+launcher is installed as `5dx-editor`.
 
 Exit codes of all commands: `0` success · `1` the check failed (validation, patch errors, strict
 preflight, nothing received) · `2` error (unreadable file, invalid configuration, missing device);
@@ -25,12 +25,12 @@ the message is printed on stderr as `error: …`.
 
 ---
 
-## `fourdvr extract` — motion, vibration and effects from a video
+## `5dx extract` — motion, vibration and effects from a video
 
 ### `info`
 
 ```bash
-fourdvr extract info ride360.mp4 [--no-hash]
+5dx extract info ride360.mp4 [--no-hash]
 ```
 
 Size, frame rate, duration, the guessed VR layout and the SHA-256 of the file.
@@ -38,7 +38,7 @@ Size, frame rate, duration, the guessed VR layout and the SHA-256 of the file.
 ### `generate`
 
 ```bash
-fourdvr extract generate VIDEO [-o OUTPUT] [--programme-id N] [--projection flat|180|360]
+5dx extract generate VIDEO [-o OUTPUT] [--programme-id N] [--projection flat|180|360]
                          [--stereo mono|sbs|ou] [--hfov DEG] [--rate HZ] [--gain G]
                          [--profile PROFILE.toml] [--settings SETTINGS.json] [--report REPORT.json]
                          [--effects none|suggest] [--no-scenes] [--bass] [--fx EFFECTS]
@@ -64,12 +64,11 @@ fourdvr extract generate VIDEO [-o OUTPUT] [--programme-id N] [--projection flat
 | `-q, --quiet` | off | no progress output |
 
 Runs analysis → generation → processing → validation, prints the validation table and exports only
-if validation passes. Without `--effects`, `--bass` and `--fx` the result is a motion-only file with
-the same motion samples Motion Extractor 1.1 produced (checked bit for bit on the same analysis).
+if validation passes. Without `--effects`, `--bass` and `--fx` the result is a motion-only file.
 The scenes are looked for only with `--effects suggest`; the motion is the same with and without.
 
 ```
-Extended 4D Editor 3.4.0: storm-ride.mp4 -> storm-ride.motion
+5Dx Editor 5.1.0: storm-ride.mp4 -> storm-ride.motion
   3840x1920 30.00 fps 182.40 s, 360/mono, sha256 684571891439e598…
   surge position        84.10 mm  limit   120.00 mm  OK
   …
@@ -86,40 +85,40 @@ validation PASSED against profile 'My hexapod'
 wrote storm-ride.motion (programme 3, 100 Hz, sha256 …) in 331.7 s
 ```
 
-(The layout of the output; the numbers are an illustration. `fourdvr fx check storm-ride.motion`
+(The layout of the output; the numbers are an illustration. `5dx fx check storm-ride.motion`
 then shows what the default limits make of 41 seconds of rain.)
 
 Manual motion and hand-placed cues are made in the Editor; on the command line a hand-made
-`.fx.json` can be embedded with `--fx` or afterwards with `fourdvr fx embed`.
+`.fx.json` can be embedded with `--fx` or afterwards with `5dx fx embed`.
 
 ### `validate`, `settings`, `profiles`
 
 ```bash
-fourdvr extract validate programme.motion --profile my-hexapod.toml    # limit check of an existing file
-fourdvr extract settings my-settings.json                              # write all settings with their defaults
-fourdvr extract profiles                                               # list the bundled platform profiles
+5dx extract validate programme.motion --profile my-hexapod.toml    # limit check of an existing file
+5dx extract settings my-settings.json                              # write all settings with their defaults
+5dx extract profiles                                               # list the bundled platform profiles
 ```
 
 Batch example:
 
 ```bash
 for v in videos/*.mp4; do
-  fourdvr extract generate "$v" --projection 360 --stereo mono --profile hexapod.toml \
+  5dx extract generate "$v" --projection 360 --stereo mono --profile hexapod.toml \
       --effects suggest --bass -o "out/$(basename "${v%.mp4}").motion" -q || echo "FAILED: $v"
 done
 ```
 
 ---
 
-## `fourdvr fx` — effects
+## `5dx fx` — effects
 
 ### Files
 
 ```bash
-fourdvr fx info FILE [--json]                    # tracks, cues, bass track of a .motion or .fx.json
-fourdvr fx extract MOTION [-o OUT.fx.json]       # effects of a .motion file as a standalone file
-fourdvr fx embed MOTION EFFECTS [-o OUT] [--force]   # put effects into a .motion file (in place without -o)
-fourdvr fx strip MOTION [-o OUT]                 # remove the effects: a motion-only file again
+5dx fx info FILE [--json]                    # tracks, cues, bass track of a .motion or .fx.json
+5dx fx extract MOTION [-o OUT.fx.json]       # effects of a .motion file as a standalone file
+5dx fx embed MOTION EFFECTS [-o OUT] [--force]   # put effects into a .motion file (in place without -o)
+5dx fx strip MOTION [-o OUT]                 # remove the effects: a motion-only file again
 ```
 
 `embed` and `strip` copy the motion samples bit-exactly; only the header changes. The file's
@@ -130,10 +129,10 @@ whose duration differs from the motion by more than half a second (`--force` ove
 ### Venue
 
 ```bash
-fourdvr fx example-patch [-o patch.toml] [--force] [--esp32]  # the commented example patch (--esp32: through ESP32 boards)
-fourdvr fx check-patch patch.toml [--platforms P1,P2,...]     # validate; print the DMX address table
-fourdvr fx check FILE [--patch patch.toml] [--platforms ...] [--strict]
-fourdvr fx nodes [HOST ...] [--patch patch.toml] [--platforms ...] [--port N] [--seconds S]
+5dx fx example-patch [-o patch.toml] [--force] [--esp32]  # the commented example patch (--esp32: through ESP32 boards)
+5dx fx check-patch patch.toml [--platforms P1,P2,...]     # validate; print the DMX address table
+5dx fx check FILE [--patch patch.toml] [--platforms ...] [--strict]
+5dx fx nodes [HOST ...] [--patch patch.toml] [--platforms ...] [--port N] [--seconds S]
 ```
 
 `check` is the preflight: one complete show run of the programme through the venue's patch on a
@@ -151,7 +150,7 @@ boards it names. Returns 1 if none answers.
 
 ```
 ESP32 effects nodes (UDP port 47002):
-  192.168.10.101   node 1, firmware 1.0: platform, 1 DMX line(s), audio 2 channel(s) - PLATFORM-01 (line 1: theatre + PLATFORM-01)
+  192.168.10.101   node 1, firmware 2.0: platform, 1 DMX line(s), audio 2 channel(s) - PLATFORM-01 (line 1: theatre + PLATFORM-01)
   192.168.10.102   no answer - PLATFORM-02 (line 1: PLATFORM-02) - switched off, another address, or firmware without effects: its part is left out
 ```
 
@@ -161,13 +160,13 @@ the ids and order of the controller configuration.
 ### Live DMX (no Control Server, no motion)
 
 ```bash
-fourdvr fx play FILE --patch patch.toml [--platforms ...] [--start S] [--end S] [--loop]
+5dx fx play FILE --patch patch.toml [--platforms ...] [--start S] [--end S] [--loop]
                      [--every S] [-q] [--output sacn|artnet|enttec-pro|none]
-fourdvr fx fire FIXTURE --patch patch.toml [--platforms ...] [--level 0..1] [--seconds S]
-fourdvr fx blackout --patch patch.toml [--platforms ...]
-fourdvr fx monitor [--protocol sacn|artnet] [-u UNIVERSE ...] [--bind IP] [--port N]
+5dx fx fire FIXTURE --patch patch.toml [--platforms ...] [--level 0..1] [--seconds S]
+5dx fx blackout --patch patch.toml [--platforms ...]
+5dx fx monitor [--protocol sacn|artnet] [-u UNIVERSE ...] [--bind IP] [--port N]
                    [--no-multicast] [--seconds S]
-fourdvr fx devices
+5dx fx devices
 ```
 
 | Command | Does |
@@ -175,7 +174,7 @@ fourdvr fx devices
 | `play` | plays the effects (and, with `[audio]`, the bass) of a programme to the venue's outputs in real time, all platforms together. One status line per `--every` seconds with the level of each effect type and the fixtures held by a limit. Ctrl+C stops; dark frames are sent on the way out |
 | `fire` | switches one fixture on for a moment (at most 30 s); `id@PLATFORM` for a platform fixture. The fixture's limits apply — firing fog twice in a row shows its cool-down |
 | `blackout` | sends zero to every universe of the patch |
-| `monitor` | prints the DMX that arrives on this PC, on change: `U2 from '4D VR Theatre' seq 17:  1=153 2=255`. Returns 1 if nothing arrived |
+| `monitor` | prints the DMX that arrives on this PC, on change: `U2 from '5Dx' seq 17:  1=153 2=255`. Returns 1 if nothing arrived |
 | `devices` | lists sound outputs (for `[audio] device`) and serial ports (for `[output.enttec] port`) |
 
 `--output` overrides the patch's protocol for this run (`none`: dry run). With an `esp32` patch,
@@ -183,20 +182,20 @@ fourdvr fx devices
 `[output.esp32.platforms]`: these tools know no motion links); boards that do not answer are left
 out.
 
-`fourdvr fx test-vectors [-o FILE]` writes the test vectors of the ESP32 effects link (the file
+`5dx fx test-vectors [-o FILE]` writes the test vectors of the ESP32 effects link (the file
 `firmware/esp32-actuator-bridge/test/fx_vectors.txt`, which the firmware's host tests read).
 
-### Devices: the fixture library, the boards, "is the venue ready?" (new in 3.2)
+### Devices: the fixture library, the boards, "is the venue ready?"
 
 ```bash
-fourdvr fx fixtures search [WORD ...] [--category NAME]
-fourdvr fx fixtures show FIXTURE [--mode MODE] [--effect TYPE] [--output N] [--max-rate HZ]
-fourdvr fx fixtures entry FIXTURE --effect TYPE [--mode MODE] [--output N] [--max-rate HZ] [--id ID]
+5dx fx fixtures search [WORD ...] [--category NAME]
+5dx fx fixtures show FIXTURE [--mode MODE] [--effect TYPE] [--output N] [--max-rate HZ]
+5dx fx fixtures entry FIXTURE --effect TYPE [--mode MODE] [--output N] [--max-rate HZ] [--id ID]
                           [--universe U] [--address A] [--scope theatre|platform]
                           [--patch patch.toml [--platforms ...]]
-fourdvr fx fixtures library [--add FILE.json ...]
-fourdvr fx nodes [HOST ...] [--patch patch.toml] [--find] [--port N] [--seconds S]
-fourdvr fx ready --patch patch.toml [--platforms ...] [--server URL [--user NAME --password-file FILE] [--insecure]]
+5dx fx fixtures library [--add FILE.json ...]
+5dx fx nodes [HOST ...] [--patch patch.toml] [--find] [--port N] [--seconds S]
+5dx fx ready --patch patch.toml [--platforms ...] [--server URL [--user NAME --password-file FILE] [--insecure]]
                  [--programme FILE] [--no-signal-loss] [--strict] [--json] [-q] [-o FILE]
 ```
 
@@ -207,34 +206,34 @@ fourdvr fx ready --patch patch.toml [--platforms ...] [--server URL [--user NAME
 | `fixtures entry` | the device as a `[[fixtures]]` entry: printed (notes go to the error output, so `>>` and `tee -a` take only the entry), or with `--patch` appended to that file - at the first free address of the universe, with a name of its own - if the patch still loads with it. `--output N`: one output of a dimmer or relay pack. `--max-rate`: the venue's assessed flash-rate limit, if it is above 3 |
 | `fixtures library` | how many devices the library holds, from when, and where your own fixture files go; `--add` copies one there (Open Fixture Library JSON) |
 | `nodes` | asks ESP32 boards what they have: the hosts given, or those of a patch, or with `--find` every board on this network segment (or at the broadcast addresses given). Returns 1 if none answered |
-| `ready` | the venue check: patch, DMX output, ESP32 boards (answers, delay, lost answers, counters, signal loss), sound, the Control Server's headsets and platform controllers, a programme. Returns 0 if READY, 1 if not (`--strict`: also on warnings). The password comes from `--password-file` or `FOURDVR_SERVER_PASSWORD` |
+| `ready` | the venue check: patch, DMX output, ESP32 boards (answers, delay, lost answers, counters, signal loss), sound, the Control Server's headsets and platform controllers, a programme. Returns 0 if READY, 1 if not (`--strict`: also on warnings). The password comes from `--password-file` or `FIVEDX_SERVER_PASSWORD` |
 
 [VENUE.md](VENUE.md) explains the library's rules and every line of the report.
 
 ---
 
-## `fourdvr controller` — show service
+## `5dx controller` — show service
 
 ```bash
-fourdvr controller run -c controller.toml               # the service (INSTALL.md)
-fourdvr controller check-config -c controller.toml      # platforms; with [effects]: the venue's address table
-fourdvr controller check-platform platform.toml         # validate a platform profile: actuators, link, workspace
-fourdvr controller motion-info FILE [--platform P.toml] # summary of a .motion file, including its effects
-fourdvr controller play-local FILE --platform P.toml [--rate HZ] [--realtime]
-fourdvr controller pose --platform P.toml --pose x,y,z,roll,pitch,yaw [--hold S]     # commissioning (moves hardware)
-fourdvr controller geometry --base-radius R --platform-radius R --neutral-length L [...]   # a hexapod
-fourdvr controller geometry --legs 3|2 --base-radius R --neutral-length L [...]            # a seat
-fourdvr controller ik --platform P.toml --pose x,y,z,roll,pitch,yaw
-fourdvr controller esp32-sim [--port 47000] [--platform-id 1] [--stroke-mm 300]
+5dx controller run -c controller.toml               # the service (INSTALL.md)
+5dx controller check-config -c controller.toml      # platforms; with [effects]: the venue's address table
+5dx controller check-platform platform.toml         # validate a platform profile: actuators, link, workspace
+5dx controller motion-info FILE [--platform P.toml] # summary of a .motion file, including its effects
+5dx controller play-local FILE --platform P.toml [--rate HZ] [--realtime]
+5dx controller pose --platform P.toml --pose x,y,z,roll,pitch,yaw [--hold S]     # commissioning (moves hardware)
+5dx controller geometry --base-radius R --platform-radius R --neutral-length L [...]   # a hexapod
+5dx controller geometry --legs 3|2 --base-radius R --neutral-length L [...]            # a seat
+5dx controller ik --platform P.toml --pose x,y,z,roll,pitch,yaw
+5dx controller esp32-sim [--port 47000] [--platform-id 1] [--stroke-mm 300]
                              [--dmx-ports 0|1|2] [--audio-channels 0|1|2] [--fx-port 47002]
-fourdvr controller esp32-sim --platform P.toml [--port 47000] [--seconds S]   # the board of that profile
-fourdvr controller modbus-sim --platform P.toml [--port 1502] [--bind IP] [--watchdog-ms 300] [--seconds S]
-fourdvr controller udp-sim --platform P.toml [--port 7408] [--bind IP] [--watchdog-ms 300] [--seconds S]
-fourdvr controller test-vectors [-o FILE]
+5dx controller esp32-sim --platform P.toml [--port 47000] [--seconds S]   # the board of that profile
+5dx controller modbus-sim --platform P.toml [--port 1502] [--bind IP] [--watchdog-ms 300] [--seconds S]
+5dx controller udp-sim --platform P.toml [--port 7408] [--bind IP] [--watchdog-ms 300] [--seconds S]
+5dx controller test-vectors [-o FILE]
 ```
 
 `esp32-sim` is a simulated ESP32 board on this PC: the actuator bridge and, with `--dmx-ports` or
-`--audio-channels`, an effects node that answers `fourdvr fx nodes` and receives DMX and sound
+`--audio-channels`, an effects node that answers `5dx fx nodes` and receives DMX and sound
 like the firmware does (ESP32_EFFECTS_LINK.md §4). With `--platform` it is the board that profile
 needs (its number of actuators, outputs or valves, sensors, ready input) with simulated actuators of
 the profile's kind; `modbus-sim` and `udp-sim` simulate a Modbus TCP or UDP device from the
@@ -243,12 +242,91 @@ profile's `[modbus]` or `[udp]` the same way. Point the profile's `address` at t
 
 `check-config` returns 1 when the effects patch cannot be used and says so — the service itself
 would still start and run motion only. With an `esp32` patch it prints which board carries which
-devices, taking each platform's board from its motion link. Everything else is unchanged from
-Motion Controller 1.0 (PLATFORM_CONFIGURATION.md, CALIBRATION.md, ESP32_PROTOCOL.md).
+devices, taking each platform's board from its motion link (PLATFORM_CONFIGURATION.md,
+CALIBRATION.md, ESP32_PROTOCOL.md).
 
 `play-local` runs a `.motion` file through the complete motion pipeline with a simulated bridge
 and prints tracking error, stroke use and limiter activity. Effects are not involved: use
-`fourdvr fx check` and `fourdvr fx play` for them.
+`5dx fx check` and `5dx fx play` for them.
+
+### Servo arms and one actuator at a time
+
+```bash
+5dx controller geometry --rotary --base-radius 0.075 --platform-radius 0.060 --base-pair-angle 35 \
+    --platform-pair-angle 20 --horn-length 0.024 --rod-length 0.125 [--servo-travel 180] [--rotation-centre x,y,z]
+5dx controller nudge --platform P.toml --actuator N --by AMOUNT [--hold S]     # commissioning (moves hardware)
+```
+
+`geometry --rotary` prints `[geometry]` and `[actuators]` of a platform on six RC servos with horns
+and rods (SERVO_ARMS.md). `nudge` moves ONE actuator - `AMOUNT` millimetres out (+) or in (−), a
+servo arm's horn that many degrees up or down - holds it and brings it back, inside what the profile
+lets that actuator use: which one is it, and which way does it go? With a servo profile,
+`check-platform`, `ik`, `pose`, `motion-info` and `play-local` speak of horn angles and servo speed.
+
+`nudge` and `pose` can be run one after the other on a board that stays switched on: each resets the
+`TIMEOUT` the board holds since the one before ended. They end with exit code 2 and a line saying
+why when the board does not answer, reports a fault that stays (`ESTOP_INPUT`, `CONFIG: …`), stops
+with a fault on the way, or does not follow the commands.
+
+### A board on a USB cable: ESP32 or Arduino
+
+```bash
+5dx controller ports          # this computer's USB (serial) ports, each with the address to use
+```
+
+```
+/dev/ttyACM0  -  Arduino Uno
+    address = "serial:///dev/ttyACM0?board=arduino"
+/dev/ttyUSB0  -  USB Serial
+    address = "serial:///dev/ttyUSB0?board=esp32"    (if it is an ESP32)
+    address = "serial:///dev/ttyUSB0?board=arduino"    (if it is an Arduino)
+```
+
+The kind of board is guessed from the USB maker's number only where that is safe (an Arduino's own
+USB chip, the CP210x of an ESP32 dev board); a CH340 sits on both kinds. A serial address is
+`serial://PORT` with these options:
+
+| Option | Meaning |
+|---|---|
+| `board=esp32` (the default) | 921600 baud; the first command goes out at once |
+| `board=arduino` | 250000 baud; 2 s of silence after the port is opened, while the Arduino restarts and its boot loader runs (the firmware's `-servo` environments for an UNO, Nano, Mega 2560, Leonardo, Micro) |
+| `baud=N` | another speed than the board's (the firmware's `FIVEDX_SERIAL_BAUD`) |
+| `settle=S` | another silence, 0 to 10 seconds: `settle=0` for a Leonardo or Micro, which does not restart |
+
+Without `board`, as in `serial:///dev/ttyUSB0?baud=921600`, the board is an ESP32. A misspelt
+option or board is refused by `check-platform`.
+
+---
+
+## `5dx theatre` — the theatre on this computer
+
+The Control Server and this computer's motion controller as two background processes in one folder
+(default `~/5Dx/theatre`; `-d FOLDER` or `FIVEDX_THEATRE`), and what the Editor's Control
+Server window does, as commands ([CONTROL_SERVER.md](CONTROL_SERVER.md)).
+
+```bash
+5dx theatre [-d FOLDER] init [--port N] [--players N]
+5dx theatre platform --profile P.toml [--id PLATFORM-01] [--usb PORT [--board esp32|arduino] | --address ADDRESS]
+                         [--simulate] | --id ID --remove
+5dx theatre up [--no-controller] | down | status | log server|controller
+5dx theatre add VIDEO MOTION [--title T] [--projection 360|180|flat] [--stereo mono|sbs|ou] [--no-loop]
+5dx theatre remove CODE
+5dx theatre play CODE | pause | resume | stop | sync | black on|off
+5dx theatre players [--address ADDRESS] [--count N]
+```
+
+`platform --usb /dev/ttyACM0 --board arduino` says where the platform's board is, in place
+of the profile's own address: on that USB port, an Arduino. `--address` takes any address
+(`udp://192.168.10.101:47000`).
+
+Exit codes: `0` done (PLAY: accepted - the devices then get ready and start together), `1` refused or
+not running, with the server's reason.
+
+## `5dx server` — the Control Server
+
+`5dx server …` (also the command `5dx-server …`): `serve`, `init`, `user`,
+`device-key`, `schema`, `check-config`, `backup`, `restore`, with `-c server.toml` before the command
+([server/ADMIN_GUIDE.md](server/ADMIN_GUIDE.md)). It needs the extra `server` (part of `studio`).
 
 ---
 
@@ -257,12 +335,13 @@ and prints tracking error, stroke use and limiter activity. Effects are not invo
 | Variable | Effect |
 |---|---|
 | `QT_QPA_PLATFORM=offscreen` | run the Editor without a display (tests) |
-| `FOURDVR_MODELS=DIR` | use the scene models in this folder instead of the bundled ones (SCENE_DETECTION.md §5) |
+| `FIVEDX_MODELS=DIR` | use the scene models in this folder instead of the bundled ones (SCENE_DETECTION.md §5) |
 | `APPIMAGE_EXTRACT_AND_RUN=1` | AppImage: run without FUSE (same as `--appimage-extract-and-run`) |
+| `FIVEDX_THEATRE=FOLDER` | the theatre's folder for `5dx theatre` and the Control Server window (default `~/5Dx/theatre`) |
 
 ---
 
-## `fourdvr live` — motion, effects and bass from a running game, a live picture or sound
+## `5dx live` — motion, effects and bass from a running game, a live picture or sound
 
 The guide is [LIVE.md](LIVE.md). Exit codes as everywhere: `0` success, `1` a check failed or the
 configuration or a file cannot be used, `2` a package or device that the command needs is missing.
@@ -270,7 +349,7 @@ configuration or a file cannot be used, `2` a package or device that the command
 ### `sources`
 
 ```bash
-fourdvr live sources [--json]
+5dx live sources [--json]
 ```
 
 Every source with the games it is for, its default UDP port, what to switch on in the game and
@@ -279,8 +358,8 @@ where its format is published.
 ### `example-config`, `check`
 
 ```bash
-fourdvr live example-config [-o live.toml]
-fourdvr live check (-c live.toml | --source TYPE) [options as for run]
+5dx live example-config [-o live.toml]
+5dx live check (-c live.toml | --source TYPE) [options as for run]
 ```
 
 `check` says what a configuration means — source, platforms, effects output, directions that are
@@ -290,9 +369,9 @@ needs the game's address and none is given).
 ### `run`
 
 ```bash
-fourdvr live run (-c live.toml | --source TYPE) [--port N] [--host ADDRESS] [--bind ADDRESS] [--file FILE]
+5dx live run (-c live.toml | --source TYPE) [--port N] [--host ADDRESS] [--bind ADDRESS] [--file FILE]
                  [--gain G] [--axis NAME=FACTOR]... [--platform PROFILE.toml]... [--simulate] [--patch PATCH.toml]
-                 [--hold] [--no-sound] [--record [FILE.4dlive]] [--window | --no-window] [--seconds S]
+                 [--hold] [--no-sound] [--record [FILE.5dlive]] [--window | --no-window] [--seconds S]
                  [--status-interval S]
 ```
 
@@ -319,8 +398,8 @@ packets or values were refused, each platform's last phase and how often its lim
 ### `monitor`
 
 ```bash
-fourdvr live monitor (-c live.toml | --source TYPE) [--port N] [--host ADDRESS] [--axis NAME=FACTOR]... [--seconds S]
-                     [--record [FILE.4dlive]]
+5dx live monitor (-c live.toml | --source TYPE) [--port N] [--host ADDRESS] [--axis NAME=FACTOR]... [--seconds S]
+                     [--record [FILE.5dlive]]
 ```
 
 No platform, no effects: prints what the source delivers in plain words whenever that changes
@@ -330,7 +409,7 @@ numbers behind them. This is the tool for checking a game's directions (LIVE.md 
 ### `sim`
 
 ```bash
-fourdvr live sim --format FORMAT [--to HOST[:PORT]] [--rate HZ] [--seconds S]
+5dx live sim --format FORMAT [--to HOST[:PORT]] [--rate HZ] [--seconds S]
 ```
 
 Plays the game's part: sends a made-up 40-second drive (pull away, a left bend, a rough stretch, a
@@ -341,12 +420,12 @@ real thing for `assetto` (handshake on UDP 9996) and `gt7` (heartbeat on UDP 337
 ### `info`, `convert`, `align`
 
 ```bash
-fourdvr live info SESSION.4dlive [--json]
-fourdvr live convert SESSION.4dlive [-o OUT.motion] [--platform PROFILE.toml] [--programme-id N] [--gain G]
+5dx live info SESSION.5dlive [--json]
+5dx live convert SESSION.5dlive [-o OUT.motion] [--platform PROFILE.toml] [--programme-id N] [--gain G]
                      [--video VIDEO [--offset S] [--projection flat|180|360] [--stereo mono|sbs|ou]]
                      [--kind auto|car|aircraft|ride] [--start S] [--end S] [--no-effects] [--no-bass]
                      [--allow-violations]
-fourdvr live align SESSION.4dlive VIDEO [--seconds S] [--projection …] [--stereo …]
+5dx live align SESSION.5dlive VIDEO [--seconds S] [--projection …] [--stereo …]
 ```
 
 `convert` makes a programme of a recorded session (LIVE.md §11): motion with the offline cueing,
@@ -364,18 +443,18 @@ error rather than guess if the match is poor. `--start` / `--end` cannot be comb
 ### `sender`
 
 ```bash
-fourdvr live sender godot|unity|python|flightgear [-o FILE_OR_FOLDER]
+5dx live sender godot|unity|python|flightgear [-o FILE_OR_FOLDER]
 ```
 
 Prints (or writes) a ready sender of the open live format ([LIVE_FORMAT.md](LIVE_FORMAT.md)) for
-Godot 4 (`FourDLiveSender.gd`), Unity (`FourDLiveSender.cs`) or plain Python, or the protocol file
-FlightGear needs (`fourdvr.xml`).
+Godot 4 (`FiveDxLiveSender.gd`), Unity (`FiveDxLiveSender.cs`) or plain Python, or the protocol file
+FlightGear needs (`fivedx.xml`).
 
 ### `devices`, `calibrate`
 
 ```bash
-fourdvr live devices
-fourdvr live calibrate (-c live.toml | --source screen ...) [--seconds S]
+5dx live devices
+5dx live calibrate (-c live.toml | --source screen ...) [--seconds S]
 ```
 
 `devices` lists the sound inputs (for `type = "sound"` and `sound_device`; on PulseAudio / PipeWire
@@ -385,7 +464,7 @@ For a picture source: shows a black / white test pattern in a window and measure
 each change the captured picture shows it (LIVE.md §9). The pattern must be inside what the source
 captures.
 
-## `fourdvr stream` — videos to any device on the network, on one clock
+## `5dx stream` — videos to any device on the network, on one clock
 
 [STREAMING.md](STREAMING.md) is the guide. `serve`, `check`, `probe`, `control` and `cert` need
 nothing beyond the smallest installation; `prepare` and `test-video` need the workstation packages.
@@ -393,7 +472,7 @@ nothing beyond the smallest installation; `prepare` and `test-video` need the wo
 ### `serve`
 
 ```bash
-fourdvr stream serve VIDEO_OR_FOLDER... [--port 8080] [--bind ADDRESS] [--title TEXT]
+5dx stream serve VIDEO_OR_FOLDER... [--port 8080] [--bind ADDRESS] [--title TEXT]
                      [--projection flat|180|360] [--stereo mono|sbs|ou]
                      [--play [VIDEO]] [--loop] [--start-lead S] [--key KEY] [--max-viewers N] [--no-library]
                      [--cert FILE --cert-key FILE]
@@ -406,11 +485,11 @@ fourdvr stream serve VIDEO_OR_FOLDER... [--port 8080] [--bind ADDRESS] [--title 
 | `--projection`, `--stereo` | what a single file is, if the guess from its name and shape is wrong |
 | `--play [VIDEO]`, `--loop` | start the show at once — the first video, or the named one — and play it again and again |
 | `--start-lead` | play starts this many seconds in the future, so that every device is ready (default 3) |
-| `--key` | the key of the operator's page (or the environment variable `FOURDVR_STREAM_KEY`); without it a new random one at every start |
+| `--key` | the key of the operator's page (or the environment variable `FIVEDX_STREAM_KEY`); without it a new random one at every start |
 | `--max-viewers` | more are refused (default 100) |
 | `--no-library` | only the show: viewers cannot pick a video for themselves |
 | `--cert`, `--cert-key` | https (STREAMING.md §6) |
-| `--follow URL`, `--user`, `--password-file` | follow the show of the Control Server at URL with that account (role VIEWER); the password also from `FOURDVR_STREAM_PASSWORD` |
+| `--follow URL`, `--user`, `--password-file` | follow the show of the Control Server at URL with that account (role VIEWER); the password also from `FIVEDX_STREAM_PASSWORD` |
 
 It prints the addresses — for viewers (`/`), for watching alone (`/library`), for the operator
 (`/control?key=…`), for any player (`/media/NAME`) — and then a line whenever something happens.
@@ -419,9 +498,9 @@ Ctrl+C ends it.
 ### `check`, `prepare`, `test-video`
 
 ```bash
-fourdvr stream check VIDEO_OR_FOLDER... [--viewers N] [--network MBIT] [--projection …] [--stereo …] [--json]
-fourdvr stream prepare SOURCE [-o OUT.mp4] [--transcode [--height H] [--bitrate MBIT]] [--print-ffmpeg] [--force]
-fourdvr stream test-video -o FILE.mp4|FILE.webm [--seconds S] [--size WxH] [--fps N] [--projection flat|360]
+5dx stream check VIDEO_OR_FOLDER... [--viewers N] [--network MBIT] [--projection …] [--stereo …] [--json]
+5dx stream prepare SOURCE [-o OUT.mp4] [--transcode [--height H] [--bitrate MBIT]] [--print-ffmpeg] [--force]
+5dx stream test-video -o FILE.mp4|FILE.webm [--seconds S] [--size WxH] [--fps N] [--projection flat|360]
                           [--codec h264|vp8|vp9] [--force]
 ```
 
@@ -435,32 +514,32 @@ a bar that crosses the picture once a second and a beep on every second.
 ### `probe`, `control`, `cert`
 
 ```bash
-fourdvr stream probe URL [--viewers 50] [--seconds 20] [--bitrate MBIT] [--flat-out] [--insecure] [--json]
-fourdvr stream control play|load [VIDEO] | pause | resume | seek | stop | loop on|off | status
+5dx stream probe URL [--viewers 50] [--seconds 20] [--bitrate MBIT] [--flat-out] [--insecure] [--json]
+5dx stream control play|load [VIDEO] | pause | resume | seek | stop | loop on|off | status
                        [--position S] [--loop] [--url http://SERVER:8080] [--key KEY] [--insecure] [--json]
-fourdvr stream cert [-o FOLDER] [NAME_OR_ADDRESS...] [--print] [--force]
+5dx stream cert [-o FOLDER] [NAME_OR_ADDRESS...] [--print] [--force]
 ```
 
 `probe` is that many simulated viewers of one video's address (`…/media/NAME`), each taking it at
 the video's pace; exit code 1 if a real player would have stalled (STREAMING.md §2). `control` is
-the operator's page as commands (the key also from `FOURDVR_STREAM_KEY`). `cert` makes
+the operator's page as commands (the key also from `FIVEDX_STREAM_KEY`). `cert` makes
 `stream.crt` and `stream.key` for this computer's addresses with the `openssl` program (`--print`:
 only the command).
 
 ---
 
-## `fourdvr play` — the interactive mode
+## `5dx play` — the interactive mode
 
 Every seat its own motion and effects, events, scores, questions - in a game or inside a film.
 [PLAY.md](PLAY.md) is the guide, [PLAY_PROTOCOL.md](PLAY_PROTOCOL.md) the messages. Also
-`fourdvr interactive …`.
+`5dx interactive …`.
 
 ### `example-config`, `blocks`, `check`
 
 ```bash
-fourdvr play example-config [-o play.toml] [--bench] [--force]
-fourdvr play blocks [--settings]
-fourdvr play check -c play.toml [--strict]
+5dx play example-config [-o play.toml] [--bench] [--force]
+5dx play blocks [--settings]
+5dx play check -c play.toml [--strict]
 ```
 
 `example-config` prints a commented show; with `--bench -o FILE` it writes a version for one PC -
@@ -472,7 +551,7 @@ also if there are notes).
 ### `run`
 
 ```bash
-fourdvr play run -c play.toml [--port N] [--bind ADDRESS] [--simulate] [--no-outputs] [--hold]
+5dx play run -c play.toml [--port N] [--bind ADDRESS] [--simulate] [--no-outputs] [--hold]
                  [--start] [--seconds S] [--no-sound]
 ```
 
@@ -487,13 +566,13 @@ cannot be used or the port cannot be opened.
 ### `bots`, `send`, `status`
 
 ```bash
-fourdvr play bots -c play.toml [--url ws://HUB:47020/ws] [--game] [--start --key KEY] [--seconds S]
+5dx play bots -c play.toml [--url ws://HUB:47020/ws] [--game] [--start --key KEY] [--seconds S]
                   [--seed N] [--press-every S]
-fourdvr play send event NAME [--seat A1] [--value X]     | input BUTTON --seat A1
+5dx play send event NAME [--seat A1] [--value X]     | input BUTTON --seat A1
                   | state KEY VALUE | react '{"accel": [0, 0, 2], "seconds": 0.2}' --seat A1
                   | phase start|pause|resume|end|reset --key KEY | hold on|off --key KEY
                   [--url ws://HUB:47020/ws | -c play.toml] [--key KEY] [--operator]
-fourdvr play status --key KEY [--url http://HUB:47020] [--json]
+5dx play status --key KEY [--url http://HUB:47020] [--json]
 ```
 
 `bots` are simulated players, one per seat: they press buttons and answer questions; with `--game`
@@ -504,8 +583,8 @@ session is doing; `--json` gives everything the operator page gets.
 ### `addon`
 
 ```bash
-fourdvr play addon -o MY_GODOT_PROJECT [--force]
+5dx play addon -o MY_GODOT_PROJECT [--force]
 ```
 
-Writes the Godot 4 add-on into `MY_GODOT_PROJECT/addons/fourd_theatre` (PLAY.md §6). It refuses a
+Writes the Godot 4 add-on into `MY_GODOT_PROJECT/addons/fivedx` (PLAY.md §6). It refuses a
 folder without `project.godot` unless `--force` is given.

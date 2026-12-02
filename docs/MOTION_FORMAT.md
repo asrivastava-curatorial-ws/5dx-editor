@@ -1,21 +1,20 @@
 # `.motion` File Format 1.0
 
-> **Names.** Since version 2.0 the *Motion Controller* and the *Motion Extractor* are parts of one program,
-> Extended 4D Editor: "Motion Controller" below is its show service (`fourdvr controller …`), "Motion
-> Extractor" its motion extraction (the Editor and `fourdvr extract …`). The former commands
-> `fourdvr-motion` and `fourdvr-extract` used in the examples still work unchanged.
+> **Names.** "Motion Controller" below is the show service of 5Dx Editor (`5dx controller …`),
+> "Motion Extractor" its motion extraction (the Editor and `5dx extract …`). The commands
+> `5dx-motion` and `5dx-extract` used in the examples are `5dx controller` and `5dx extract`.
 
 A `.motion` file holds the platform motion of one programme: six channels sampled at a fixed rate on
 the programme timeline, plus a JSON header that ties the file to one exact video file. The Motion
 Extractor writes it, the Control Server validates it, the Motion Controller (and, for optional motion
-compensation, the VR Player) read it. The reference implementation is `motionfile.py`
-(`fourdvr_motion/motionfile.py` here; the same code is in the Control Server).
+compensation, 5Dx Player) read it. The reference implementation is `motionfile.py`
+(`fivedx_motion/motionfile.py` here; the same code is in the Control Server).
 
 | Item | Value |
 |---|---|
-| Format name | `4D-VR-THEATRE-MOTION` |
+| Format name | `5dx-motion` |
 | Format version | 1.0.0 (file prefix carries major 1, minor 0) |
-| File extension / media type | `.motion` / `application/x-4dvr-motion` |
+| File extension / media type | `.motion` / `application/x-5dx-motion` |
 | Channels | surge, sway, heave (m) · roll, pitch, yaw (rad) |
 | Sample rate | 50–200 Hz (extractor default 100 Hz), independent of video frame rate and control rate |
 | Byte order | little-endian |
@@ -24,7 +23,7 @@ compensation, the VR Player) read it. The reference implementation is `motionfil
 
 | Offset | Size | Content |
 |---|---|---|
-| 0 | 8 | magic `34 44 56 52 4D 4F 54 00` (`"4DVRMOT\0"`) |
+| 0 | 8 | magic `35 44 4D 4F 54 49 4F 4E` (`"5DMOTION"`) |
 | 8 | 2 | u16 format major version = 1 |
 | 10 | 2 | u16 format minor version = 0 |
 | 12 | 4 | u32 `H` = header length in bytes |
@@ -71,7 +70,7 @@ Required keys:
 
 | Key | Type | Meaning |
 |---|---|---|
-| `format` | string | `"4D-VR-THEATRE-MOTION"` |
+| `format` | string | `"5dx-motion"` |
 | `format_version` | string | `"1.0.0"` |
 | `programme_id` | integer | Control Server programme id this file was generated for |
 | `video` | object | the source video: `sha256` (of the complete file), `filename`, `duration_s`, `frame_rate`, `width`, `height`, `projection` (`flat`/`180`/`360`), `stereo` (`mono`/`sbs`/`ou`) |
@@ -90,26 +89,26 @@ Optional keys written by the extractor: `timestamps` (text description of §2) a
 (`passed`, `profile`, `profile_sha256`, `stroke_utilisation`, `workspace_violations`, `violations[]`,
 `disclaimer`) — the result of the numerical check against a platform profile at export time.
 
-**`effects`** (optional, written by 4D VR Theatre Studio 2.0 and by Extended 4D Editor 3.0 and later): the programme's 4D effects
+**`effects`** (optional): the programme's 4D effects
 — wind, water, air, fog, strobe, scent, seat vibration, DMX channels and the bass track — as a
-`4D-VR-THEATRE-EFFECTS` document ([EFFECTS_FORMAT.md](EFFECTS_FORMAT.md)). A file without this key
-is a motion-only programme. The key does not change the format version: readers of `.motion` 1.0
-ignore header keys they do not know, so the Control Server 1.0.0 validates, stores and distributes
-such files unchanged, and software without effects support plays their motion. A reader that
+`5dx-effects` document ([EFFECTS_FORMAT.md](EFFECTS_FORMAT.md)). A file without this key
+is a motion-only programme. The key is not part of the format version: readers of `.motion` 1.0
+ignore header keys they do not know, so the Control Server validates, stores and distributes
+such files as any other, and software without effects support plays their motion. A reader that
 supports effects and finds a damaged `effects` value ignores the effects and plays the motion.
 `generation.manual_edits` records manual motion edits made in the Editor (informational).
 
 Example (abridged):
 
 ```json
-{"format": "4D-VR-THEATRE-MOTION", "format_version": "1.0.0", "programme_id": 2,
+{"format": "5dx-motion", "format_version": "1.0.0", "programme_id": 2,
  "video": {"sha256": "3e61dfc4…67aa2", "filename": "programme2_3d_ou.ogv", "duration_s": 8.0,
            "frame_rate": 30.0, "width": 640, "height": 720, "projection": "flat", "stereo": "ou"},
  "duration_s": 8.0, "sample_rate_hz": 100.0, "sample_count": 801,
  "channels": ["surge", "sway", "heave", "roll", "pitch", "yaw"],
  "units": {"surge": "m", "sway": "m", "heave": "m", "roll": "rad", "pitch": "rad", "yaw": "rad"},
  "sample_encoding": "float32-le", "compression": "none", "data_sha256": "4a1822d9…6c7c",
- "generation": {"generator": "Extended-4D-Editor", "generator_version": "3.4.0",
+ "generation": {"generator": "5Dx-Editor", "generator_version": "3.4.0",
                 "created_at": "2026-11-02T17:23:29Z", "segments": [[0.0, 0.21, "rapid"], …], …},
  "validation": {"passed": true, "profile": "Simulated hexapod (testing only)", "workspace_violations": 0,
                 "stroke_utilisation": 0.0744, "violations": [],
@@ -127,7 +126,7 @@ motion was generated from a *different video version* (re-edit, re-encode, other
 ## 6. Reading and writing (reference implementation)
 
 ```python
-from fourdvr_motion import motionfile          # or fourdvr_extractor / fourdvr_server
+from fivedx_motion import motionfile          # or fivedx_extractor / fivedx_server
 mf = motionfile.read_motion("programme.motion")  # verifies magic, version, header, checksum, finite values
 print(mf.programme_id, mf.sample_rate_hz, mf.duration_s, mf.samples.shape)   # samples: (N, 6) float64
 header = motionfile.build_header(programme_id=1, duration_s=60.0, sample_rate_hz=100.0,
@@ -136,9 +135,9 @@ header = motionfile.build_header(programme_id=1, duration_s=60.0, sample_rate_hz
 motionfile.write_motion("out.motion", header, samples, compression="zlib")   # fills count/checksum
 ```
 
-Inspect a file from the command line: `fourdvr controller motion-info file.motion [--platform profile.toml]`
-(motion and effects), `fourdvr fx info file.motion` (effects) or
-`fourdvr extract validate file.motion --profile profile.toml`.
+Inspect a file from the command line: `5dx controller motion-info file.motion [--platform profile.toml]`
+(motion and effects), `5dx fx info file.motion` (effects) or
+`5dx extract validate file.motion --profile profile.toml`.
 
 ## 7. Versioning
 

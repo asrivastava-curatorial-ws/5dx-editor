@@ -14,14 +14,14 @@ import cv2
 import numpy as np
 import pytest
 
-from fourdvr_live import cli
-from fourdvr_live.config import LiveConfig
-from fourdvr_live.engine import LiveEngine
-from fourdvr_live.sample import LiveSample
-from fourdvr_live.sim import SimSender
-from fourdvr_live.sources import SourceError, create
-from fourdvr_live.sources.screen import PictureMotion, ScreenSource
-from fourdvr_live.sources.sound import SoundSource, SoundTap
+from fivedx_live import cli
+from fivedx_live.config import LiveConfig
+from fivedx_live.engine import LiveEngine
+from fivedx_live.sample import LiveSample
+from fivedx_live.sim import SimSender
+from fivedx_live.sources import SourceError, create
+from fivedx_live.sources.screen import PictureMotion, ScreenSource
+from fivedx_live.sources.sound import SoundSource, SoundTap
 from live_helpers import PROFILE, ROOT, ManualSource, Stepper, pan, texture, turned
 
 
@@ -196,8 +196,8 @@ def test_live_window_shows_the_show_and_takes_the_operators_keys(qapp, drive) ->
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
-    from fourdvr_live.window import LiveWindow, measure_delay, pattern_share
-    from fourdvr_motion.platform_config import load_platform_config
+    from fivedx_live.window import LiveWindow, measure_delay, pattern_share
+    from fivedx_motion.platform_config import load_platform_config
 
     cfg = LiveConfig(platforms=[replace(load_platform_config(PROFILE), driver="simulation")], sound=False)
     engine = LiveEngine(cfg, source=ManualSource())
@@ -271,8 +271,8 @@ def test_cli_lists_explains_and_writes_senders(capsys: pytest.CaptureFixture[str
         capsys.readouterr()
         assert run("sender", kind) == 0
         text = capsys.readouterr().out
-        assert marker in text and ('"4dlive"' in text or "4DFG1" in text or "4dlive" in text)
-    assert run("sender", "godot", "-o", str(tmp_path)) == 0 and (tmp_path / "FourDLiveSender.gd").exists()
+        assert marker in text and ('"5dlive"' in text or "5DFG1" in text or "5dlive" in text)
+    assert run("sender", "godot", "-o", str(tmp_path)) == 0 and (tmp_path / "FiveDxLiveSender.gd").exists()
 
 
 def test_cli_check_says_what_will_run_and_what_is_missing(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
@@ -287,7 +287,7 @@ def test_cli_check_says_what_will_run_and_what_is_missing(capsys: pytest.Capture
     assert run("check", "-c", str(tmp_path / "typo.toml")) == 1           # a mistyped setting is found by the check,
     out = capsys.readouterr().out                                         # not when the show starts
     assert "PROBLEM" in out and "unknown key(s) prot" in out and not out.endswith("ok\n")
-    assert run("check", "--source", "replay", "--file", str(tmp_path / "none.4dlive")) == 1
+    assert run("check", "--source", "replay", "--file", str(tmp_path / "none.5dlive")) == 1
     assert "PROBLEM" in capsys.readouterr().out
     for argv, message in ((["check"], "give a configuration"), (["check", "--source", "pong"], "unknown source"),
                           (["check", "--source", "forza", "--axis", "yaw"], "NAME=FACTOR"),
@@ -295,14 +295,14 @@ def test_cli_check_says_what_will_run_and_what_is_missing(capsys: pytest.Capture
                           (["check", "-c", str(tmp_path / "none.toml")], "none.toml"),
                           (["run", "--source", "screen", "--no-window"], "is done by the live window"),
                           (["monitor", "--source", "screen"], "is done by the live window"),
-                          (["info", str(tmp_path / "none.4dlive")], "cannot be read")):
+                          (["info", str(tmp_path / "none.5dlive")], "cannot be read")):
         assert run(*argv) == 1
         assert message in capsys.readouterr().err
 
 
 def test_the_example_configurations_in_the_package_are_what_the_program_prints_and_accepts(
         capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
-    from fourdvr_live.config import EXAMPLE, load_live_config
+    from fivedx_live.config import EXAMPLE, load_live_config
 
     assert (ROOT / "config" / "live.example.toml").read_text(encoding="utf-8") == EXAMPLE
     bench = ROOT / "config" / "live-bench.example.toml"
@@ -333,7 +333,7 @@ def test_cli_monitor_shows_a_simulated_game_in_plain_words_and_records_it(capsys
     stop = threading.Event()
     thread = threading.Thread(target=sender.run, args=(0.0, stop), daemon=True)
     thread.start()
-    session = tmp_path / "forza.4dlive"
+    session = tmp_path / "forza.5dlive"
     try:
         assert run("monitor", "--source", "forza", "--port", "45300", "--seconds", "5", "--record", str(session)) == 0
     finally:

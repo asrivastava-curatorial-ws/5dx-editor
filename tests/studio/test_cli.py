@@ -1,4 +1,4 @@
-"""The unified ``fourdvr`` command, the effects tools and the isolation of the show service."""
+"""The unified ``5dx`` command, the effects tools and the isolation of the show service."""
 
 from __future__ import annotations
 
@@ -11,15 +11,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fourdvr_fx import BassTrack, Cue, EffectsDocument
-from fourdvr_fx.cli import build_parser, cmd_blackout, cmd_fire, cmd_play
-from fourdvr_fx.dmx import CaptureOutput, SacnOutput
-from fourdvr_fx.embed import read_effects, write_effects
-from fourdvr_fx.patch import load_patch
-from fourdvr_fx.preflight import preflight
-from fourdvr_motion import motionfile
-from fourdvr_studio import __version__
-from fourdvr_studio.cli import main
+from fivedx_fx import BassTrack, Cue, EffectsDocument
+from fivedx_fx.cli import build_parser, cmd_blackout, cmd_fire, cmd_play
+from fivedx_fx.dmx import CaptureOutput, SacnOutput
+from fivedx_fx.embed import read_effects, write_effects
+from fivedx_fx.patch import load_patch
+from fivedx_fx.preflight import preflight
+from fivedx_motion import motionfile
+from fivedx_studio import __version__
+from fivedx_studio.cli import main
 
 ROOT = Path(__file__).resolve().parents[2]
 PATCH = ROOT / "config" / "effects" / "patch.example.toml"
@@ -49,14 +49,14 @@ def test_dispatch_version_help_and_unknown(capsys) -> None:  # type: ignore[no-u
     assert main(["version"]) == 0 and capsys.readouterr().out.strip() == __version__
     assert main(["--help"]) == 0
     out = capsys.readouterr().out
-    assert "fourdvr controller" in out and "fourdvr fx" in out and "fourdvr extract" in out
+    assert "5dx controller" in out and "5dx fx" in out and "5dx extract" in out
     assert main(["frobnicate"]) == 2 and "unknown command" in capsys.readouterr().err
     with pytest.raises(SystemExit) as exc:
         main(["controller", "--version"])
     assert exc.value.code == 0 and capsys.readouterr().out.strip() == __version__
     with pytest.raises(SystemExit):
         main(["fx", "--help"])
-    assert "fourdvr fx" in capsys.readouterr().out
+    assert "5dx fx" in capsys.readouterr().out
     assert main(["extract", "profiles"]) == 0 and "example-electric-6dof" in capsys.readouterr().out
 
 
@@ -207,7 +207,7 @@ def test_check_config_reports_the_effects_setup(tmp_path: Path, capsys) -> None:
 
 
 def test_show_service_does_not_load_the_desktop_or_analysis_stack(tmp_path: Path) -> None:
-    """`fourdvr controller ...` must run on a headless show PC: no Qt, OpenCV, SciPy, plotting, video codecs."""
+    """`5dx controller ...` must run on a headless show PC: no Qt, OpenCV, SciPy, plotting, video codecs."""
     (tmp_path / "sim.toml").write_text(SIM.read_text())
     cfg = tmp_path / "controller.toml"
     cfg.write_text(f'[controller]\nserver_url = "ws://127.0.0.1:1/ws/v1/device"\ncache_dir = "{tmp_path / "cache"}"\n'
@@ -215,14 +215,14 @@ def test_show_service_does_not_load_the_desktop_or_analysis_stack(tmp_path: Path
                    f'[effects]\npatch = "{PATCH}"\n')
     code = (
         "import sys\n"
-        "from fourdvr_studio.cli import main\n"
+        "from fivedx_studio.cli import main\n"
         f"assert main(['controller', 'check-config', '-c', r'{cfg}']) == 0\n"
-        "from fourdvr_motion.app import ControllerApp\n"
-        "from fourdvr_motion.config import load_controller_config\n"
-        "from fourdvr_fx.dmx import CaptureOutput\n"
+        "from fivedx_motion.app import ControllerApp\n"
+        "from fivedx_motion.config import load_controller_config\n"
+        "from fivedx_fx.dmx import CaptureOutput\n"
         f"app = ControllerApp(load_controller_config(r'{cfg}'), effects_output=CaptureOutput())\n"
         "assert app.effects is not None and app.effects.service is not None\n"
-        "heavy = [m for m in ('PySide6', 'cv2', 'scipy', 'pyqtgraph', 'av', 'miniaudio', 'fourdvr_extractor') if m in sys.modules]\n"
+        "heavy = [m for m in ('PySide6', 'cv2', 'scipy', 'pyqtgraph', 'av', 'miniaudio', 'fivedx_extractor') if m in sys.modules]\n"
         "print('HEAVY', heavy)\n"
     )
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
@@ -234,11 +234,11 @@ def test_show_service_does_not_load_the_desktop_or_analysis_stack(tmp_path: Path
 def test_esp32_patch_example_and_node_tools(tmp_path: Path, capsys) -> None:  # type: ignore[no-untyped-def]
     import socket
 
-    from fourdvr_fx.bridge import SimNode
-    from fourdvr_fx.patch import load_patch
+    from fivedx_fx.bridge import SimNode
+    from fivedx_fx.patch import load_patch
 
     example = ROOT / "config" / "effects" / "patch.esp32.example.toml"
-    assert example.read_text() == (ROOT / "src" / "fourdvr_fx" / "examples" / "patch.esp32.example.toml").read_text()
+    assert example.read_text() == (ROOT / "src" / "fivedx_fx" / "examples" / "patch.esp32.example.toml").read_text()
     patch = load_patch(example)
     ids = ["PLATFORM-01", "PLATFORM-02"]
     assert patch.problems(ids) == [] and patch.warnings() == [] and {"rain", "heat", "bubbles", "snow"} <= set(patch.effects())
@@ -263,8 +263,8 @@ def test_esp32_patch_example_and_node_tools(tmp_path: Path, capsys) -> None:  # 
     try:
         assert main(["fx", "nodes", "--patch", str(local), "--platforms", ",".join(ids), "--seconds", "1.5"]) == 0
         out = capsys.readouterr().out
-        assert "127.0.0.1        node 1, firmware 1.1: platform, 1 DMX line(s), audio 2 channel(s) - PLATFORM-01 (line 1: theatre + PLATFORM-01)" in out
-        assert "127.0.0.2        node 2, firmware 1.1: platform, audio 1 channel(s) - PLATFORM-02" in out
+        assert "127.0.0.1        node 1, firmware 2.0: platform, 1 DMX line(s), audio 2 channel(s) - PLATFORM-01 (line 1: theatre + PLATFORM-01)" in out
+        assert "127.0.0.2        node 2, firmware 2.0: platform, audio 1 channel(s) - PLATFORM-02" in out
         assert main(["fx", "nodes", "127.0.0.3", "--port", str(port), "--seconds", "0.6"]) == 1
         assert "no answer" in capsys.readouterr().out
         # a programme played to the venue: the fog cue reaches the theatre line, platform 2's devices are left out
@@ -286,7 +286,7 @@ def test_esp32_patch_example_and_node_tools(tmp_path: Path, capsys) -> None:  # 
 
 
 def test_a_reader_that_stops_reading_is_not_an_error(tmp_path: Path) -> None:
-    """`fourdvr ... | head -1` and `| grep -q`: the output's reader goes away early. No error message, exit 0."""
+    """`5dx ... | head -1` and `| grep -q`: the output's reader goes away early. No error message, exit 0."""
     import os
     import subprocess
     import sys
@@ -297,7 +297,7 @@ def test_a_reader_that_stops_reading_is_not_an_error(tmp_path: Path) -> None:
     write_effects(fx_file, doc)
     for argv in (["--help"], ["fx", "example-patch"], ["fx", "info", str(fx_file), "--json"],
                  ["controller", "check-platform", str(ROOT / "config/platforms/simulation-6dof.toml")], ["extract", "profiles"]):
-        code = f"import sys; from fourdvr_studio.cli import main; raise SystemExit(main({argv!r}))"
+        code = f"import sys; from fivedx_studio.cli import main; raise SystemExit(main({argv!r}))"
         r, w = os.pipe()
         os.close(r)                                                   # nobody reads
         try:

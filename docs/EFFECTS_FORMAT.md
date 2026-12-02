@@ -1,4 +1,4 @@
-# Effects document format — `4D-VR-THEATRE-EFFECTS` 1.0
+# Effects document format — `5dx-effects` 1.0
 
 The effects of a programme: what happens when, independent of any venue. A document lives in one
 of two places:
@@ -9,19 +9,19 @@ of two places:
   ignores header keys it does not know — a file with effects is still a valid motion file for
   software that has never heard of effects. A file without the key is a motion-only programme.
 * **standalone**, as a JSON file (`.fx.json`), for exchange between programmes and people
-  (`fourdvr fx extract` / `embed`, the Editor's *Import* / *Export effects*).
+  (`5dx fx extract` / `embed`, the Editor's *Import* / *Export effects*).
 
-The reference implementation is `src/fourdvr_fx/model.py` (reading, checking, writing) and
+The reference implementation is `src/fivedx_fx/model.py` (reading, checking, writing) and
 `embed.py`.
 
 ## Document
 
 ```json
 {
- "format": "4D-VR-THEATRE-EFFECTS",
+ "format": "5dx-effects",
  "version": "1.0.0",
  "duration_s": 126.72,
- "meta": {"generator": "Extended-4D-Editor", "generator_version": "3.4.0", "suggested": ["wind"]},
+ "meta": {"generator": "5Dx-Editor", "generator_version": "3.4.0", "suggested": ["wind"]},
  "tracks": [
   {"id": "wind",   "type": "wind",   "label": "Wind",
    "points": [[0, 0], [4.1, 0], [4.8, 0.26], [126.72, 0]]},
@@ -44,7 +44,7 @@ The reference implementation is `src/fourdvr_fx/model.py` (reading, checking, wr
 
 | Key | Type | Meaning |
 |---|---|---|
-| `format` | string | exactly `4D-VR-THEATRE-EFFECTS` |
+| `format` | string | exactly `5dx-effects` |
 | `version` | string | `major.minor.patch`. A reader accepts every `1.x.y` and ignores keys it does not know; it refuses another major version |
 | `duration_s` | number | length of the programme in seconds (0.01 … 86400); equals the motion's duration |
 | `meta` | object | free information (generator, which tracks were suggested automatically); not interpreted |
@@ -59,7 +59,7 @@ and the video.
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `id` | string | — | unique in the document; `^[a-z0-9][a-z0-9_-]{0,31}$` |
-| `type` | string | — | effect type (same pattern). Built-in: `wind`, `water`, `rain`, `air`, `fog`, `heat`, `bubbles`, `snow`, `strobe`, `scent`, `vibration`, `dmx`. Any other name is a venue-defined effect: it is output where a venue patches a fixture with that `effect` name, and ignored elsewhere. (`rain`, `heat`, `bubbles` and `snow` are built in since Extended 4D Editor 3.0 — they have a label, a colour and default limits there; the format did not change, and a 2.0 reader treats them as venue-defined names) |
+| `type` | string | — | effect type (same pattern). Built-in: `wind`, `water`, `rain`, `air`, `fog`, `heat`, `bubbles`, `snow`, `strobe`, `scent`, `vibration`, `dmx`. Any other name is a venue-defined effect: it is output where a venue patches a fixture with that `effect` name, and ignored elsewhere. (A built-in type has a label, a colour and default limits in the Editor) |
 | `label` | string | type name | name shown in the editor |
 | `enabled` | boolean | true | a disabled track is kept but not output |
 | `cues` | array | `[]` | bursts (below), at most 20000 |

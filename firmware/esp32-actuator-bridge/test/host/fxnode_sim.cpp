@@ -1,9 +1,9 @@
-// A simulated effects node for a PC: the firmware's own core (lib/fourdvr_fx) behind a UDP socket.
+// A simulated effects node for a PC: the firmware's own core (lib/fivedx_fx) behind a UDP socket.
 //
 //   make -C firmware/esp32-actuator-bridge/test/host fxnode_sim
 //   ./fxnode_sim --host 127.0.0.1 --port 47002 --node 1 --dmx-ports 1 --audio-channels 2 --log /tmp/node1
 //
-// It does what the ESP32 does with the network side of the 4DFX link, in real time: answers HELLO, keeps
+// It does what the ESP32 does with the network side of the 5DFX link, in real time: answers HELLO, keeps
 // the DMX lines (time-out included) and plays the sound stream out of the buffer at the stream rate.
 // Instead of a UART and a DAC it writes what it would send:
 //   <log>/dmx.log     one line per change of a line: <milliseconds> <port> <hex of the slots that are sent>
@@ -25,9 +25,9 @@
 
 #include <string>
 
-#include "fourdvr_fx.h"
+#include "fivedx_fx.h"
 
-using namespace fdvr::fx;
+using namespace fivedx::fx;
 
 static volatile sig_atomic_t g_stop = 0;
 static volatile sig_atomic_t g_toggle = 0;

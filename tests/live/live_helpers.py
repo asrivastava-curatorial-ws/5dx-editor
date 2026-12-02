@@ -9,8 +9,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from fourdvr_live.engine import LiveEngine
-from fourdvr_live.sources.base import DEMO, LiveSource
+from fivedx_live.engine import LiveEngine
+from fivedx_live.sources.base import DEMO, LiveSource
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILE = ROOT / "config" / "platforms" / "example-electric-6dof.toml"

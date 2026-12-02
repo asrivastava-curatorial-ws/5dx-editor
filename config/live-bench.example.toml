@@ -1,11 +1,11 @@
-# Extended 4D Editor - a live show on the bench: one simulated platform, no venue devices, no game.
-#   fourdvr live check -c config/live-bench.example.toml
-#   fourdvr live run -c config/live-bench.example.toml --window
+# 5Dx Editor - a live show on the bench: one simulated platform, no venue devices, no game.
+#   5dx live check -c config/live-bench.example.toml
+#   5dx live run -c config/live-bench.example.toml --window
 # Then put one of the other sources in place of the demonstration drive (docs/LIVE.md §2, §9, §10).
 
 [live]
 rate_hz = 100
-# record = "sessions"            # record every run into this folder (.4dlive; open it in the Editor)
+# record = "sessions"            # record every run into this folder (.5dlive; open it in the Editor)
 
 [[platforms]]
 config = "platforms/simulation-6dof.toml"     # a profile with driver = "simulation": nothing is connected
@@ -34,7 +34,7 @@ type = "demo"                    # the built-in 40-second drive, again and again
 # --- sound only: the low end of a sound input drives the shakers, thumps become jolts
 # [source]
 # type = "sound"
-# device = "Monitor"             # part of the name of a sound input ('fourdvr live devices'); "" = the default
+# device = "Monitor"             # part of the name of a sound input ('5dx live devices'); "" = the default
 
 [cueing]
 gain = 0.7                       # overall strength, 0..2 (start low)

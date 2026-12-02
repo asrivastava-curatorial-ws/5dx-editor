@@ -1,8 +1,8 @@
 """Messages of the hub, kept as a file that the Godot side is tested against.
 
-The VR Player (tests/fixtures/play_messages.json there) and the add-on cannot be run where this
+5Dx Player (tests/fixtures/play_messages.json there) and the add-on cannot be run where this
 program is built, so their tests read what the hub really sends - this file. If a message changes,
-this test fails until the file is written again (FOURDVR_WRITE_FIXTURES=1) and copied over.
+this test fails until the file is written again (FIVEDX_WRITE_FIXTURES=1) and copied over.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def build() -> dict[str, Any]:
 
 def test_the_messages_the_godot_side_is_tested_against_are_what_the_hub_sends() -> None:
     messages = build()
-    if os.environ.get("FOURDVR_WRITE_FIXTURES"):
+    if os.environ.get("FIVEDX_WRITE_FIXTURES"):
         FIXTURE.write_text(json.dumps(messages, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     assert json.loads(FIXTURE.read_text(encoding="utf-8")) == messages
     assert messages["prompt_end_right"]["right"] is True and messages["prompt_end_right"]["yours"] == 1

@@ -15,10 +15,10 @@ import pytest
 from websockets.asyncio.server import serve
 
 from controller_helpers import SIM, write_motion
-from fourdvr_motion.app import ControllerApp
-from fourdvr_motion.config import ControllerConfig, PlatformEntry
-from fourdvr_motion.platform_config import load_platform_config
-from fourdvr_motion.protocol import PROTOCOL_ID, make_message
+from fivedx_motion.app import ControllerApp
+from fivedx_motion.config import ControllerConfig, PlatformEntry
+from fivedx_motion.platform_config import load_platform_config
+from fivedx_motion.protocol import PROTOCOL_ID, make_message
 
 KEY = "k" * 40
 OFFSET = 1000.0  # the scripted server's master clock runs 1000 s ahead of time.monotonic()

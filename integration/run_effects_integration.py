@@ -3,14 +3,14 @@
 
     Editor export (motion + effects in ONE .motion file)
       -> the Control Server (validates, publishes, distributes, commands PLAY / PAUSE / RESUME / STOP)
-      -> the show service  (fourdvr controller run, two simulated platforms, a venue patch)
+      -> the show service  (5dx controller run, two simulated platforms, a venue patch)
       -> real sACN (E1.31) packets on the loopback interface
       -> a receiver that compares every DMX frame with what the programme prescribes.
 
 It also plays a motion-only programme through the same service and checks that no effect is output.
 
-Needs: this package (run the script with its Python), the 4D-VR-Theatre-Control-Server command
-(`fourdvr-server`, or --server /path/to/fourdvr-server) and, for the generated test programme, the
+Needs: this package (run the script with its Python), the 5Dx-Control-Server command
+(`5dx-server`, or --server /path/to/5dx-server) and, for the generated test programme, the
 `av` package. With --video/--motion an existing programme (exported from the Editor with effects)
 is used instead of the generated one.
 
@@ -36,12 +36,12 @@ from typing import Any
 
 import numpy as np
 
-from fourdvr_fx import Cue, EffectsDocument
-from fourdvr_fx.dmx import DmxReceiver
-from fourdvr_fx.embed import embed_into_motion, read_effects
-from fourdvr_fx.engine import THEATRE, EffectsEngine, ShowState
-from fourdvr_fx.patch import load_patch
-from fourdvr_motion import motionfile
+from fivedx_fx import Cue, EffectsDocument
+from fivedx_fx.dmx import DmxReceiver
+from fivedx_fx.embed import embed_into_motion, read_effects
+from fivedx_fx.engine import THEATRE, EffectsEngine, ShowState
+from fivedx_fx.patch import load_patch
+from fivedx_motion import motionfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ADMIN_PASSWORD = "Integration-Test-Passw0rd"
@@ -159,8 +159,8 @@ def simulate(doc: EffectsDocument, patch_path: Path, seconds: float) -> dict[int
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--server", default="fourdvr-server", help="Control Server command")
-    ap.add_argument("--fourdvr", default=str(Path(sys.executable).with_name("fourdvr")), help="this product's command")
+    ap.add_argument("--server", default="5dx-server", help="Control Server command")
+    ap.add_argument("--5dx", dest="fivedx", default=str(Path(sys.executable).with_name("5dx")), help="this product's command")
     ap.add_argument("--video", help="use this video (with --motion) instead of the generated test programme")
     ap.add_argument("--motion", help="Editor export with effects that belongs to --video")
     ap.add_argument("--projection", default="360", choices=("flat", "180", "360"), help="of --video (server metadata)")
@@ -175,7 +175,7 @@ def main() -> int:
     if bool(args.video) != bool(args.motion):
         log("error: give --video and --motion together")
         return 2
-    work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="fourdvr-fx-it-"))
+    work = Path(args.work) if args.work else Path(tempfile.mkdtemp(prefix="5dx-fx-it-"))
     shutil.rmtree(work, ignore_errors=True)
     (work / "logs").mkdir(parents=True)
     checks: list[dict[str, Any]] = []
@@ -203,7 +203,7 @@ def main() -> int:
             video, motion = work / "test-ride.mp4", work / "programme1.motion"
             projection, stereo = "360", "mono"
             make_video(video, 36.0)
-            tool(args.fourdvr, "extract", "generate", str(video), "-o", str(motion), "--projection", "360", "--profile", str(sim_profile),
+            tool(args.fivedx, "extract", "generate", str(video), "-o", str(motion), "--projection", "360", "--profile", str(sim_profile),
                  "--effects", "suggest", "--bass", "-q")
             suggested = read_effects(motion)
             assert suggested is not None
@@ -220,7 +220,7 @@ def main() -> int:
         seconds = min(args.seconds, float(mf.duration_s) - 2.0)
         plain = work / "programme2.motion"
         motionfile.write_motion(plain, {**{k: v for k, v in mf.header.items() if k != "effects"}, "programme_id": 2}, mf.samples)
-        log(tool(args.fourdvr, "fx", "info", str(motion)).rstrip())
+        log(tool(args.fivedx, "fx", "info", str(motion)).rstrip())
 
         log("2/6 Control Server: validate, publish")
         port, dmx_port = free_port(), free_port(socket.SOCK_DGRAM)
@@ -269,12 +269,12 @@ def main() -> int:
                       for k, pid in enumerate(PLATFORMS))
             + f'\n[effects]\npatch = "{patch_path}"\nreference_platform = "{PLATFORMS[0]}"\n'
         )
-        listing = subprocess.run([args.fourdvr, "controller", "check-config", "-c", str(ctl)], capture_output=True, text=True, check=False)
+        listing = subprocess.run([args.fivedx, "controller", "check-config", "-c", str(ctl)], capture_output=True, text=True, check=False)
         (work / "logs/check-config.txt").write_text(listing.stdout + listing.stderr)
-        check("fourdvr controller check-config accepts the configuration", listing.returncode == 0 and "configuration OK" in listing.stdout)
-        log(tool(args.fourdvr, "fx", "check", str(motion), "--patch", str(patch_path), "--platforms", ",".join(PLATFORMS)).rstrip())
+        check("5dx controller check-config accepts the configuration", listing.returncode == 0 and "configuration OK" in listing.stdout)
+        log(tool(args.fivedx, "fx", "check", str(motion), "--patch", str(patch_path), "--platforms", ",".join(PLATFORMS)).rstrip())
         rx = DmxReceiver("sacn", [1, 2], bind_ip="127.0.0.1", port=dmx_port, multicast=False, history=600000).start()
-        procs.append(subprocess.Popen([args.fourdvr, "controller", "run", "-c", str(ctl)], stdout=(work / "logs/controller.log").open("wb"),
+        procs.append(subprocess.Popen([args.fivedx, "controller", "run", "-c", str(ctl)], stdout=(work / "logs/controller.log").open("wb"),
                                       stderr=subprocess.STDOUT))
 
         def platforms() -> list[dict[str, Any]]:

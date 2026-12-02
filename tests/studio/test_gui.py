@@ -15,13 +15,13 @@ pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtWidgets import QApplication
 
-from fourdvr_fx import Cue
-from fourdvr_fx import bridge as br
-from fourdvr_fx.dmx import CaptureOutput
-from fourdvr_fx.embed import read_effects
-from fourdvr_motion import motionfile
-from fourdvr_studio.gui import theme
-from fourdvr_studio.gui.main_window import StudioWindow
+from fivedx_fx import Cue
+from fivedx_fx import bridge as br
+from fivedx_fx.dmx import CaptureOutput
+from fivedx_fx.embed import read_effects
+from fivedx_motion import motionfile
+from fivedx_studio.gui import theme
+from fivedx_studio.gui.main_window import StudioWindow
 
 ROOT = Path(__file__).resolve().parents[2]
 PATCH = ROOT / "config" / "effects" / "patch.example.toml"
@@ -79,7 +79,7 @@ def test_window_starts_empty_with_the_bundled_font(app) -> None:  # type: ignore
     win = new_window()
     assert win.project.mode == "empty" and not win.btn_analyse.isEnabled() and not win.btn_export.isEnabled()
     assert not win.btn_check.isEnabled() and not win.btn_add_track.isEnabled() and "open a video" in win.lbl_next.text()
-    assert "Extended 4D Editor 3." in win.windowTitle() and "Open a video" in win.lbl_scene.text()
+    assert "5Dx Editor 5." in win.windowTitle() and "Open a video" in win.lbl_scene.text()
     assert win.timeline.lanes == [] and "Sound-only preview" in win.lbl_patch.text() and win.insp_title.text() == "Nothing selected"
     win.analyse_all()                                                              # nothing to analyse, check or update: no error
     win.check_all()
@@ -338,12 +338,12 @@ def test_project_file_and_motion_only_projects(studio, app, tmp_path) -> None:  
     win.add_track("air")
     win.project.effects.track("air").cues = [Cue(2.0, 0.25)]
     win._on_edited()
-    assert win._save_to(str(tmp_path / "ride")) and not win.dirty and win.project.path.name == "ride.4dvr"
-    assert "ride.4dvr" in win.windowTitle() and "*" not in win.windowTitle()
+    assert win._save_to(str(tmp_path / "ride")) and not win.dirty and win.project.path.name == "ride.5dx"
+    assert "ride.5dx" in win.windowTitle() and "*" not in win.windowTitle()
     exported = tmp_path / "ride.motion"
     assert win._guarded(lambda: win._export(str(exported)))
     other = new_window()
-    other.open_project(str(tmp_path / "ride.4dvr"))
+    other.open_project(str(tmp_path / "ride.5dx"))
     wait(app, lambda: other.project.mode == "video" and other._thread is None)
     assert other.project.effects.to_dict() == win.project.effects.to_dict() and other.project.edits.offsets == win.project.edits.offsets
     assert np.allclose(other.project.extraction.motion, win.project.extraction.motion, atol=1e-6) and not other.dirty
@@ -369,7 +369,7 @@ def test_project_file_and_motion_only_projects(studio, app, tmp_path) -> None:  
     other.attach_media(str(win.project.video.path))                                # picture and waveform for the preview
     assert other.reader is not None and "view:audio" in [ln.key for ln in other.timeline.lanes]
     fx = tmp_path / "only.fx.json"
-    from fourdvr_fx.embed import write_effects
+    from fivedx_fx.embed import write_effects
 
     write_effects(fx, win.project.effects_for_export())
     other.import_effects(str(fx))
@@ -387,7 +387,7 @@ def test_analyse_button_does_the_whole_job_and_keeps_what_was_edited(app, media,
     import sys
 
     sys.path.insert(0, str(ROOT / "tests"))
-    from fourdvr_extractor import scene as sc
+    from fivedx_extractor import scene as sc
     from scene_models import make_models
 
     monkeypatch.setenv(sc.MODELS_ENV, str(make_models(tmp_path / "models")))      # stand-in models: what they find is arbitrary
@@ -531,9 +531,9 @@ def test_lane_options_the_type_parameter_and_scaling(studio) -> None:  # type: i
 
 
 def test_a_recorded_live_session_opens_as_a_programme(app, tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """File ▸ Open of a .4dlive file: the programme is made next to it and opened like any .motion file."""
-    from fourdvr_live.session import SessionRecorder
-    from fourdvr_live.sim import Drive
+    """File ▸ Open of a .5dlive file: the programme is made next to it and opened like any .motion file."""
+    from fivedx_live.session import SessionRecorder
+    from fivedx_live.sim import Drive
 
     drive = Drive()
     rec = SessionRecorder(100.0, {"source": {"title": "test drive", "kind": "car"}})
@@ -574,7 +574,7 @@ def test_a_recorded_live_session_opens_as_a_programme(app, tmp_path) -> None:  #
     win.open_path(str(session))
     assert win._thread is None
     # a file that is not a session: said plainly, nothing changes
-    bad = tmp_path / "bad.4dlive"
+    bad = tmp_path / "bad.5dlive"
     bad.write_bytes(b"junk")
     shown: list[str] = []
     from PySide6.QtWidgets import QMessageBox
@@ -642,7 +642,7 @@ def test_every_generic_device_can_be_drawn(app) -> None:  # type: ignore[no-unty
     from PySide6.QtCore import QRectF
     from PySide6.QtGui import QColor, QImage, QPainter
 
-    from fourdvr_studio.gui.venue import KINDS, draw_device, kind_of
+    from fivedx_studio.gui.venue import KINDS, draw_device, kind_of
 
     assert kind_of("wind") == "fan" and kind_of("house-light") == "lamp"
     image = QImage(64, 64, QImage.Format.Format_ARGB32)
@@ -659,7 +659,7 @@ def test_every_generic_device_can_be_drawn(app) -> None:  # type: ignore[no-unty
 def test_the_dialogs_of_the_venue_window(app) -> None:  # type: ignore[no-untyped-def]
     from PySide6.QtWidgets import QDialogButtonBox
 
-    from fourdvr_studio.gui.venue import FixtureDialog, LibraryDialog
+    from fivedx_studio.gui.venue import FixtureDialog, LibraryDialog
 
     lib = LibraryDialog()
     assert lib.results.count() == 400 and "653" in lib.count.text() and not lib.buttons.button(QDialogButtonBox.StandardButton.Ok).isEnabled()
@@ -708,9 +708,9 @@ def test_the_dialogs_of_the_venue_window(app) -> None:  # type: ignore[no-untype
 
 
 def test_the_venue_window_makes_a_patch_and_shows_its_devices_and_dmx(studio, app, tmp_path) -> None:  # type: ignore[no-untyped-def]
-    from fourdvr_fx import effect_type
-    from fourdvr_fx import ready as rd
-    from fourdvr_fx.fixtures import library, plan
+    from fivedx_fx import effect_type
+    from fivedx_fx import ready as rd
+    from fivedx_fx.fixtures import library, plan
 
     win = studio
     win.set_live(False)
@@ -845,7 +845,7 @@ def test_the_venue_window_makes_a_patch_and_shows_its_devices_and_dmx(studio, ap
 
 def test_a_seat_on_three_actuators_in_the_editor(studio, app) -> None:  # type: ignore[no-untyped-def]
     """The Editor with a pneumatic seat's profile: the motion is brought onto its three axes and passes; the 3D view draws three legs."""
-    from fourdvr_extractor.pipeline import DEFAULT_PROFILE
+    from fivedx_extractor.pipeline import DEFAULT_PROFILE
 
     win = studio
     try:

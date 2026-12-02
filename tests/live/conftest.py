@@ -6,10 +6,10 @@ from dataclasses import replace
 
 import pytest
 
-from fourdvr_live.config import LiveConfig
-from fourdvr_live.engine import LiveEngine
-from fourdvr_live.sim import Drive
-from fourdvr_motion.platform_config import PlatformConfig, load_platform_config
+from fivedx_live.config import LiveConfig
+from fivedx_live.engine import LiveEngine
+from fivedx_live.sim import Drive
+from fivedx_motion.platform_config import PlatformConfig, load_platform_config
 from live_helpers import PROFILE, ManualSource, Stepper
 
 

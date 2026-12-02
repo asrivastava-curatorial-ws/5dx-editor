@@ -1,9 +1,8 @@
 # Platform Profiles
 
-> **Names.** Since version 2.0 the *Motion Controller* and the *Motion Extractor* are parts of one program,
-> Extended 4D Editor: "Motion Controller" below is its show service (`fourdvr controller …`), "Motion
-> Extractor" its motion extraction (the Editor and `fourdvr extract …`). The former commands
-> `fourdvr-motion` and `fourdvr-extract` used in the examples still work unchanged.
+> **Names.** "Motion Controller" below is the show service of 5Dx Editor (`5dx controller …`),
+> "Motion Extractor" its motion extraction (the Editor and `5dx extract …`). The commands
+> `5dx-motion` and `5dx-extract` used in the examples are `5dx controller` and `5dx extract`.
 
 A platform profile describes one type of motion platform: geometry, actuators, motion limits and
 calibration. It is **the same TOML file** the Motion Controller uses to drive the platform (its full
@@ -52,7 +51,7 @@ together with its name. The Motion Controller reports the SHA-256 of the profile
 (`profile.profile_sha256` in its STATUS, visible in the dashboard device details). If the platform profile changes, re-validate all content:
 
 ```bash
-for f in content/*.motion; do fourdvr-extract validate "$f" --profile my-hexapod.toml || echo "REVALIDATE: $f"; done
+for f in content/*.motion; do 5dx-extract validate "$f" --profile my-hexapod.toml || echo "REVALIDATE: $f"; done
 ```
 
 and regenerate the files that fail.
@@ -60,7 +59,7 @@ and regenerate the files that fail.
 ## Bundled example
 
 `config/platforms/example-electric-6dof.toml` (also inside the installed package; list with
-`fourdvr-extract profiles`): a 6-6 electric hexapod with 300 mm stroke, limits surge/sway ±120 mm,
+`5dx-extract profiles`): a 6-6 electric hexapod with 300 mm stroke, limits surge/sway ±120 mm,
 heave ±100 mm, roll/pitch ±9.7°, yaw ±11.5°. It is an **example** for evaluation and testing, not
 the data of a real platform. The same folder has examples of a hydraulic hexapod (Modbus TCP), a
 pneumatic seat on three proportional valves, one on three plain valves, and an electric seat on two
@@ -71,10 +70,10 @@ drives (UDP); the extractor lists only the first.
 The motion technician creates it with the Motion Controller tools:
 
 ```bash
-fourdvr-motion geometry --base-radius 0.75 --platform-radius 0.55 --base-pair-angle 20 \
+5dx-motion geometry --base-radius 0.75 --platform-radius 0.55 --base-pair-angle 20 \
     --platform-pair-angle 20 --neutral-length 0.80 --rotation-centre 0,0,0.60   # ideal geometry
-fourdvr-motion geometry --legs 3 --base-radius 0.45 --neutral-length 0.50      # or a seat on 3 (or 2) actuators
-fourdvr-motion check-platform my-hexapod.toml                                   # validate, show reach
+5dx-motion geometry --legs 3 --base-radius 0.45 --neutral-length 0.50      # or a seat on 3 (or 2) actuators
+5dx-motion check-platform my-hexapod.toml                                   # validate, show reach
 ```
 
 then corrects the geometry with measurements during commissioning (Motion Controller CALIBRATION.md).

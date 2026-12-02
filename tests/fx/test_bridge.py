@@ -1,4 +1,4 @@
-"""The 4DFX link: packets, the ESP32 output of a venue patch, and the effects service driving simulated nodes."""
+"""The 5DFX link: packets, the ESP32 output of a venue patch, and the effects service driving simulated nodes."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fourdvr_fx import BassTrack, Cue, EffectsDocument
-from fourdvr_fx import bridge as br
-from fourdvr_fx.audio import AudioState
-from fourdvr_fx.engine import THEATRE, ShowState
-from fourdvr_fx.patch import AudioConfig, PatchError, patch_from_dict
-from fourdvr_fx.service import EffectsService
+from fivedx_fx import BassTrack, Cue, EffectsDocument
+from fivedx_fx import bridge as br
+from fivedx_fx.audio import AudioState
+from fivedx_fx.engine import THEATRE, ShowState
+from fivedx_fx.patch import AudioConfig, PatchError, patch_from_dict
+from fivedx_fx.service import EffectsService
 
 PLATFORMS = ["PLATFORM-01", "PLATFORM-02"]
 HOSTS = ["127.0.0.1", "127.0.0.2", "127.0.0.3"]
@@ -73,11 +73,11 @@ def nodes(port: int) -> Iterator[Callable[..., br.SimNode]]:
 # ------------------------------------------------------------------------------ packets
 def test_packets_round_trip_and_bad_ones_are_refused() -> None:
     p = br.build_dmx(7, 41, 1, 10, bytes([1, 2, 255]))
-    assert len(p) == 12 + 6 + 3 + 4 and p[:4] == b"4DFX" and p[4:8] == bytes([1, 1, br.TYPE_DMX, 7])
+    assert len(p) == 12 + 6 + 3 + 4 and p[:4] == b"5DFX" and p[4:8] == bytes([1, 1, br.TYPE_DMX, 7])
     ptype, node, seq, payload = br.decode(p)
     assert (ptype, node, seq) == (br.TYPE_DMX, 7, 41) and br.parse_dmx(payload) == (1, 0, 10, bytes([1, 2, 255]))
     assert struct.unpack("<I", p[-4:])[0] == zlib.crc32(p[:-4])
-    for bad, why in ((p[:-1], "checksum"), (b"XXXX" + p[4:], "not a 4DFX"), (p[:10], "too short"),
+    for bad, why in ((p[:-1], "checksum"), (b"XXXX" + p[4:], "not a 5DFX"), (p[:10], "too short"),
                      (p[:4] + b"\x02" + p[5:], "version"), (p[:20] + bytes([p[20] ^ 1]) + p[21:], "checksum")):
         with pytest.raises(br.LinkError, match=why):
             br.decode(bad)
@@ -103,10 +103,10 @@ def test_packets_round_trip_and_bad_ones_are_refused() -> None:
 
 def test_vectors_for_the_firmware(tmp_path: Path) -> None:
     """The vectors the firmware's host tests check its packet code against are what this side produces."""
-    from fourdvr_fx.bridge_vectors import vectors
+    from fivedx_fx.bridge_vectors import vectors
 
     stored = Path(__file__).resolve().parents[2] / "firmware" / "esp32-actuator-bridge" / "test" / "fx_vectors.txt"
-    assert stored.read_text() == vectors(), "regenerate with: fourdvr fx test-vectors -o " + str(stored)
+    assert stored.read_text() == vectors(), "regenerate with: 5dx fx test-vectors -o " + str(stored)
 
 
 # ------------------------------------------------------------------------------ output <-> nodes
@@ -155,7 +155,7 @@ def test_a_node_goes_dark_by_itself_and_ignores_strangers(nodes, port: int) -> N
     to = (HOSTS[0], port)
     sock.sendto(br.build_dmx(1, 1, 1, 5, bytes([10, 20, 30])), to)
     sock.sendto(br.build_dmx(9, 2, 0, 1, bytes([1])), to)                    # another node's packet
-    sock.sendto(b"4DFX" + bytes(30), to)                                     # garbage
+    sock.sendto(b"5DFX" + bytes(30), to)                                     # garbage
     sock.sendto(br.build_dmx(1, 3, 5, 1, bytes([1])), to)                    # a port this node does not have: ignored
     assert wait_for(lambda: node.channel(1, 6) == 20 and node.invalid == 2)
     assert node.channel(0, 1) == 0 and node.info().state & br.STATE_DMX_ACTIVE

@@ -8,12 +8,12 @@ import numpy as np
 import pytest
 from scipy import signal
 
-from fourdvr_extractor.signals import washout_angle as offline_angle
-from fourdvr_extractor.signals import washout_position as offline_position
-from fourdvr_live import filters
-from fourdvr_live.cueing import LiveCueing, LiveCueingSettings, soft_limit
-from fourdvr_live.safety import HOLD, PAUSED, RESUMING, RUNNING, STALLED, WAITING, AxisMap, InputGuard, SafetySettings
-from fourdvr_live.sample import ACCEL_LIMIT, G, LiveSample, describe
+from fivedx_extractor.signals import washout_angle as offline_angle
+from fivedx_extractor.signals import washout_position as offline_position
+from fivedx_live import filters
+from fivedx_live.cueing import LiveCueing, LiveCueingSettings, soft_limit
+from fivedx_live.safety import HOLD, PAUSED, RESUMING, RUNNING, STALLED, WAITING, AxisMap, InputGuard, SafetySettings
+from fivedx_live.sample import ACCEL_LIMIT, G, LiveSample, describe
 
 
 # --------------------------------------------------------------------------------------------- filters

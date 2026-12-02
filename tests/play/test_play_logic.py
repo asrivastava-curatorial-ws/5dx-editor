@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from fourdvr_play.config import EXAMPLE, PlayConfigError, blocks_toml, replace_blocks
-from fourdvr_play.logic import TYPES, Block, Graph, Limits, Logic, LogicError, Signal, make_block, reaction_of
+from fivedx_play.config import EXAMPLE, PlayConfigError, blocks_toml, replace_blocks
+from fivedx_play.logic import TYPES, Block, Graph, Limits, Logic, LogicError, Signal, make_block, reaction_of
 
 
 class Host:

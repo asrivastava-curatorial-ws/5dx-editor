@@ -6,12 +6,12 @@ from typing import Any
 
 import numpy as np
 
-from fourdvr_fx.dmx import CaptureOutput
-from fourdvr_fx.patch import AudioConfig, FixtureDef, OutputConfig, Patch
-from fourdvr_live.sample import LiveSample
-from fourdvr_motion.runtime import Phase
-from fourdvr_play.engine import MAX_PULSES, IdleSource, PlayEngine
-from fourdvr_play.logic import Reaction
+from fivedx_fx.dmx import CaptureOutput
+from fivedx_fx.patch import AudioConfig, FixtureDef, OutputConfig, Patch
+from fivedx_live.sample import LiveSample
+from fivedx_motion.runtime import Phase
+from fivedx_play.engine import MAX_PULSES, IdleSource, PlayEngine
+from fivedx_play.logic import Reaction
 from play_helpers import PlayStepper, make_cfg, manual_source
 
 JOLT = Reaction(accel=(0.0, 0.0, 3.0), seconds=0.25)
@@ -110,7 +110,7 @@ def test_a_seats_own_telemetry_moves_that_seat_and_the_shared_source_moves_all()
 
     def seat_two(now: float) -> None:                     # the game: seat A2 speeds up
         if st.k % 2 == 0:
-            engine.offer("A2", {"4dlive": 1, "accel": [3.0, 0.0, 0.0], "speed": 20.0}, now)
+            engine.offer("A2", {"5dlive": 1, "accel": [3.0, 0.0, 0.0], "speed": 20.0}, now)
 
     poses = run(engine, st, 500, seat_two)
     assert np.max(np.abs(poses[:, 0, :])) < 1e-9          # A1 gets nothing of it

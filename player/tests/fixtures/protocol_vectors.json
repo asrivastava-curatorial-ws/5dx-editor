@@ -1,0 +1,7 @@
+{
+ "key": "k3y-for-vr-01",
+ "device_id": "VR-01",
+ "nonce": "00112233445566778899aabbccddeeff",
+ "mac": "46facd861fdb0e0076523447458422d81c36d2558460592e9145d8064d169230",
+ "sha256_abc": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+}

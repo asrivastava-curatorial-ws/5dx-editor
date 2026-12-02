@@ -8,19 +8,19 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from fourdvr_fx.dmx import CaptureOutput
-from fourdvr_fx.embed import read_effects
-from fourdvr_fx.preflight import default_patch
-from fourdvr_live import sim
-from fourdvr_live.config import LiveConfig, LiveConfigError, load_live_config, parse_live_config
-from fourdvr_live.convert import ConvertOptions, convert_session, effects_from_session, events_from_session, trimmed
-from fourdvr_live.engine import LiveEngine
-from fourdvr_live.safety import RUNNING, STALLED
-from fourdvr_live.sample import LiveSample
-from fourdvr_live.session import Session, SessionError, SessionRecorder
-from fourdvr_live.sources.replay import DemoSource, ReplaySource
-from fourdvr_motion import motionfile
-from fourdvr_motion.runtime import Phase
+from fivedx_fx.dmx import CaptureOutput
+from fivedx_fx.embed import read_effects
+from fivedx_fx.preflight import default_patch
+from fivedx_live import sim
+from fivedx_live.config import LiveConfig, LiveConfigError, load_live_config, parse_live_config
+from fivedx_live.convert import ConvertOptions, convert_session, effects_from_session, events_from_session, trimmed
+from fivedx_live.engine import LiveEngine
+from fivedx_live.safety import RUNNING, STALLED
+from fivedx_live.sample import LiveSample
+from fivedx_live.session import Session, SessionError, SessionRecorder
+from fivedx_live.sources.replay import DemoSource, ReplaySource
+from fivedx_motion import motionfile
+from fivedx_motion.runtime import Phase
 from live_helpers import PROFILE, ROOT, ManualSource, Stepper
 
 
@@ -155,7 +155,7 @@ def test_show_totals_start_again_after_show_minutes(make_engine) -> None:  # typ
 def session(tmp_path_factory: pytest.TempPathFactory) -> Session:
     from dataclasses import replace
 
-    from fourdvr_motion.platform_config import load_platform_config
+    from fivedx_motion.platform_config import load_platform_config
 
     cfg = LiveConfig(platforms=[replace(load_platform_config(PROFILE), driver="simulation")], sound=False)
     engine = LiveEngine(cfg, source=ManualSource())
@@ -163,13 +163,13 @@ def session(tmp_path_factory: pytest.TempPathFactory) -> Session:
     engine.start_recording()
     play_lap(engine, st, sim.Drive())
     path = engine.stop_recording(tmp_path_factory.mktemp("live") / "lap")
-    assert path is not None and path.suffix == ".4dlive" and engine.recorder is None
+    assert path is not None and path.suffix == ".5dlive" and engine.recorder is None
     return Session.load(path)
 
 
 def test_a_session_holds_what_the_source_delivered(session: Session, drive: sim.Drive) -> None:
     assert session.rate_hz == 100.0 and session.samples == 4300 and session.duration_s == pytest.approx(42.99)
-    assert session.header["format"] == "4D-LIVE-SESSION" and session.header["source"]["kind"] == "car"
+    assert session.header["format"] == "5dx-live-session" and session.header["source"]["kind"] == "car"
     assert set(session.effect_names) == {"wind", "vibration", "air", "rain"}
     i = 300 + 1000                                # ten seconds into the drive: in the left bend
     want = drive.at(10.0).sample
@@ -182,18 +182,18 @@ def test_a_session_holds_what_the_source_delivered(session: Session, drive: sim.
 
 
 def test_session_files_are_checked(session: Session, tmp_path: Path) -> None:
-    copy = session.save(tmp_path / "again.4dlive")
+    copy = session.save(tmp_path / "again.5dlive")
     again = Session.load(copy)
     assert np.allclose(again.accel, session.accel) and again.header == session.header
     assert np.allclose(again.effects, session.effects, atol=1 / 255)
-    (tmp_path / "junk.4dlive").write_bytes(b"not a session")
+    (tmp_path / "junk.5dlive").write_bytes(b"not a session")
     with pytest.raises(SessionError, match="cannot be read"):
-        Session.load(tmp_path / "junk.4dlive")
+        Session.load(tmp_path / "junk.5dlive")
     np.savez(tmp_path / "other.npz", header=np.array('{"format": "something else"}'))
     with pytest.raises(SessionError, match="not a live session"):
         Session.load(tmp_path / "other.npz")
     with pytest.raises(SessionError):
-        Session.load(tmp_path / "missing.4dlive")
+        Session.load(tmp_path / "missing.5dlive")
     part = trimmed(session, 10.0, 20.0)
     assert part.samples == 1001 and part.duration_s == pytest.approx(10.0) and np.array_equal(part.accel[0], session.accel[1000])
 
@@ -254,7 +254,7 @@ def test_conversion_options_and_refusals(session: Session, tmp_path: Path) -> No
 # --------------------------------------------------------------------------------------------- sources without a game
 def test_replay_and_demo_sources_deliver_in_real_time(session: Session, tmp_path: Path) -> None:
     short = trimmed(session, 12.0, 12.5)
-    path = short.save(tmp_path / "short.4dlive")
+    path = short.save(tmp_path / "short.5dlive")
     got: list[LiveSample] = []
     src = ReplaySource(str(path))
     src.start(lambda sample, _now: got.append(sample))
@@ -336,7 +336,7 @@ def test_configuration_mistakes_are_said_plainly(text: str, message: str, tmp_pa
 
 
 def test_two_platforms_in_the_file_and_the_example(tmp_path: Path) -> None:
-    from fourdvr_live.config import EXAMPLE
+    from fivedx_live.config import EXAMPLE
 
     (tmp_path / "live.toml").write_text(f'''
 [[platforms]]
@@ -384,8 +384,8 @@ def heading(t: float) -> float:
 def test_a_video_of_the_session_is_found_in_it_and_the_programme_is_made_for_that_video(turning, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     import cv2
 
-    from fourdvr_extractor.video import file_sha256
-    from fourdvr_live.convert import find_offset, fitted
+    from fivedx_extractor.video import file_sha256
+    from fivedx_live.convert import find_offset, fitted
     from live_helpers import texture, turned
 
     session, _ = turning
@@ -429,11 +429,11 @@ def test_a_video_of_the_session_is_found_in_it_and_the_programme_is_made_for_tha
 def test_the_commands_for_a_video_of_the_session(turning, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:  # type: ignore[no-untyped-def]
     import cv2
 
-    from fourdvr_live import cli
+    from fivedx_live import cli
     from live_helpers import texture, turned
 
     session, _ = turning
-    saved = session.save(tmp_path / "lap.4dlive")
+    saved = session.save(tmp_path / "lap.5dlive")
     video = tmp_path / "lap.avi"
     tex = texture(5)
     writer = cv2.VideoWriter(str(video), cv2.VideoWriter_fourcc(*"MJPG"), 30.0, (640, 360))

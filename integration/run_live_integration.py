@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """End-to-end test of the live mode - real processes, real UDP, on this PC.
 
-    python integration/run_live_integration.py [--fourdvr /path/to/fourdvr] [--server /path/to/fourdvr-server] [--keep]
+    python integration/run_live_integration.py [--5dx /path/to/5dx] [--server /path/to/5dx-server] [--keep]
 
 What runs:
 
-    "the game"      fourdvr live sim --format f1        a made-up drive as F1 25 telemetry (UDP)
-    the live show   fourdvr live run -c live.toml       two platforms, a venue patch, recording
+    "the game"      5dx live sim --format f1        a made-up drive as F1 25 telemetry (UDP)
+    the live show   5dx live run -c live.toml       two platforms, a venue patch, recording
     two boards      the firmware's link guard and simulated actuators behind real UDP sockets
                     (the ESP32 link protocol as on the wire), here in this process so that every
                     command they receive can be looked at
@@ -21,9 +21,9 @@ fixtures' limits; when the game is closed everything fades to rest and the platf
 neutral; when it comes back the show does too; the live show ends by itself, clean; the recorded
 session becomes a programme that passes validation.
 
-With a Control Server (--server, or fourdvr-server on the PATH) a last step makes a 360-degree
+With a Control Server (--server, or 5dx-server on the PATH) a last step makes a 360-degree
 video "of the session" - a panorama that turns as the recording says the car turned, beginning
-seven seconds into it - and checks that 'fourdvr live convert --video' finds by itself where the
+seven seconds into it - and checks that '5dx live convert --video' finds by itself where the
 video belongs, that the server refuses the session programme made without a video, and that it
 accepts and publishes the one made for the video.
 
@@ -47,13 +47,13 @@ from typing import Any
 
 import numpy as np
 
-from fourdvr_fx.dmx import DmxReceiver
-from fourdvr_fx.embed import read_effects
-from fourdvr_fx.patch import load_patch
-from fourdvr_motion import motionfile
-from fourdvr_motion.esp32_protocol import CommandState, decode_command
-from fourdvr_motion.platform_config import load_platform_config
-from fourdvr_motion.sim_esp32 import GuardConfig, SimulatedEsp32
+from fivedx_fx.dmx import DmxReceiver
+from fivedx_fx.embed import read_effects
+from fivedx_fx.patch import load_patch
+from fivedx_motion import motionfile
+from fivedx_motion.esp32_protocol import CommandState, decode_command
+from fivedx_motion.platform_config import load_platform_config
+from fivedx_motion.sim_esp32 import GuardConfig, SimulatedEsp32
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / "config" / "platforms" / "example-electric-6dof.toml"
@@ -80,7 +80,7 @@ def make_session_video(session_path: Path, video: Path) -> None:
     import av
     import cv2
 
-    from fourdvr_live.session import Session
+    from fivedx_live.session import Session
 
     session = Session.load(session_path)
     heading = np.cumsum(session.rates[:, 2]) / session.rate_hz          # rad, + = turned to the left
@@ -169,17 +169,17 @@ class Board:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--fourdvr", default=shutil.which("fourdvr") or str(Path(sys.executable).with_name("fourdvr")),
-                    help="the fourdvr command to test (an installation's, or the AppImage's AppRun)")
-    ap.add_argument("--server", default=shutil.which("fourdvr-server") or "",
+    ap.add_argument("--5dx", dest="fivedx", default=shutil.which("5dx") or str(Path(sys.executable).with_name("5dx")),
+                    help="the 5dx command to test (an installation's, or the AppImage's AppRun)")
+    ap.add_argument("--server", default=shutil.which("5dx-server") or "",
                     help="Control Server command: adds the last step (a programme of the session, with its video, is accepted)")
     ap.add_argument("--keep", action="store_true", help="keep the working folder")
     args = ap.parse_args()
     if args.server and shutil.which(args.server) is None and not Path(args.server).is_file():
         log(f"error: Control Server command '{args.server}' not found")
         return 2
-    fourdvr = [args.fourdvr]
-    work = Path(tempfile.mkdtemp(prefix="fourdvr-live-it-"))
+    fivedx = [args.fivedx]
+    work = Path(tempfile.mkdtemp(prefix="5dx-live-it-"))
     results: list[tuple[str, bool, str]] = []
 
     def check(name: str, ok: bool, detail: str = "") -> None:
@@ -187,7 +187,7 @@ def main() -> int:
         log(f"   {'ok  ' if ok else 'FAIL'}  {name}" + (f"  [{detail}]" if detail else ""))
 
     def tool(*argv: str, timeout: float = 120.0) -> subprocess.CompletedProcess[str]:
-        return subprocess.run([*fourdvr, *argv], capture_output=True, text=True, timeout=timeout)
+        return subprocess.run([*fivedx, *argv], capture_output=True, text=True, timeout=timeout)
 
     procs: list[subprocess.Popen[Any]] = []
     boards: list[Board] = []
@@ -212,7 +212,7 @@ def main() -> int:
             f'[live]\nrecord = "sessions"\n{platforms}[effects]\npatch = "venue.toml"\n'
             f'[source]\ntype = "f1"\nport = {game_port}\n[cueing]\ngain = 0.9\n')
         listing = tool("live", "check", "-c", str(work / "live.toml"))
-        check("fourdvr live check accepts the configuration and names source, platforms and patch",
+        check("5dx live check accepts the configuration and names source, platforms and patch",
               listing.returncode == 0 and "EA SPORTS F1 UDP" in listing.stdout and all(p in listing.stdout for p in PLATFORMS)
               and "output sacn" in listing.stdout and listing.stdout.rstrip().endswith("ok"), listing.stderr.strip()[:200])
 
@@ -220,7 +220,7 @@ def main() -> int:
         total = 4.0 + GAME_S + GAP_S + BACK_S + 3.0
         show_log = (work / "show.log").open("w")
         log(f"2/6 the live show starts ({total:.0f} s); the game is not running yet")
-        show = subprocess.Popen([*fourdvr, "live", "run", "-c", str(work / "live.toml"), "--no-window", "--null-audio",
+        show = subprocess.Popen([*fivedx, "live", "run", "-c", str(work / "live.toml"), "--no-window", "--null-audio",
                                  "--seconds", str(total), "--status-interval", "1"], stdout=show_log, stderr=subprocess.STDOUT)
         procs.append(show)
         t_show = time.monotonic()
@@ -231,7 +231,7 @@ def main() -> int:
               f"{n_before} commands")
 
         log(f"3/6 the game runs for {GAME_S:.0f} s (F1 25 telemetry, 60 packets a second)")
-        game = subprocess.Popen([*fourdvr, "live", "sim", "--format", "f1", "--to", f"127.0.0.1:{game_port}"],
+        game = subprocess.Popen([*fivedx, "live", "sim", "--format", "f1", "--to", f"127.0.0.1:{game_port}"],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         procs.append(game)
         t_game = time.monotonic()
@@ -241,7 +241,7 @@ def main() -> int:
         t_closed = time.monotonic()
         log(f"4/6 the game is closed for {GAP_S:.0f} s, then comes back for {BACK_S:.0f} s")
         time.sleep(GAP_S)
-        game2 = subprocess.Popen([*fourdvr, "live", "sim", "--format", "f1", "--to", f"127.0.0.1:{game_port}"],
+        game2 = subprocess.Popen([*fivedx, "live", "sim", "--format", "f1", "--to", f"127.0.0.1:{game_port}"],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         procs.append(game2)
         t_back = time.monotonic()
@@ -342,9 +342,9 @@ def main() -> int:
               ", ".join(b.sim.guard.state.name for b in boards))
 
         log("5/6 the recorded session becomes a programme")
-        sessions = sorted((work / "sessions").glob("*.4dlive"))
+        sessions = sorted((work / "sessions").glob("*.5dlive"))
         info = tool("live", "info", str(sessions[0])) if sessions else None
-        check("the session was recorded and 'fourdvr live info' reads it",
+        check("the session was recorded and '5dx live info' reads it",
               info is not None and info.returncode == 0 and "EA SPORTS F1 UDP" in info.stdout and "wind" in info.stdout,
               sessions[0].name if sessions else "no file")
         if sessions:
@@ -360,16 +360,16 @@ def main() -> int:
                 ok = (mf.programme_id == 5 and bool(mf.header["validation"]["passed"]) and {"wind", "rain", "air", "vibration"} <= set(kinds)
                       and doc is not None and doc.bass is not None and abs(mf.duration_s - GAME_S) < 0.05)
                 detail = f"{mf.duration_s:.1f} s, effects {', '.join(kinds)}, bass track, validation passed"
-            check("'fourdvr live convert' makes a .motion programme of it that passes validation, with the effects and a bass track", ok, detail)
+            check("'5dx live convert' makes a .motion programme of it that passes validation, with the effects and a bass track", ok, detail)
             listed = tool("fx", "check", str(out), "--patch", str(work / "venue.toml"))
-            check("'fourdvr fx check' accepts that programme against the venue patch", listed.returncode == 0, listed.stdout.strip().splitlines()[-1][:120] if listed.stdout else listed.stderr[:120])
+            check("'5dx fx check' accepts that programme against the venue patch", listed.returncode == 0, listed.stdout.strip().splitlines()[-1][:120] if listed.stdout else listed.stderr[:120])
 
         if sessions and not args.server:
             log("6/6 skipped: no Control Server command (--server)")
         elif sessions:
             log("6/6 the session and a 360° video of it become a programme the Control Server accepts")
-            from fourdvr_extractor.video import file_sha256
-            from fourdvr_live.session import Session
+            from fivedx_extractor.video import file_sha256
+            from fivedx_live.session import Session
 
             sys.path.insert(0, str(Path(__file__).resolve().parent))
             from run_effects_integration import ADMIN_PASSWORD, Api, free_port, wait_for
@@ -380,7 +380,7 @@ def main() -> int:
                         "-o", str(made), "--platform", str(PROFILE), "--programme-id", "5", timeout=300.0)
             found = re.search(r"begins at second (-?[0-9.]+) of the session \(match ([0-9.]+)\)", conv.stdout)
             offset = float(found.group(1)) if found else float("nan")
-            check(f"'fourdvr live convert --video' finds by the picture where the video begins in the session ({VIDEO_AT:g} s)",
+            check(f"'5dx live convert --video' finds by the picture where the video begins in the session ({VIDEO_AT:g} s)",
                   conv.returncode == 0 and made.exists() and abs(offset - VIDEO_AT) < 0.2,
                   f"found {offset:.2f} s, match {found.group(2)}" if found else (conv.stderr.strip() or conv.stdout.strip())[-200:])
             if made.exists():

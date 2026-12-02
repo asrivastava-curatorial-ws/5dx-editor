@@ -10,7 +10,7 @@ def pytest_sessionfinish(session: Any, exitstatus: Any) -> None:
 
     Left to the end of the process, PySide destroys what Python still owns in no particular order, and
     with the windows of a whole test run that has ended in a crash after every test had passed. The
-    application does the same for its own windows when it ends (fourdvr_studio.gui.theme.dispose)."""
+    application does the same for its own windows when it ends (fivedx_studio.gui.theme.dispose)."""
     try:
         import shiboken6
         from PySide6.QtCore import QCoreApplication, QObject, QThread

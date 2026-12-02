@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 
 from controller_helpers import FakeClock, make_runtime, run_for, write_motion
-from fourdvr_motion.protocol import Timeline, TimelineState
-from fourdvr_motion.runtime import Phase
+from fivedx_motion.protocol import Timeline, TimelineState
+from fivedx_motion.runtime import Phase
 
 
 def _prepared(platform_cfg, tmp_path: Path, clock: FakeClock, pid: int = 1, duration: float = 6.0):
@@ -172,7 +172,7 @@ def test_control_loop_ticks_on_a_uniform_grid_despite_wakeup_jitter() -> None:
     import threading
     import time
 
-    from fourdvr_motion.runtime import ControlLoop
+    from fivedx_motion.runtime import ControlLoop
 
     class FakeDriver:
         def open(self) -> None: ...

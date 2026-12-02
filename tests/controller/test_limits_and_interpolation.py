@@ -4,10 +4,10 @@ import numpy as np
 import pytest
 
 from controller_helpers import demo_samples
-from fourdvr_motion.interpolation import MotionTrack, pchip_slopes
-from fourdvr_motion.limits import PoseLimiter, blend_time, smootherstep
-from fourdvr_motion.platform_config import PlatformConfig
-from fourdvr_motion.sources import BlendSource, ConstantSource, SourceSelector, TrajectorySource
+from fivedx_motion.interpolation import MotionTrack, pchip_slopes
+from fivedx_motion.limits import PoseLimiter, blend_time, smootherstep
+from fivedx_motion.platform_config import PlatformConfig
+from fivedx_motion.sources import BlendSource, ConstantSource, SourceSelector, TrajectorySource
 
 DT = 0.01
 
@@ -82,7 +82,7 @@ def test_discontinuity_recovers_smoothly(platform_cfg: PlatformConfig) -> None:
 
 
 def test_pipeline_keeps_stroke_and_actuator_speed(platform_cfg: PlatformConfig) -> None:
-    from fourdvr_motion.pipeline import PlatformPipeline
+    from fivedx_motion.pipeline import PlatformPipeline
 
     pipe = PlatformPipeline(platform_cfg, 100.0)
     pipe.reset(np.zeros(6))
@@ -106,7 +106,7 @@ def test_pipeline_keeps_stroke_and_actuator_speed(platform_cfg: PlatformConfig) 
 
 
 def test_validated_profile_needs_no_guard_intervention(platform_cfg: PlatformConfig) -> None:
-    from fourdvr_motion.pipeline import PlatformPipeline
+    from fivedx_motion.pipeline import PlatformPipeline
 
     samples = demo_samples(6.0, 100.0)
     track = MotionTrack(samples, 100.0)

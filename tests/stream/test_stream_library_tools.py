@@ -12,11 +12,11 @@ from typing import Any
 
 import pytest
 
-from fourdvr_stream import cli
-from fourdvr_stream.library import Library, LibraryError, MediaItem, describe, guess_format, read_mp4
-from fourdvr_stream.media import MediaError, ffmpeg_command, prepare, test_video
-from fourdvr_stream.server import PAUSED, PLAYING, STOPPED, StreamServer
-from fourdvr_stream.theatre import TheatreFollower
+from fivedx_stream import cli
+from fivedx_stream.library import Library, LibraryError, MediaItem, describe, guess_format, read_mp4
+from fivedx_stream.media import MediaError, ffmpeg_command, prepare, test_video
+from fivedx_stream.server import PAUSED, PLAYING, STOPPED, StreamServer
+from fivedx_stream.theatre import TheatreFollower
 
 make_test_video = test_video        # (not a test: pytest would collect the name)
 del test_video
@@ -111,7 +111,7 @@ def test_a_folder_with_its_settings(clips: Path, tmp_path: Path) -> None:
     assert ride.bitrate == 80.0 and films.items["ride.webm"].title == "ride.webm"          # same name: told apart
     assert films.for_programme(4) is ride and films.for_programme(9) is None
     assert films.for_programme(9, filename="talk.mkv") is films.items["talk.mkv"]
-    from fourdvr_stream.library import file_sha256
+    from fivedx_stream.library import file_sha256
 
     assert films.for_programme(9, sha256=file_sha256(folder / "talk.mkv")) is ride          # (all three hold the same bytes)
     for text, message in (('[video."gone.mp4"]\ntitle = "x"\n', "no such video"), ('[video."ride.mp4"]\ncolour = 1\n', "unknown setting"),

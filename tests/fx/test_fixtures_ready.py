@@ -15,13 +15,13 @@ from typing import Any
 
 import pytest
 
-from fourdvr_fx import Cue, EffectsDocument
-from fourdvr_fx import bridge as br
-from fourdvr_fx import ready as rd
-from fourdvr_fx.cli import main as fx_main
-from fourdvr_fx.fixtures import FixtureError, Library, describe, level_range, library, parse_fixture, plan, strobe_range
-from fourdvr_fx.patch import PatchError, load_patch, patch_from_dict
-from fourdvr_fx.patchfile import fixture_toml, read_data, to_toml, write_data
+from fivedx_fx import Cue, EffectsDocument
+from fivedx_fx import bridge as br
+from fivedx_fx import ready as rd
+from fivedx_fx.cli import main as fx_main
+from fivedx_fx.fixtures import FixtureError, Library, describe, level_range, library, parse_fixture, plan, strobe_range
+from fivedx_fx.patch import PatchError, load_patch, patch_from_dict
+from fivedx_fx.patchfile import fixture_toml, read_data, to_toml, write_data
 
 ROOT = Path(__file__).resolve().parents[2]
 PLATFORMS = ["PLATFORM-01", "PLATFORM-02"]
@@ -223,7 +223,7 @@ def test_fixture_files_of_the_user_are_part_of_the_library(tmp_path: Path, monke
     source = tmp_path / "My Fan.json"
     source.write_text(json.dumps(pack(3)))
     assert fx_main(["fixtures", "library", "--add", str(source)]) == 0
-    assert (tmp_path / "data" / "extended-4d-editor" / "fixtures" / "My Fan.json").exists()
+    assert (tmp_path / "data" / "5dx-editor" / "fixtures" / "My Fan.json").exists()
     assert "user/My Fan" in Library().keys() and Library().get("user/my fan").modes[0].short == "3ch"
     bad = tmp_path / "bad.json"
     bad.write_text(json.dumps({"name": "x", "modes": [{"name": "m", "channels": [{"insert": "matrixChannels"}]}]}))
@@ -327,7 +327,7 @@ def test_boards_are_found_asked_timed_and_seen_to_go_dark(nodes, port: int, tmp_
     report = rd.venue_ready(esp32_patch(port, tmp_path), PLATFORMS, progress=said.append, probes=5)
     assert report.ready and report.count(rd.FAIL) == 0, report.lines()
     ok = texts(report, rd.OK)
-    assert ok.count("went dark by itself") == 3 and "0 of 5 answers lost; has 2 DMX line(s), a sound output; firmware 1.1" in ok
+    assert ok.count("went dark by itself") == 3 and "0 of 5 answers lost; has 2 DMX line(s), a sound output; firmware 2.0" in ok
     assert theatre.dmx_timeouts == first.dmx_timeouts == second.dmx_timeouts == 1 and theatre.stops == 0
     assert max(max(frame) for _t, _p, frame in theatre.dmx_history) == 0          # nothing was switched on to find this out
     assert "signal-loss test of 127.0.0.1" in said and report.verdict().startswith("READY")
@@ -440,7 +440,7 @@ class FakeServer:
 
             def do_GET(self) -> None:
                 if self.path == "/api/v1/health":
-                    self.reply(200, {"status": "ok", "product": "4D VR Theatre Control Server", "version": "1.0.0", "uptime_s": 7300.0,
+                    self.reply(200, {"status": "ok", "product": "5Dx Control Server", "version": "1.0.0", "uptime_s": 7300.0,
                                      "devices_connected": 2})
                 elif self.headers.get("Authorization") != "Bearer t0k":
                     self.reply(401, {"detail": "no"})
@@ -466,7 +466,7 @@ def test_the_control_servers_devices_are_part_of_the_report() -> None:
     try:
         report = rd.venue_ready(patch, ["PLATFORM-01"], server_url=server.url, user="viewer", password="secret")
         lines = "\n".join(report.lines())
-        assert "4D VR Theatre Control Server 1.0.0" in lines and "running for 2.0 h" in lines
+        assert "5Dx Control Server 1.0.0" in lines and "running for 2.0 h" in lines
         assert "1 of 2 headset(s) the server expects are connected - missing: VR-02" in texts(report, rd.WARN)   # not the disabled one
         assert "1 of 1 platform controller(s) the server expects are connected" in texts(report, rd.OK)
         assert report.ready and "show: idle" in lines and "VR-01: READY, 12 ms to the server" in lines
@@ -526,5 +526,5 @@ def test_boards_are_searched_from_the_command_line(nodes, port: int, capsys: pyt
     nodes(0, dmx_ports=2, audio_channels=0)
     assert fx_main(["nodes", "--find", "--port", str(port), "--seconds", "0.5", HOSTS[0], HOSTS[1]]) == 0
     out = capsys.readouterr().out
-    assert f"{HOSTS[0]}       node 1   has 2 DMX line(s); firmware 1.1; answers in" in out and HOSTS[1] + " " not in out.split("\n", 1)[1]
+    assert f"{HOSTS[0]}       node 1   has 2 DMX line(s); firmware 2.0; answers in" in out and HOSTS[1] + " " not in out.split("\n", 1)[1]
     assert fx_main(["nodes", "--find", "--port", str(free_port()), "--seconds", "0.5", HOSTS[0]]) == 1

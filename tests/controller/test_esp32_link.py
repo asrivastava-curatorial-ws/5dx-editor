@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from fourdvr_motion.cli import main as cli_main
-from fourdvr_motion.esp32_protocol import (
+from fivedx_motion.cli import main as cli_main
+from fivedx_motion.esp32_protocol import (
     CMD_SIZE,
     STATUS_SIZE,
     Capabilities,
@@ -25,7 +25,7 @@ from fourdvr_motion.esp32_protocol import (
     encode_command,
     encode_status,
 )
-from fourdvr_motion.sim_esp32 import GuardConfig, LinkGuard
+from fivedx_motion.sim_esp32 import GuardConfig, LinkGuard
 
 VECTORS = Path(__file__).resolve().parents[2] / "firmware" / "esp32-actuator-bridge" / "test" / "vectors.txt"
 
@@ -37,7 +37,7 @@ def _cmd(seq: int, ts_us: int, state: CommandState = CommandState.RUN, targets=(
 def test_command_and_status_roundtrip() -> None:
     cmd = Command(3, 42, 1_798_000_000_000_001, CommandState.HOLD, (1, -2, 3, 300_000, 0, 7))
     data = encode_command(cmd)
-    assert len(data) == CMD_SIZE == 52 and data[:4] == b"4DMC"
+    assert len(data) == CMD_SIZE == 52 and data[:4] == b"5DMC"
     assert decode_command(data) == cmd
     st = Status(3, 42, 99, 1234, DeviceState.PARKING, Fault.TIMEOUT, (1, 2, 3, 4, 5, 6), 10, 1, 2, 3, 4, 5)
     raw = encode_status(st)

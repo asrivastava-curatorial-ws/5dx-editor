@@ -1,4 +1,4 @@
-# Extended 4D Editor 3.4.0
+# 5Dx Editor 5.1.0
 
 One program — and one AppImage that works without a network — for everything between a programme
 video and a moving, blowing, raining, rumbling theatre seat:
@@ -9,59 +9,70 @@ video and a moving, blowing, raining, rumbling theatre seat:
   are worked out from the picture and the sound. Everything is then edited on **one timeline**,
   checked against the limits, tried live on the real devices, and exported as **one `.motion`
   file**.
-* **Show service** (`fourdvr controller run`): the process that plays that file at show time. It
+* **Control Server** (**5 Control Server…** in the Editor, `5dx theatre …`): the server that
+  keeps the theatre's videos under their **codes** (1, 2, 3 …), holds the master clock and tells
+  every headset and platform which code to play is part of the Editor. One window starts
+  it together with this computer's motion controller, adds a video with its `.motion` file, shows
+  the devices and plays a code — one computer can be the whole theatre
+  ([docs/CONTROL_SERVER.md](docs/CONTROL_SERVER.md)).
+* **Show service** (`5dx controller run`): the process that plays that file at show time. It
   drives the platforms — **electric, hydraulic or pneumatic**, a six-actuator hexapod or a seat on
   three or two actuators, proportional or on plain valves, through an ESP32 board, **Modbus TCP**
-  or a UDP format of their own (new in 3.4, [docs/ACTUATORS.md](docs/ACTUATORS.md)) — and, in step
-  with them, the DMX devices and the bass shakers —
+  or a UDP format of their own ([docs/ACTUATORS.md](docs/ACTUATORS.md)), or a small Stewart
+  platform on **six RC servos with horns and rods** (servo arms,
+  [docs/SERVO_ARMS.md](docs/SERVO_ARMS.md)), whose board is an ESP32 or, on a USB cable, an
+  **Arduino** (UNO, Nano, Mega 2560, Leonardo, Micro; the board and its USB port are chosen in
+  the Control Server window) — and, in step with them, the DMX devices and the bass shakers —
   from the PC's own outputs (sACN, Art-Net, USB DMX, sound card) or **through the ESP32 boards**
   (a DMX line and an audio output on each). Hardware that is not there is left out without an
   error; everything else keeps running.
-* **Live mode** (`fourdvr live run`, new in 3.1): no file at all. The telemetry of a running game
+* **Live mode** (`5dx live run`): no file at all. The telemetry of a running game
   or flight simulator, a captured screen or stream, or just the sound drives the same platforms,
   effects and shakers as it happens — through the same limits. A live session can be recorded and
   made into a programme — together with a video of the session, one the Control Server accepts —
   which is how an experience that is not a video becomes 4D ([docs/LIVE.md](docs/LIVE.md)).
-* **Streaming** (`fourdvr stream serve`, new in 3.1): the same computer offers videos — flat, 180°,
+* **Streaming** (`5dx stream serve`): the same computer offers videos — flat, 180°,
   360°, mono or stereo — to any device on the network: a page for browsers on phones, tablets,
   computers, televisions and headsets, and an address for any player. Everybody who has the page
   open sees the same moment of the video, started by an operator or **in step with the theatre's
   show** ([docs/STREAMING.md](docs/STREAMING.md)).
-* **Venue** (*Live ▸ Venue…*, `fourdvr fx fixtures`, `fourdvr fx ready`, new in 3.2): the venue's
+* **Venue** (*Live ▸ Venue…*, `5dx fx fixtures`, `5dx fx ready`): the venue's
   patch is made in a window instead of a text editor; real devices come from a **fixture library**
   (653 devices of the Open Fixture Library, inside the package); the devices and the 512 DMX
   channels are shown **with the film, simulated, without hardware**; and one report answers
   **"is the venue ready?"** - ESP32 boards, delays, lost packets, signal loss, the Control
   Server's headsets and platform controllers ([docs/VENUE.md](docs/VENUE.md)).
-* **Interactive mode** (`fourdvr play run`, *Live ▸ Interactive show…*, new in 3.3) - what the
+* **Interactive mode** (`5dx play run`, *Live ▸ Interactive show…*) - what the
   trade sells as "5D", "6D", "7D": **every seat its own motion and effects** from a game, **seat
   buttons, scores, teams and votes**, and **questions in the headsets, on phones and on a
   scoreboard** - in a game, or **inside a film**, where the film can wait for the audience's vote
   and go on or change to another programme. The rules are **blocks and wires** drawn in the
   Editor; a game talks to it through a **Godot 4 add-on** or any WebSocket
   ([docs/PLAY.md](docs/PLAY.md)).
-* **Tools** (`fourdvr extract …`, `fourdvr fx …`): the same work on the command line, and the
+* **Tools** (`5dx extract …`, `5dx fx …`): the same work on the command line, and the
   commissioning tools for a venue's devices.
 
-This is version 3 of what was called *4D VR Theatre Studio 2.0* (and before that *Motion
-Extractor* and *Motion Controller*). Files, projects, configurations and commands of versions 2
-and 3.0 to 3.2 keep working. The Control Server is unchanged. The VR Player is unchanged for
-films; for questions in the headsets it needs its version 1.1.0
-([docs/MIGRATION.md](docs/MIGRATION.md)). Linux is where it is built and tested; a Windows build is
-set up but has not run yet ([docs/WINDOWS.md](docs/WINDOWS.md)).
+5Dx Editor 5.1.0 is the program that was called *Extended 4D Editor* up to its version 3.6.0. It
+does what 3.6.0 did; what changed is every name: the program and its commands, its packages and
+settings, its files, the links to the boards and the server's protocol. Nothing of 3.x is
+understood as it is - a project, a `.motion` file, a configuration, a board or a player is
+brought over once ([docs/MIGRATION.md](docs/MIGRATION.md)). The picture in the headsets, and on
+Windows and Linux PCs for screens, domes and PC VR, comes from **5Dx Player 5.1.0**, which is
+in the same repository. Linux is where the Editor is built and tested; a Windows build is set
+up but has not run yet ([docs/WINDOWS.md](docs/WINDOWS.md)).
 
 ![The Editor: motion lanes](docs/images/editor-motion.png)
 
 ```
                  workstation                                            theatre
 ┌────────────────────────────────────────────────┐   ┌────────────────────────────────────────────────┐
-│ Extended 4D Editor                             │   │ Control Server (unchanged)                     │
+│ 5Dx Editor                                     │   │ Control Server (inside the Editor)             │
 │ video ─► camera motion ─► platform motion      │   │   validates, stores, distributes .motion       │
 │       ─► sound ─► bass track, seat vibration   │   │   PLAY / PAUSE / RESUME / STOP on one clock    │
 │       ─► scenes in picture and sound           │   └───────────────┬────────────────────────────────┘
-│            ─► rain · fog · heat · bubbles ·    │                   │ 4D-VR-THEATRE/1
+│            ─► rain · fog · heat · bubbles ·    │                   │ 5dx/1
 │               snow · water · scent             │   ┌───────────────▼────────────────────────────────┐
-│ ONE timeline:  MOTION                          │   │ Show service (fourdvr controller run) on a PC  │
+│ ONE timeline:  MOTION                          │   │ Show service (5dx controller run) on a PC      │
 │                VIBRATION AND SOUND             │   │  motion ─► limits ─► kinematics ─► ESP32 board,│
 │                                                │   │     Modbus or UDP ─► 2-6 electric, hydraulic   │
 │                                                │   │     or pneumatic actuators (loop in the drive) │
@@ -124,48 +135,52 @@ it and sends each ESP32 board what it needs at that moment: platform positions o
 DMX levels and bass sound on the effects link. The boards store no programme and need no update
 when a programme changes ([docs/ESP32_EFFECTS_LINK.md](docs/ESP32_EFFECTS_LINK.md)).
 
-## Five ways to run the same program
+## Ways to run the same program
 
 | You want to | Run | Details |
 |---|---|---|
-| make or edit a programme | `fourdvr` (or double-click the AppImage) | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
-| run the show PC | `fourdvr controller run -c controller.toml` | [INSTALL.md](INSTALL.md), [docs/EFFECTS_GUIDE.md](docs/EFFECTS_GUIDE.md) |
-| drive the theatre from a game, a live picture or sound | `fourdvr live run -c live.toml` | [docs/LIVE.md](docs/LIVE.md) |
-| show a video on any device of the network, on one clock | `fourdvr stream serve FOLDER` | [docs/STREAMING.md](docs/STREAMING.md) |
-| run an interactive show: seats that play, score and vote | `fourdvr play run -c play.toml` | [docs/PLAY.md](docs/PLAY.md) |
-| work in a terminal / scripts | `fourdvr extract …`, `fourdvr fx …`, `fourdvr controller …`, `fourdvr live …`, `fourdvr stream …`, `fourdvr play …` | [docs/CLI.md](docs/CLI.md) |
+| make or edit a programme | `5dx` (or double-click the AppImage) | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
+| keep the videos by code and play them on every headset and platform | **5 Control Server…** in the Editor, or `5dx theatre up`, `add`, `play 1` | [docs/CONTROL_SERVER.md](docs/CONTROL_SERVER.md) |
+| try it with one ESP32 and a small Stewart platform | | [docs/FIRST_TEST.md](docs/FIRST_TEST.md) |
+| run the show PC | `5dx controller run -c controller.toml` | [INSTALL.md](INSTALL.md), [docs/EFFECTS_GUIDE.md](docs/EFFECTS_GUIDE.md) |
+| run the Control Server alone, as a service | `5dx server -c server.toml serve` | [docs/CONTROL_SERVER.md](docs/CONTROL_SERVER.md) §5 |
+| drive the theatre from a game, a live picture or sound | `5dx live run -c live.toml` | [docs/LIVE.md](docs/LIVE.md) |
+| show a video on any device of the network, on one clock | `5dx stream serve FOLDER` | [docs/STREAMING.md](docs/STREAMING.md) |
+| run an interactive show: seats that play, score and vote | `5dx play run -c play.toml` | [docs/PLAY.md](docs/PLAY.md) |
+| work in a terminal / scripts | `5dx extract …`, `5dx fx …`, `5dx controller …`, `5dx live …`, `5dx stream …`, `5dx play …`, `5dx theatre …`, `5dx server …` | [docs/CLI.md](docs/CLI.md) |
 
-`fourdvr-extract` and `fourdvr-motion` still exist and do what they did.
+`5dx-extract`, `5dx-motion` and `5dx-server` are `5dx extract`, `5dx controller` and
+`5dx server` as commands of their own.
 
 ## Quick start
 
 ```bash
 # AppImage (Linux x86_64, nothing to install, no network needed)
-chmod +x Extended-4D-Editor-3.4.0-x86_64.AppImage
-./Extended-4D-Editor-3.4.0-x86_64.AppImage                        # the Editor
-./Extended-4D-Editor-3.4.0-x86_64.AppImage --help                 # the command line
+chmod +x 5Dx-Editor-5.1.0-x86_64.AppImage
+./5Dx-Editor-5.1.0-x86_64.AppImage                        # the Editor
+./5Dx-Editor-5.1.0-x86_64.AppImage --help                 # the command line
 
 # the same on the command line: motion, bass and drafted effects in one file
-./Extended-4D-Editor-3.4.0-x86_64.AppImage extract generate ride.mp4 --projection 360 \
+./5Dx-Editor-5.1.0-x86_64.AppImage extract generate ride.mp4 --projection 360 \
     --effects suggest --bass -o ride.motion
-./Extended-4D-Editor-3.4.0-x86_64.AppImage fx info ride.motion
+./5Dx-Editor-5.1.0-x86_64.AppImage fx info ride.motion
 
 # live mode, without a game and without hardware: a made-up drive in a window
-./Extended-4D-Editor-3.4.0-x86_64.AppImage live run --source demo --window
+./5Dx-Editor-5.1.0-x86_64.AppImage live run --source demo --window
 
 # a video for every device on the network: it prints the address to open in their browsers
-./Extended-4D-Editor-3.4.0-x86_64.AppImage stream serve ride.mp4
+./5Dx-Editor-5.1.0-x86_64.AppImage stream serve ride.mp4
 
 # an interactive show on one PC: two simulated seats; it prints the pages to open, then press s
-./Extended-4D-Editor-3.4.0-x86_64.AppImage play example-config --bench -o play.toml
-./Extended-4D-Editor-3.4.0-x86_64.AppImage play run -c play.toml --simulate
-./Extended-4D-Editor-3.4.0-x86_64.AppImage play bots -c play.toml --game      # in a second terminal
+./5Dx-Editor-5.1.0-x86_64.AppImage play example-config --bench -o play.toml
+./5Dx-Editor-5.1.0-x86_64.AppImage play run -c play.toml --simulate
+./5Dx-Editor-5.1.0-x86_64.AppImage play bots -c play.toml --game      # in a second terminal
 ```
 
 In the Editor: **1 Open…** a video → **2 Analyse video** → edit on the timeline (click a lane for
 its options, double-click it to add a cue or a curve point, **+ Add effect** for a new lane) →
-**3 Check** → **4 Export .motion…**. To try the effects on the devices: **Live ▸ Load venue
-patch… → ● LIVE → Play**.
+**3 Check** → **4 Export .motion…** → **5 Control Server…** (start the theatre, add the video, play
+its code). To try the effects on the devices: **Live ▸ Load venue patch… → ● LIVE → Play**.
 
 From this source package (Python 3.12 or newer): see [INSTALL.md](INSTALL.md).
 
@@ -175,6 +190,9 @@ From this source package (Python 3.12 or newer): see [INSTALL.md](INSTALL.md).
 |---|---|
 | [INSTALL.md](INSTALL.md) | workstation and show-PC installation, service, firmware, updating |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | the Editor step by step: analysis, the three groups of lanes, live testing, export |
+| [docs/FIRST_TEST.md](docs/FIRST_TEST.md) | a first test with one ESP32 and one small Stewart platform, from flashing to a playing video |
+| [docs/CONTROL_SERVER.md](docs/CONTROL_SERVER.md), [docs/server/](docs/server) | the Control Server in the Editor: its window, the theatre's folder, `5dx theatre`; the server's own operator, admin, API and backup guides |
+| [docs/SERVO_ARMS.md](docs/SERVO_ARMS.md) | platforms on six RC servos with horns and rods: profile, firmware, first power-on, how it is computed |
 | [docs/LIVE.md](docs/LIVE.md) | live mode: sources, checking the directions, the delay of a captured picture, safety, recording a session and making a programme of it |
 | [docs/TELEMETRY_FORMATS.md](docs/TELEMETRY_FORMATS.md), [docs/LIVE_FORMAT.md](docs/LIVE_FORMAT.md) | what is read from each game's telemetry and how certain each direction is; the open format for your own experience |
 | [docs/STREAMING.md](docs/STREAMING.md) | streaming: what a network carries, which videos browsers play, the one clock, in step with the theatre's show, https and VR in a headset's browser |
@@ -187,7 +205,7 @@ From this source package (Python 3.12 or newer): see [INSTALL.md](INSTALL.md).
 | [docs/CLI.md](docs/CLI.md) | every command |
 | [docs/APPIMAGE.md](docs/APPIMAGE.md) | building, running and licensing of the single-file AppImage |
 | [docs/WINDOWS.md](docs/WINDOWS.md) | the Windows build: how the `.exe` and the installer are made, what is different, what is untested |
-| [docs/MIGRATION.md](docs/MIGRATION.md) | coming from an earlier version: 3.2, 3.1, 3.0, 4D VR Theatre Studio 2.0, Motion Extractor 1.1 or Motion Controller 1.0 |
+| [docs/MIGRATION.md](docs/MIGRATION.md) | coming from Extended 4D Editor 3.x or earlier: what is renamed, converted, installed and flashed again |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | problems and fixes |
 | [docs/MOTION_ALGORITHM.md](docs/MOTION_ALGORITHM.md), [docs/PLATFORM_PROFILES.md](docs/PLATFORM_PROFILES.md) | how motion is estimated, cued and constrained; platform profiles |
 | [docs/MOTION_FORMAT.md](docs/MOTION_FORMAT.md) | the `.motion` file format 1.0 (with the optional `effects` section) |
@@ -200,27 +218,41 @@ From this source package (Python 3.12 or newer): see [INSTALL.md](INSTALL.md).
 
 | Path | Content |
 |---|---|
-| `src/fourdvr_studio/` | the `fourdvr` command, projects, live output, desktop application (`gui/`) |
-| `src/fourdvr_extractor/` | video analysis, motion cueing and constraints, manual motion, sound track, scene detection, effect suggestions |
-| `src/fourdvr_fx/` | effects: document format, venue patch, limits, engine, outputs (sACN, Art-Net, USB DMX, ESP32 link, sound), tools |
-| `src/fourdvr_motion/` | show service: timeline, limits, kinematics, ESP32 motion link, server protocol |
-| `src/fourdvr_live/` | live mode: sources (telemetry formats, picture, sound), real-time cueing, safety, live effects and shaker sound, sessions, the live window, a simulator of every format |
-| `src/fourdvr_stream/` | streaming: the video list, the HTTP server with its one clock, the viewer's and the operator's page (`web/`), following the Control Server, tools (check, prepare, test video, simulated viewers) |
-| `src/fourdvr_play/` | interactive mode: the hub (seats, scores, questions), the logic blocks, the per-seat engine, the server with its pages (`web/`), the film link, the Godot 4 add-on (`godot/`), bots |
+| `src/fivedx_studio/` | the `5dx` command, projects, live output, desktop application (`gui/`) |
+| `src/fivedx_extractor/` | video analysis, motion cueing and constraints, manual motion, sound track, scene detection, effect suggestions |
+| `src/fivedx_fx/` | effects: document format, venue patch, limits, engine, outputs (sACN, Art-Net, USB DMX, ESP32 link, sound), tools |
+| `src/fivedx_motion/` | show service: timeline, limits, kinematics, ESP32 motion link, server protocol |
+| `src/fivedx_live/` | live mode: sources (telemetry formats, picture, sound), real-time cueing, safety, live effects and shaker sound, sessions, the live window, a simulator of every format |
+| `src/fivedx_stream/` | streaming: the video list, the HTTP server with its one clock, the viewer's and the operator's page (`web/`), following the Control Server, tools (check, prepare, test video, simulated viewers) |
+| `src/fivedx_play/` | interactive mode: the hub (seats, scores, questions), the logic blocks, the per-seat engine, the server with its pages (`web/`), the film link, the Godot 4 add-on (`godot/`), bots |
 | `config/` | example controller configuration, platform profiles, example venue patches (network DMX, ESP32), example live configurations |
-| `firmware/esp32-actuator-bridge/` | ESP32 firmware: actuator bridge, DMX output, audio output, seat buttons (any combination), with host tests and a PC simulator |
+| `firmware/esp32-actuator-bridge/` | ESP32 firmware: actuator bridge, DMX output, audio output, seat buttons (any combination), with host tests and a PC simulator; and the Arduino firmware for six RC servos |
 | `packaging/models/` | build script for the scene models (pinned downloads with checksums) |
 | `packaging/appimage/` | build script of the AppImage |
-| `packaging/windows/`, `.github/workflows/` | the Windows build: PyInstaller description, installer script, the workflow that builds and tries them |
-| `deploy/systemd/` | service units for the show PC: the show service, the stream server |
+| `packaging/windows/`, `.github/workflows/windows-build.yml` | the Windows build: PyInstaller description, installer script, the workflow that builds and tries them |
+| `.github/workflows/player-build.yml`, `.gitignore`, `.gitattributes` | for the project's repository, which holds 5Dx Player in `player/`: the workflow that builds the player there, and what the repository leaves out and keeps the same on every computer |
+| `deploy/systemd/` | service units: the show service, the stream server, the Control Server |
 | `integration/` | end-to-end test scripts |
-| `tests/` | 436 automated tests (pytest), including the desktop application off-screen |
+| `tests/` | 614 automated tests (pytest), including the desktop application off-screen |
 
 ## What was tested, and what was not
 
 Tested here (see `integration/` and `tests/`):
 
-* the complete chain from an Editor export through the unchanged Control Server 1.0.0 to the show
+* **the theatre on one computer**: `5dx theatre up` starts the built-in Control Server and
+  the motion controller; a simulated ESP32 of a platform on servo arms is reached over UDP, two
+  simulated headsets connect with their setup files; two programmes made with `5dx extract
+  generate` are added under codes 1 and 2 and played, paused, resumed, changed and stopped - the
+  headsets within 40 ms of the server's clock, the servos inside their range, a board that is not a
+  servo build refused (`integration/run_theatre_integration.py`, 23 checks). The Control Server
+  window does the same off-screen (`tests/server/test_server_window.py`);
+* **an Arduino in place of the ESP32**: the Arduino firmware's own source, built as a program
+  for the PC behind a pseudo-terminal that behaves as the boards do when their port is opened (a
+  restart; a Mega's boot loader that a byte disturbs; nonsense at the wrong speed), is driven with
+  `nudge`, `pose` and a show through the Control Server: each servo's pulse is the one its angle
+  asks for, nothing is lost on the link, and without `board=arduino` there is no answer
+  (`integration/run_arduino_integration.py`, `tests/controller/test_arduino.py`);
+* the complete chain from an Editor export through the Control Server to the show
   service and **real sACN packets** on a network interface, compared frame by frame with the
   programme (every fixture within 50 ms, pause, resume, stop, a motion-only programme);
 * the same chain with effects **through ESP32 boards**, where each board is the firmware's own
@@ -255,24 +287,35 @@ Tested here (see `integration/` and `tests/`):
 **Not tested: any physical device — and any real game.**
 
 * The interactive mode was **not run with a real game, phone, headset, board or platform**. The
-  **Godot add-on and the VR Player's question panel were never run in Godot**: Godot was not
+  **Godot add-on and 5Dx Player's question panel were never run in Godot**: Godot was not
   available; they were checked for syntax and references only. The **Windows build has not run**
   on Windows ([docs/WINDOWS.md](docs/WINDOWS.md)).
 
 * Live mode was **not run against a real game, console, simulator, capture card, sound input or
   real desktop**: none exists in the test environment. Most games do not publish which way a positive value
-  points, so the directions are checked once per game with `fourdvr live monitor`
+  points, so the directions are checked once per game with `5dx live monitor`
   ([docs/LIVE.md](docs/LIVE.md) §4) — with nobody on the platform.
 * Streaming was **not tried on a real phone, tablet, television or headset, in no browser but
   Chromium, and on no real network**: VR mode in a headset's browser and looking around by turning
   a phone are untested on devices, and whether a venue's Wi-Fi carries its viewers is measured
-  there, with `fourdvr stream probe` ([docs/STREAMING.md](docs/STREAMING.md) §2, §8).
+  there, with `5dx stream probe` ([docs/STREAMING.md](docs/STREAMING.md) §2, §8).
 
+* **Servo arms were never run on hardware**: no ESP32, RC servo or platform was available. The
+  kinematics are tested against the rods' lengths and by simulation; the firmware's servo pulse
+  (50 Hz, 500–2500 µs) and pins are what its settings say. Try each servo with `5dx controller
+  nudge` before the rods are on ([docs/SERVO_ARMS.md](docs/SERVO_ARMS.md) §4, [docs/FIRST_TEST.md](docs/FIRST_TEST.md)).
+* **No headset was connected to the Control Server window's theatre**: the player's side of the
+  protocol is exercised by simulated headsets only.
 * The ESP32 firmware was **never compiled for an ESP32 and never run on a board** in this
   environment (the tool chain could not be used here). Its logic is tested on a PC, and the
   board-specific part is checked against the function declarations of ESP-IDF 4.4.7 and 5.1.4,
   but pins, timing of the DMX signal and the audio output must be proven on your hardware:
   docs/ESP32_EFFECTS_LINK.md has the first-power-on checklist.
+* The **Arduino firmware was never compiled with avr-gcc, linked or run on an Arduino**. Its
+  source passes a compiler's check for the ATmega328P, ATmega2560 and ATmega32U4 against the
+  Arduino core's and the Servo library's own files, and runs on a PC as a program; its size on the
+  chip and the steadiness of its servo pulses are for the first upload to show
+  (firmware/esp32-actuator-bridge/README.md).
 * **No device was driven with an entry from the fixture library.** That a device does what its
   library file says is the file's claim; the venue check was run against simulated boards and
   the firmware's code on a PC, not against a board, an Art-Net node or a theatre's network
@@ -283,7 +326,7 @@ Tested here (see `integration/` and `tests/`):
 * Scene detection was not measured on a set of real films with known content. Treat its
   suggestions as a first draft.
 
-Commission every device with `fourdvr fx fire` / the Editor's Live tab as described in
+Commission every device with `5dx fx fire` / the Editor's Live tab as described in
 docs/EFFECTS_GUIDE.md before it is used with an audience.
 
 ## SAFETY — read before connecting anything
@@ -343,21 +386,21 @@ from a standard: each venue sets its own in its patch after its own risk assessm
 
 | Item | Version |
 |---|---|
-| Extended 4D Editor | 3.4.0 |
-| `.motion` format | 1.0 (unchanged; effects are an optional header section) |
-| Effects document | `4D-VR-THEATRE-EFFECTS` 1.0 (unchanged; four more built-in type names) |
-| Server protocol | `4D-VR-THEATRE/1` 1.0.0 (unchanged) |
-| Venue patch | as before, with three optional keys new in 3.2 (`model`, `mode`, a channel's `name`) |
+| 5Dx Editor | 5.1.0 (Extended 4D Editor 3.6.0 under its new names) |
+| Control Server | inside the Editor, with the Editor's version (`5dx server`, `5dx theatre`) |
+| `.motion` format | `5dx-motion` 1.0 (effects are an optional header section) |
+| Effects document | `5dx-effects` 1.0 |
+| Server protocol | `5dx/1` 1.0.0 |
 | Fixture library | Open Fixture Library as of 2026-11-11 (commit 65ca2a42), 653 devices |
-| ESP32 motion link / firmware | 1.1 (number of actuators, the board's outputs and sensors; 1.0 boards keep working) / 1.3.0 (0–10 V outputs, valves, position sensors, supply input, 2–6 actuators) |
-| Platform profile | as before; new optional keys in 3.4: `actuator`, `control`, `[geometry] dof`, `[onoff]`, `[supervision]`, `[modbus]`, `[udp]`; `driver = "servo_electric"` is now `"esp32"` (the old name still works) |
-| ESP32 effects link ("4DFX") | 1.1 (UDP port 47002; seat buttons new in 1.1, boards with link 1.0 keep working) |
-| Interactive hub ("4DPLAY") | 1 (new in 3.3; TCP and UDP port 47020) |
-| Live session file (`.4dlive`) | 1 (new in 3.1) |
-| Open live format ("4DLIVE") | 1 (new in 3.1, UDP port 47010) |
-| Stream server | new in 3.1 (HTTP, TCP port 8080 by default) |
+| Project file (`.5dx`) | `5dx-project` 1 |
+| Motion link to the boards / firmware | 1.1 (packets `5DMC`, `5DMS`; UDP port 47000 or USB serial) / 2.0.0 for ESP32 and Arduino boards. Every board is flashed with this firmware: boards with the firmware of Extended 4D Editor are not understood |
+| ESP32 effects link ("5DFX") | 1.1 (UDP port 47002) |
+| Interactive hub ("5DPLAY") | 1 (TCP and UDP port 47020) |
+| Live session file (`.5dlive`) | `5dx-live-session` 1 |
+| Open live format ("5DLIVE") | 1 (UDP port 47010) |
+| Stream server | HTTP, TCP port 8080 by default |
 | Scene models | format 1: CLIP ViT-B/32 (LAION-400M) picture model, zipformer audio tagger |
-| Works with | Control Server 1.0.0 (unchanged); VR Player 1.0.0, or 1.1.0 for questions in the headsets |
+| Works with | 5Dx Player 5.1.0 (in the project's repository: the folder `player/`, releases `player-v…`) |
 
 ## Licence
 

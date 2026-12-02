@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=5Dx Editor
+GenericName=4D programme editor (motion, vibration, effects)
+Comment=Motion, vibration and effects (rain, fog, fire, wind, strobe ...) from video; timeline editor; live test on DMX and ESP32 (offline)
+Exec=5dx %f
+Icon=5dx-editor
+Terminal=false
+Categories=AudioVideo;Video;
+MimeType=video/mp4;video/quicktime;video/x-matroska;video/ogg;

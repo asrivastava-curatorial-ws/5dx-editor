@@ -12,7 +12,7 @@ platforms, the DMX effects and the shakers follow it within a few hundredths of 
  recorded session┘                     └─► shakers     (sound card or ESP32 audio)
 ```
 
-It runs on the show PC as `fourdvr live run`, without the Control Server, and uses the same
+It runs on the show PC as `5dx live run`, without the Control Server, and uses the same
 platform profiles, the same venue patch and the same limits as a programme. A live session can be
 recorded and made into a programme afterwards (§11) — that is how an experience that is not a
 video becomes a 4D programme.
@@ -29,33 +29,33 @@ hardware.
 No game, no platform, no hardware:
 
 ```bash
-fourdvr live run --source demo --window        # a made-up 40-second drive, again and again
+5dx live run --source demo --window        # a made-up 40-second drive, again and again
 ```
 
 The window shows the state, the six axes, the effect levels and what the platform is asked to do;
 the shakers' sound plays on this computer. With a simulated platform and the venue's example patch:
 
 ```bash
-fourdvr live run --source demo --window --simulate \
+5dx live run --source demo --window --simulate \
         --platform config/platforms/example-electric-6dof.toml --patch config/effects/patch.example.toml
 ```
 
 Playing a game's part, to test the network path and a real configuration before the game is there:
 
 ```bash
-fourdvr live sim --format forza --to 127.0.0.1:5300 &      # sends the same drive as Forza packets
-fourdvr live run --source forza --port 5300 --window
+5dx live sim --format forza --to 127.0.0.1:5300 &      # sends the same drive as Forza packets
+5dx live run --source forza --port 5300 --window
 ```
 
-`fourdvr live sim` exists for every telemetry format.
+`5dx live sim` exists for every telemetry format.
 
 ## 2. Sources
 
-`fourdvr live sources` prints this list with what to switch on in each game.
+`5dx live sources` prints this list with what to switch on in each game.
 
 | `type` | For | Port | Delivers | Notes |
 |---|---|---|---|---|
-| `open` | your own experience (Godot, Unity, Unreal, anything) | 47010 | everything, plus effects it states itself | [LIVE_FORMAT.md](LIVE_FORMAT.md); senders: `fourdvr live sender godot` |
+| `open` | your own experience (Godot, Unity, Unreal, anything) | 47010 | everything, plus effects it states itself | [LIVE_FORMAT.md](LIVE_FORMAT.md); senders: `5dx live sender godot` |
 | `forza` | Forza Motorsport (2023), Motorsport 7, Horizon 4 / 5 / 6 | 5300 | motion, rotation, revs, road surface, puddles | any "Data Out" packet format |
 | `f1` | F1 23, 24, 25 | 20777 | motion, rotation, revs, kerbs, rain | UDP format 2023, 2024 or 2025 |
 | `dirt` | DiRT Rally, DiRT Rally 2.0, DiRT 4, GRID (2019) | 20777 | motion, revs; rotation worked out | `extradata="3"` |
@@ -64,11 +64,11 @@ fourdvr live run --source forza --port 5300 --window
 | `outsim` | Live for Speed | 4123 | motion, rotation; revs from OutGauge | OutSim and OutGauge to the same port |
 | `beamng` | BeamNG.drive | 4444 | motion, rotation; revs from OutGauge | directions least certain — check all six |
 | `xplane` | X-Plane 10 / 11 / 12 | 49005 | g-loads, rotation, airspeed, RPM | Data Output rows 3, 4, 16, 17 (37) |
-| `flightgear` | FlightGear | 47011 | motion, rotation, airspeed, touchdown, rain, snow | `fourdvr live sender flightgear` writes its protocol file |
+| `flightgear` | FlightGear | 47011 | motion, rotation, airspeed, touchdown, rain, snow | `5dx live sender flightgear` writes its protocol file |
 | `gt7` | Gran Turismo 7 | 33740 | speed, turning, revs; accelerations worked out | **experimental**; needs `host` (the console) |
 | `screen` | anything with a moving picture | — | motion estimated from the picture | §9 |
 | `sound` | anything with sound | — | bass for the shakers, vibration, thumps | §10 |
-| `replay` | a recorded session | — | what was recorded | `file = "x.4dlive"` |
+| `replay` | a recorded session | — | what was recorded | `file = "x.5dlive"` |
 | `demo` | nothing needed | — | the made-up drive | |
 
 Where each format is published, exactly what is read from it and how certain each direction is:
@@ -77,7 +77,7 @@ telemetry: the picture (§9), the sound (§10), or a small sender of the open fo
 
 ## 3. A configuration
 
-`fourdvr live example-config -o live.toml` writes a commented file; `fourdvr live check -c live.toml`
+`5dx live example-config -o live.toml` writes a commented file; `5dx live check -c live.toml`
 says what it means and whether it can run. The package has two files to start from:
 `config/live.example.toml` (the same text) and `config/live-bench.example.toml` — one simulated
 platform and the demonstration drive, runnable as it is, with a game, a picture and sound as source
@@ -127,7 +127,7 @@ direction is stated, conventional or assumed). So this check is part of setting 
 checking the direction of a motor:
 
 ```bash
-fourdvr live monitor --source f1            # no platform, no effects: only what the source says
+5dx live monitor --source f1            # no platform, no effects: only what the source says
 ```
 
 Drive, and compare what you do with what it prints:
@@ -164,7 +164,7 @@ filters, but strictly in real time:
 Each platform then bends that cue softly into nine tenths of **its own** range and runs it through
 its own limiter, kinematics and actuator guard — the code that plays programmes, unchanged. Several
 platforms get the same cue. The limiter rarely has to do anything with telemetry; with a picture
-as source it works more often (§9). `fourdvr live run` reports at the end how often it did.
+as source it works more often (§9). `5dx live run` reports at the end how often it did.
 
 What it costs in time, measured here on a two-core 2.1 GHz virtual machine: a telemetry packet is
 used at the next control period (10 ms at 100 Hz; the window showed samples 2–13 ms old), and the
@@ -221,7 +221,7 @@ cueing and the limits.
 
 ## 8. The live window and the operator's keys
 
-`fourdvr live run … --window` (it opens by default for a picture source in delay mode; from the
+`5dx live run … --window` (it opens by default for a picture source in delay mode; from the
 Editor: *Live ▸ Live show from a game or a picture…*).
 
 ![The live window during the demonstration drive: state and source, the six axes, effect levels and what the source says in plain words, the platform, and the traces of the last 20 seconds](images/live-window.png)
@@ -310,7 +310,7 @@ possible this way; telemetry is the answer for that.
 What the capture device adds can be measured where the show PC's own output is what gets captured:
 
 ```bash
-fourdvr live calibrate -c live.toml       # shows a black/white pattern and times it in the captured picture
+5dx live calibrate -c live.toml       # shows a black/white pattern and times it in the captured picture
 ```
 
 ### What a picture cannot give
@@ -355,13 +355,13 @@ it is strong, and a small jolt of the platform. On PulseAudio and PipeWire the d
 
 ## 11. Recording, and from a session to a programme
 
-`--record [FILE]` (or `[live] record = "folder"`, or R in the window) writes a `.4dlive` file: what
+`--record [FILE]` (or `[live] record = "folder"`, or R in the window) writes a `.5dlive` file: what
 the source delivered, on the control grid, with the directions already corrected, plus the effect
 levels and the pose the live cueing made of it.
 
 ```bash
-fourdvr live info lap.4dlive
-fourdvr live convert lap.4dlive -o lap.motion --platform platforms/seat.toml --programme-id 7
+5dx live info lap.5dlive
+5dx live convert lap.5dlive -o lap.motion --platform platforms/seat.toml --programme-id 7
 ```
 
 `convert` makes a programme of it with the Editor's own offline stages — the perceptual cueing with
@@ -376,12 +376,12 @@ record the session on video as well — a screen or 360° capture made at the sa
 to the conversion:
 
 ```bash
-fourdvr live convert lap.4dlive --video lap.mp4 -o lap.motion --platform platforms/seat.toml --programme-id 7
+5dx live convert lap.5dlive --video lap.mp4 -o lap.motion --platform platforms/seat.toml --programme-id 7
 ```
 
 The programme then covers exactly the video: its length, its reference, motion and effects on its
 clock. The two recordings need not start together: where the video begins in the session is found
-by comparing how the picture turns with what the session recorded (`fourdvr live align lap.4dlive
+by comparing how the picture turns with what the session recorded (`5dx live align lap.5dlive
 lap.mp4` only reports it). That works when the camera turns with the vehicle — a cockpit or
 first-person view; for a view that does not (a chase camera with little turning, a fixed camera),
 or when the answer is refused as unsure, give the second yourself with `--offset`: the second of
@@ -390,7 +390,7 @@ outside the session stay at rest. `--projection` and `--stereo` say what kind of
 the guess from its name and shape is wrong. Without `--video` the file can be looked at, edited
 and tried in the Editor, but not published.
 
-**In the Editor:** *File ▸ Open* a `.4dlive` file. It asks for the video of the session (or *No
+**In the Editor:** *File ▸ Open* a `.5dlive` file. It asks for the video of the session (or *No
 video*), makes the programme next to the session for the platform chosen in the *Programme* tab
 and opens it like any `.motion` file, with the video attached for the preview: look at the
 motion, change the effects on the timeline, Check, Export.
@@ -401,7 +401,7 @@ the game.
 ## 12. On a show PC
 
 Telemetry sources, the open format, `replay` and `demo` need nothing beyond the show installation
-(`pip install "extended-4d-editor[show]"`, or the AppImage). A picture source, `convert` and the
+(`pip install ".[show]"` in the package's folder, or the AppImage). A picture source, `convert` and the
 window need the workstation packages (`[studio]`; all in the AppImage).
 
 ## 13. What was tested, and what was not
@@ -448,7 +448,7 @@ real UDP, then the Control Server):
 
 | What you see | What it means |
 |---|---|
-| `waiting for the source`, rate 0 | nothing arrives: wrong IP or port in the game, a firewall, the game not in a session. `fourdvr live sim` proves the path from another machine |
+| `waiting for the source`, rate 0 | nothing arrives: wrong IP or port in the game, a firewall, the game not in a session. `5dx live sim` proves the path from another machine |
 | packets arrive, `invalid` counts up | the game sends another format (F1: set "UDP Format"; DiRT: `extradata="3"`; Project CARS: protocol "Project CARS 2") |
 | `cannot listen on UDP port` | another program has the port (often a dashboard app); most games can send to two ports, or use another |
 | the platform moves the wrong way | §4 |
@@ -457,5 +457,5 @@ real UDP, then the Control Server):
 | motion feels late with a picture source | §9: "delay" mode, or accept the limits of "direct" |
 | many `late` samples in the window | the analysis is slower than the delay leaves room for: raise the delay, lower `width` or `fps` |
 | the screen grab is black | Wayland, §9 |
-| `no sound: …` | no sound device on this computer, or the sound library is missing (`pip install "extended-4d-editor[show]"`) |
+| `no sound: …` | no sound device on this computer, or the sound library is missing (`pip install miniaudio`) |
 | the Control Server refuses a programme made of a session | it needs the video of the session: §11 |

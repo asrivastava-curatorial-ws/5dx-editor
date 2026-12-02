@@ -1,4 +1,4 @@
-# Extended 4D Editor - effects patch of one venue: everything through ESP32s (example).
+# 5Dx Editor - effects patch of one venue: everything through ESP32s (example).
 #
 # Every motion platform's ESP32 has a DMX line of its own for that seat's devices (fan, water spray,
 # rain, air blast, heat) and an audio output for its bass shaker. One ESP32 also carries the
@@ -6,9 +6,9 @@
 # it has and drives just that: an ESP32 that does not answer, has no DMX line or no audio output is
 # left out - that is never an error, and the platforms move all the same.
 #
-#   fourdvr fx check-patch config/effects/patch.esp32.example.toml --platforms PLATFORM-01,PLATFORM-02
-#   fourdvr fx nodes --patch config/effects/patch.esp32.example.toml --platforms PLATFORM-01,PLATFORM-02
-#   fourdvr fx fire fog-main --patch config/effects/patch.esp32.example.toml          (commissioning test)
+#   5dx fx check-patch config/effects/patch.esp32.example.toml --platforms PLATFORM-01,PLATFORM-02
+#   5dx fx nodes --patch config/effects/patch.esp32.example.toml --platforms PLATFORM-01,PLATFORM-02
+#   5dx fx fire fog-main --patch config/effects/patch.esp32.example.toml          (commissioning test)
 #
 # DMX and this link are not a safety system: power to water, fog, heat, scent and strobe devices that
 # must drop on an emergency stop is switched by the safety circuit, not by software (docs/EFFECTS_GUIDE.md).
@@ -24,7 +24,7 @@ theatre_platform = "PLATFORM-01"   # the theatre's devices are on the DMX line o
 
 # The ESP32 of each platform. The show service does not need this table: it takes the address of each
 # platform's motion link. List a platform here if its effects are on another ESP32 - and list all of
-# them for the editor's LIVE mode and the `fourdvr fx` tools, which know no motion links.
+# them for the editor's LIVE mode and the `5dx fx` tools, which know no motion links.
 [output.esp32.platforms]
 PLATFORM-01 = "192.168.10.101"
 PLATFORM-02 = "192.168.10.102"

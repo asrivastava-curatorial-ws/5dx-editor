@@ -1,8 +1,8 @@
-# The hub's protocol: "4DPLAY" 1
+# The hub's protocol: "5DPLAY" 1
 
 How a game, a page, a headset or any other program talks to the hub of an interactive show
-(`fourdvr play run`, [PLAY.md](PLAY.md)). Everything is JSON; a client needs nothing but a
-WebSocket. The Godot add-on, the pages and `fourdvr_play.client.PlayClient` are clients like any
+(`5dx play run`, [PLAY.md](PLAY.md)). Everything is JSON; a client needs nothing but a
+WebSocket. The Godot add-on, the pages and `fivedx_play.client.PlayClient` are clients like any
 other.
 
 * **WebSocket** `ws://HUB:47020/ws` - text frames, one JSON object each, with a `"type"`.
@@ -27,7 +27,7 @@ The first message of a connection is `hello`; the hub answers `welcome` or close
 |---|---|---|
 | `game` | the game, a show controller, a script | speak for every seat (`"seat"` in each message), send events, reactions, questions, scores, shared values; needs `key` if the show has a `game_key` |
 | `player` | a phone or tablet at a seat | speak for its own seat: buttons, answers, ready, its comfort settings |
-| `headset` | the VR Player at a seat | the same as `player` |
+| `headset` | 5Dx Player at a seat | the same as `player` |
 | `display` | a scoreboard | listen only |
 | `operator` | the operator page | everything, and the session itself; needs the operator `key` |
 
@@ -115,7 +115,7 @@ answer), `phase` (not possible in this phase), `film` (the film leads the sessio
 One datagram is one JSON object of the open live format with the seat's id:
 
 ```json
-{"4dlive": 1, "seat": "A1", "accel": [1.2, 0.0, 0.0], "rates": [0.0, 0.0, 0.1], "speed": 14.0}
+{"5dlive": 1, "seat": "A1", "accel": [1.2, 0.0, 0.0], "rates": [0.0, 0.0, 0.1], "speed": 14.0}
 ```
 
 Datagrams without a known seat, or that are not valid, are counted (`network.telemetry_bad` in the
@@ -144,4 +144,4 @@ hub       → {"type": "results", "seats": [{"place": 1, "id": "A2", "score": 0,
 ```
 
 The messages a headset relies on are kept as a file by the hub's own tests
-(`tests/play/fixtures/play_messages.json`); the VR Player's tests read the same file.
+(`tests/play/fixtures/play_messages.json`); 5Dx Player's tests read the same file.

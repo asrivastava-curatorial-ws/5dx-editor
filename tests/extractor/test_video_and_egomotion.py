@@ -7,9 +7,9 @@ from collections import deque
 import numpy as np
 import pytest
 
-from fourdvr_extractor.analysis import analyse, tracking_collapsed
-from fourdvr_extractor.egomotion import CAM_TO_PLATFORM, bearings, estimate, kabsch, rotvec
-from fourdvr_extractor.video import eye_view, guess_format, iterate_frames, probe
+from fivedx_extractor.analysis import analyse, tracking_collapsed
+from fivedx_extractor.egomotion import CAM_TO_PLATFORM, bearings, estimate, kabsch, rotvec
+from fivedx_extractor.video import eye_view, guess_format, iterate_frames, probe
 
 
 def test_probe_and_hash(videos) -> None:

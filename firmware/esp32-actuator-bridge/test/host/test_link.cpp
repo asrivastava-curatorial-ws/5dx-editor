@@ -1,4 +1,4 @@
-// Host unit tests for the portable link core (lib/fourdvr_link). Build and run with:
+// Host unit tests for the portable link core (lib/fivedx_link). Build and run with:
 //   make -C firmware/esp32-actuator-bridge/test/host
 #include <stdio.h>
 #include <string.h>
@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 
-#include "fourdvr_link.h"
+#include "fivedx_link.h"
 
-using namespace fdvr;
+using namespace fivedx;
 
 static int g_failed = 0, g_checks = 0;
 #define CHECK(cond)                                                     \
@@ -42,7 +42,25 @@ static std::vector<uint8_t> cmdPacket(uint32_t seq, uint64_t ts_us, CommandState
   return buf;
 }
 
+// The CRC bit by bit: what both table sizes of the core (256 entries; 16 on an Arduino) must give.
+static uint32_t crcReference(const uint8_t* data, size_t len) {
+  uint32_t crc = 0xFFFFFFFFu;
+  for (size_t i = 0; i < len; ++i) {
+    crc ^= data[i];
+    for (int k = 0; k < 8; ++k) crc = (crc & 1) ? (0xEDB88320u ^ (crc >> 1)) : (crc >> 1);
+  }
+  return crc ^ 0xFFFFFFFFu;
+}
+
 static void test_crc() {
+  uint8_t bytes[300];
+  uint32_t x = 0x12345678u;
+  for (size_t i = 0; i < sizeof(bytes); ++i) {  // every byte value, in no order
+    x = x * 1664525u + 1013904223u;
+    bytes[i] = i < 256 ? static_cast<uint8_t>(i) : static_cast<uint8_t>(x >> 24);
+  }
+  for (size_t len = 0; len <= sizeof(bytes); ++len) CHECK(crc32(bytes, len) == crcReference(bytes, len));
+  CHECK(crc32(bytes, 0) == 0u);
   const char* s = "123456789";
   CHECK(crc32(reinterpret_cast<const uint8_t*>(s), 9) == 0xCBF43926u);  // CRC-32/ISO-HDLC check value
 }
@@ -156,6 +174,30 @@ static void test_guard_run_clamp_dup_stale() {
   CHECK(!g.handle(stale.data(), stale.size(), 480) && g.stale() == 1);  // 310 ms behind the time base
 }
 
+// A board whose clock runs fast (the ceramic resonator of an Arduino UNO or Mega: up to 0.5 %) sees every
+// command a little older than the one before. With the check for old commands it drops five in a row each
+// time the difference has grown to stale_ms; the Arduino builds switch the check off (stale_ms = 0).
+static void test_guard_fast_clock() {
+  for (uint32_t stale_ms : {100u, 0u}) {
+    GuardConfig cfg;
+    cfg.stale_ms = stale_ms;
+    LinkGuard g(cfg);
+    uint32_t accepted = 0;
+    for (uint32_t k = 0; k < 3000; ++k) {  // 30 s of commands at 100 Hz; the board counts 10.05 ms for each
+      std::vector<uint8_t> p = cmdPacket(k + 1, 1000000ull + 10000ull * k);
+      const uint32_t now_ms = static_cast<uint32_t>(k * 10.05);
+      if (g.handle(p.data(), p.size(), now_ms)) ++accepted;
+      g.update(now_ms, 0.01f);
+    }
+    if (stale_ms != 0) {
+      CHECK(g.stale() == 5 && accepted == 2995);  // 150 ms of difference after 30 s: once past 100 ms
+    } else {
+      CHECK(g.stale() == 0 && accepted == 3000);
+    }
+    CHECK(g.faults() == kFaultNone && g.state() == DeviceState::Running);
+  }
+}
+
 static void test_guard_timeout_park_reset() {
   GuardConfig cfg;
   cfg.timeout_ms = 100;
@@ -173,6 +215,31 @@ static void test_guard_timeout_park_reset() {
   std::vector<uint8_t> reset = cmdPacket(3, 410000, CommandState::FaultReset);
   CHECK(g.handle(reset.data(), reset.size(), 410));
   CHECK(g.faults() == kFaultNone && g.state() == DeviceState::Idle);
+}
+
+static void test_guard_new_session() {
+  // A controller is restarted while the board keeps running: its numbers start again from 1.
+  GuardConfig cfg;
+  cfg.timeout_ms = 100;
+  cfg.park_speed_um_s = 1000000;
+  LinkGuard g(cfg);
+  for (uint32_t k = 0; k < 50; ++k) {  // the first session: 50 commands, 10 ms apart
+    std::vector<uint8_t> p = cmdPacket(1000 + k, 1000ull * 10 * k, CommandState::Run, 200000);
+    CHECK(g.handle(p.data(), p.size(), 10 * k));
+    g.update(10 * k, 0.01f);
+  }
+  std::vector<uint8_t> old = cmdPacket(1020, 1000ull * 495, CommandState::Run, 1000);
+  CHECK(!g.handle(old.data(), old.size(), 495));  // within the session an older number is still refused
+  CHECK(g.sequence().duplicate() == 1);
+  for (uint32_t ms = 491; ms <= 900; ++ms) g.update(ms, 0.001f);  // the controller is gone: TIMEOUT, parked
+  CHECK((g.faults() & kFaultTimeout) != 0 && g.state() == DeviceState::Parked);
+  std::vector<uint8_t> reset = cmdPacket(1, 1000ull * 900, CommandState::FaultReset);
+  CHECK(g.handle(reset.data(), reset.size(), 900));  // the new session's first command, number 1
+  CHECK(g.faults() == kFaultNone && g.state() == DeviceState::Idle);
+  CHECK(g.sequence().last() == 1 && g.sequence().lost() == 0 && g.sequence().duplicate() == 1);
+  std::vector<uint8_t> run = cmdPacket(2, 1000ull * 910, CommandState::Run, 100000);
+  CHECK(g.handle(run.data(), run.size(), 910) && g.state() == DeviceState::Running);
+  CHECK(!g.handle(run.data(), run.size(), 915));  // ... and inside it duplicates are refused as before
 }
 
 static void test_guard_estop_and_invalid_burst() {
@@ -248,7 +315,9 @@ int main(int argc, char** argv) {
   test_cobs_long();
   test_sequence();
   test_guard_run_clamp_dup_stale();
+  test_guard_fast_clock();
   test_guard_timeout_park_reset();
+  test_guard_new_session();
   test_guard_estop_and_invalid_burst();
   test_guard_actuators_valves_inputs();
   printf("%d checks, %d failed\n", g_checks, g_failed);

@@ -1,25 +1,25 @@
-# The open live format ("4DLIVE")
+# The open live format ("5DLIVE")
 
 For anything that has no telemetry of its own: a VR experience made in Godot, Unity or Unreal, a
 simulator of your own, a ride film player, a show controller. The experience sends what the
-audience should feel; `fourdvr live run --source open` turns it into platform motion, effects and
+audience should feel; `5dx live run --source open` turns it into platform motion, effects and
 bass — through the same cueing, the same limits and the same safety as game telemetry.
 
 * **Transport:** UDP, one message per datagram, to the computer that runs the live show, port
   **47010** (changeable). Send 30 to 120 messages a second; 60 is a good number.
 * **Message:** one JSON object, UTF-8, at most 4096 bytes.
-* **Every key but `"4dlive"` is optional.** A message that is not valid is refused as a whole and
+* **Every key but `"5dlive"` is optional.** A message that is not valid is refused as a whole and
   counted; the show carries on with the last good one and rests if nothing good arrives for a
   quarter of a second.
 
-Ready senders: `fourdvr live sender godot`, `fourdvr live sender unity`, `fourdvr live sender python`
-(add `-o FOLDER` to write the file). Check with `fourdvr live monitor --source open`.
+Ready senders: `5dx live sender godot`, `5dx live sender unity`, `5dx live sender python`
+(add `-o FOLDER` to write the file). Check with `5dx live monitor --source open`.
 
 ## Keys
 
 | Key | Value | Meaning |
 |---|---|---|
-| `4dlive` | `1` | **required**: the format's version |
+| `5dlive` | `1` | **required**: the format's version |
 | `accel` | three numbers, m/s² | what a passenger feels beyond resting weight: **surge** (+ forwards), **sway** (+ to the left), **heave** (+ upwards). Zero when standing still or cruising straight on level ground |
 | `accel_g` | three numbers, g | the same in g (instead of `accel`) |
 | `velocity` | three numbers, m/s | instead of `accel`: the vehicle's velocity in its own axes (forwards, to the left, upwards). The acceleration is worked out here, including what turning adds (speed × turning rate) |
@@ -39,7 +39,7 @@ Ready senders: `fourdvr live sender godot`, `fourdvr live sender unity`, `fourdv
 | `scent` | integer | which cartridge a stated `scent` level means |
 | `strobe_hz` | number | flash rate of a stated `strobe` (the venue's ceiling applies) |
 | `t` | seconds | the sender's own clock; used for `velocity` and for hit detection instead of the arrival time |
-| `seat` | text | **interactive mode only** (new in 3.3): the seat this message is for. `fourdvr play run` gives each seat its own motion and effects from the messages that name it ([PLAY.md](PLAY.md) §6); a live show (`fourdvr live`) ignores the key |
+| `seat` | text | **interactive mode only**: the seat this message is for. `5dx play run` gives each seat its own motion and effects from the messages that name it ([PLAY.md](PLAY.md) §6); a live show (`5dx live`) ignores the key |
 
 A stated `strobe` is ignored unless the venue has switched it on (`[rules] strobe = true`): a
 program outside the venue's control does not get to flash lights at an audience by default.
@@ -49,7 +49,7 @@ if it is higher.
 ## Example
 
 ```json
-{"4dlive": 1, "t": 12.35,
+{"5dlive": 1, "t": 12.35,
  "accel": [1.2, -0.4, 0.0], "rates": [0.0, 0.02, 0.31],
  "speed": 14.0, "rpm": 3200, "rpm_max": 7000, "throttle": 0.8,
  "rumble": 0.2, "effects": {"rain": 0.6}, "active": true}
@@ -68,7 +68,7 @@ engines use other axes:
 
 The printed Godot and Unity senders do this conversion. They follow the engines' documented
 conventions and were **not run inside the engines** for this release: check each direction once
-with `fourdvr live monitor --source open` (it says "braking", "pushed left", "nose turning left" …),
+with `5dx live monitor --source open` (it says "braking", "pushed left", "nose turning left" …),
 and turn what is the other way round with `--axis NAME=-1`.
 
 ## What the format deliberately cannot do

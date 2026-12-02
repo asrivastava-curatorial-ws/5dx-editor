@@ -18,24 +18,24 @@ import pytest
 from websockets.asyncio.server import serve
 
 from controller_helpers import ROOT, SIM, FakeClock, demo_samples, make_runtime, run_for
-from fourdvr_fx import BassTrack, Cue, EffectsDocument
-from fourdvr_fx.dmx import CaptureOutput
-from fourdvr_fx.embed import attach_effects
-from fourdvr_fx.patch import load_patch
-from fourdvr_fx.service import EffectsService
-from fourdvr_motion import motionfile
-from fourdvr_motion.app import ControllerApp
-from fourdvr_motion.config import (
+from fivedx_fx import BassTrack, Cue, EffectsDocument
+from fivedx_fx.dmx import CaptureOutput
+from fivedx_fx.embed import attach_effects
+from fivedx_fx.patch import load_patch
+from fivedx_fx.service import EffectsService
+from fivedx_motion import motionfile
+from fivedx_motion.app import ControllerApp
+from fivedx_motion.config import (
     ControllerConfig,
     ControllerConfigError,
     EffectsSettings,
     PlatformEntry,
     load_controller_config,
 )
-from fourdvr_motion.effects_link import EffectsLink
-from fourdvr_motion.platform_config import load_platform_config
-from fourdvr_motion.protocol import PROTOCOL_ID, make_message
-from fourdvr_motion.runtime import Phase
+from fivedx_motion.effects_link import EffectsLink
+from fivedx_motion.platform_config import load_platform_config
+from fivedx_motion.protocol import PROTOCOL_ID, make_message
+from fivedx_motion.runtime import Phase
 
 PATCH = ROOT / "config" / "effects" / "patch.example.toml"
 IDS = ["PLATFORM-01", "PLATFORM-02"]
@@ -162,7 +162,7 @@ def test_programme_without_effects_and_broken_effects_play_motion_only(platform_
     rts, link, cap, _sha = rig(platform_cfg, tmp_path / "bad", clock, None)
     header = motionfile.build_header(programme_id=1, duration_s=6.0, sample_rate_hz=100.0,
                                      video={"sha256": "c" * 64}, generation={})
-    header["effects"] = {"format": "4D-VR-THEATRE-EFFECTS", "version": "1.0.0", "duration_s": 6, "tracks": [{"id": "BAD"}]}
+    header["effects"] = {"format": "5dx-effects", "version": "1.0.0", "duration_s": 6, "tracks": [{"id": "BAD"}]}
     bad_sha = motionfile.write_motion(rts[0].cache.path("y"), header, demo_samples(6.0, 100.0))
     rts[0].cache.path("y").rename(rts[0].cache.path(bad_sha))
     start_show(rts, clock, bad_sha, link)

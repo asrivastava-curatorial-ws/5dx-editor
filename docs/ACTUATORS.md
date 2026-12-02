@@ -1,13 +1,16 @@
 # Electric, Hydraulic and Pneumatic Platforms
 
-Since 3.4.0 the show service drives platforms on electric, hydraulic or pneumatic actuators — a
+> A small platform on six RC servos with horns and rods (servo arms) has a guide of its own:
+> [SERVO_ARMS.md](SERVO_ARMS.md).
+
+The show service drives platforms on electric, hydraulic or pneumatic actuators — a
 six-actuator hexapod or a seat on three or two — through an ESP32 board, a device with Modbus TCP or
 a device with a UDP format of its own. This document explains what the software does and what the
 device must do, how to describe a platform in its profile, how to wire the ESP32 board for analog
 set-points, sensors and valves, and how to bring a fluid-power platform up safely.
 
 > **State.** Every combination is tested against simulated devices with simulated actuators of each
-> kind (`fourdvr controller modbus-sim`, `udp-sim`, `esp32-sim --platform`;
+> kind (`5dx controller modbus-sim`, `udp-sim`, `esp32-sim --platform`;
 > `integration/run_actuator_integration.py`), not against real valves, drives or PLCs. The ESP32
 > firmware has not been compiled with the ESP32 tool chain (firmware README). Prove every platform
 > step by step as §7 describes before anybody sits on it.
@@ -54,7 +57,7 @@ Command signals other than 0–10 V (±10 V, 4–20 mA) are set on the amplifier
 with an isolated signal converter after the board. Ready-made example profiles:
 `config/platforms/example-electric-6dof.toml`, `example-hydraulic-6dof.toml` (Modbus TCP),
 `example-pneumatic-3dof.toml` (ESP32, 0–10 V), `example-pneumatic-onoff-3dof.toml` (ESP32, valves),
-`example-electric-2dof.toml` (UDP). Check any profile with `fourdvr controller check-platform`.
+`example-electric-2dof.toml` (UDP). Check any profile with `5dx controller check-platform`.
 
 ## 3. The profile
 
@@ -62,7 +65,7 @@ with an isolated signal converter after the board. Ready-made example profiles:
 [platform]
 actuator = "hydraulic"    # electric (default) | hydraulic | pneumatic
 control = "position"      # position (default): a set-point per actuator | onoff: plain valves
-driver = "modbus_tcp"     # esp32 | modbus_tcp | udp | simulation   (servo_electric: the name before 3.4)
+driver = "modbus_tcp"     # esp32 | modbus_tcp | udp | simulation   (servo_electric is read as esp32)
 address = "tcp://192.168.10.60:502"   # esp32: udp://… or serial://…; modbus_tcp: tcp://host:port; udp: udp://host:port
 ```
 
@@ -73,8 +76,8 @@ on this axis"). A seat on three actuators moves heave, roll and pitch around a g
 pivot (`rotation_centre`); on two, roll and pitch around a fixed pivot.
 
 ```
-fourdvr controller geometry --legs 3 --base-radius 0.45 --neutral-length 0.50   # front + two rear corners
-fourdvr controller geometry --legs 2 --base-radius 0.40 --neutral-length 0.55   # two rear corners
+5dx controller geometry --legs 3 --base-radius 0.45 --neutral-length 0.50   # front + two rear corners
+5dx controller geometry --legs 2 --base-radius 0.40 --neutral-length 0.55   # two rear corners
 ```
 
 print a `[geometry]` to start from; measure the real joints afterwards (CALIBRATION.md).
@@ -99,21 +102,21 @@ movements come through.
 
 ## 4. The ESP32 board: 0–10 V outputs, sensors, valves, ready input
 
-The firmware (1.3.0) is set up in `include/config.h` or with build flags. The board tells the show
+The firmware is set up in `include/config.h` or with build flags. The board tells the show
 service how many actuators it drives and what kind of output it has; a profile that does not fit is
 refused ("CONFIG: the board drives 6 actuators, the profile has 3").
 
 | What | Parts | Wiring (WT32-ETH01) |
 |---|---|---|
-| 0–10 V set-points (`FDVR_OUTPUT_DAC 1`) | GP8403 boards, two channels each, I2C addresses 0x58 (actuators 1–2), 0x59 (3–4), 0x5A (5–6) | SDA IO14, SCL IO15, 3V3/GND; channel 0 → the odd actuator's command input, channel 1 → the even one's. Supply the boards as their data sheet says. `FDVR_DAC_CODE_RETRACTED` / `_EXTENDED` swap the direction |
-| Position sensors (`FDVR_FEEDBACK 1`) | ADS1115 boards, four inputs each, 0x48 (actuators 1–4), 0x49 (5–6) | same I2C bus; a 4–20 mA sensor through a 150 Ω precision resistor to GND (0.6–3.0 V); a 0–10 V sensor through a divider to at most 3.3 V. Measure the raw values at both ends at commissioning (`FDVR_SENSOR_RAW_RETRACTED` / `_EXTENDED`); outside `FDVR_SENSOR_RAW_MIN_VALID … MAX_VALID` is a FEEDBACK fault (4–20 mA: a broken wire reads below 3.6 mA) |
-| Valve outputs (`FDVR_OUTPUT_VALVES 1`) | a low-side driver per valve (MOSFET module or a ULN2803-type array with free-wheeling diodes), solenoids on their own 24 V supply | IO2, IO4, IO12 for three cylinders (`FDVR_OUTPUT_PINS`); high = extend (`FDVR_VALVE_ACTIVE_HIGH`). IO2 and IO12 are boot pins: the driver inputs must not pull them high at power-on |
-| Supply / drive ready (`FDVR_READY_PIN 39`) | a voltage-free contact: pressure switch, power unit "ready", drive "ready" | contact from 3V3 to IO39, 10 kΩ from IO39 to GND: a broken wire reads "not ready". Lost for 50 ms while running or holding: a SUPPLY fault, the platform parks |
+| 0–10 V set-points (`FIVEDX_OUTPUT_DAC 1`) | GP8403 boards, two channels each, I2C addresses 0x58 (actuators 1–2), 0x59 (3–4), 0x5A (5–6) | SDA IO14, SCL IO15, 3V3/GND; channel 0 → the odd actuator's command input, channel 1 → the even one's. Supply the boards as their data sheet says. `FIVEDX_DAC_CODE_RETRACTED` / `_EXTENDED` swap the direction |
+| Position sensors (`FIVEDX_FEEDBACK 1`) | ADS1115 boards, four inputs each, 0x48 (actuators 1–4), 0x49 (5–6) | same I2C bus; a 4–20 mA sensor through a 150 Ω precision resistor to GND (0.6–3.0 V); a 0–10 V sensor through a divider to at most 3.3 V. Measure the raw values at both ends at commissioning (`FIVEDX_SENSOR_RAW_RETRACTED` / `_EXTENDED`); outside `FIVEDX_SENSOR_RAW_MIN_VALID … MAX_VALID` is a FEEDBACK fault (4–20 mA: a broken wire reads below 3.6 mA) |
+| Valve outputs (`FIVEDX_OUTPUT_VALVES 1`) | a low-side driver per valve (MOSFET module or a ULN2803-type array with free-wheeling diodes), solenoids on their own 24 V supply | IO2, IO4, IO12 for three cylinders (`FIVEDX_OUTPUT_PINS`); high = extend (`FIVEDX_VALVE_ACTIVE_HIGH`). IO2 and IO12 are boot pins: the driver inputs must not pull them high at power-on |
+| Supply / drive ready (`FIVEDX_READY_PIN 39`) | a voltage-free contact: pressure switch, power unit "ready", drive "ready" | contact from 3V3 to IO39, 10 kΩ from IO39 to GND: a broken wire reads "not ready". Lost for 50 ms while running or holding: a SUPPLY fault, the platform parks |
 | Drive enable, e-stop monitor | as before | ESP32_PROTOCOL.md §5 |
 
 Build environments: `wt32-eth01-analog` (six 0–10 V outputs, sensors, ready input; add
-`-D FDVR_AXES=3` for a seat), `wt32-eth01-valves` (three valves, ready input; add
-`-D FDVR_FEEDBACK=1` with position sensors). The firmware refuses to build when a pin is used twice
+`-D FIVEDX_AXES=3` for a seat), `wt32-eth01-valves` (three valves, ready input; add
+`-D FIVEDX_FEEDBACK=1` with position sensors). The firmware refuses to build when a pin is used twice
 or is one of the Ethernet chip's.
 
 ## 5. Supervision: following error and faults
@@ -186,22 +189,22 @@ the profile (an electric drive, a hydraulic or pneumatic cylinder with its delay
 stroke time):
 
 ```
-fourdvr controller modbus-sim --platform hydraulic.toml --port 1502     # profile address: tcp://127.0.0.1:1502
-fourdvr controller udp-sim    --platform electric-2dof.toml --port 7408 # udp://127.0.0.1:7408
-fourdvr controller esp32-sim  --platform pneumatic-3dof.toml --port 47000
+5dx controller modbus-sim --platform hydraulic.toml --port 1502     # profile address: tcp://127.0.0.1:1502
+5dx controller udp-sim    --platform electric-2dof.toml --port 7408 # udp://127.0.0.1:7408
+5dx controller esp32-sim  --platform pneumatic-3dof.toml --port 47000
 ```
 
-Then run the show service against them (`fourdvr controller run`, or `fourdvr live run` with
+Then run the show service against them (`5dx controller run`, or `5dx live run` with
 `--platform`) exactly as against the real device.
 
 **First power-on of a fluid-power platform** — with a second person at the emergency stop, the
 platform empty and the area guarded:
 
-1. Profile: `fourdvr controller check-platform` must say "configuration OK"; check the reach
+1. Profile: `5dx controller check-platform` must say "configuration OK"; check the reach
    table against the real cylinders.
 2. Device alone, without the show service: at reduced pressure, move each cylinder by hand from
    the amplifier's or PLC's own commissioning tool. Check the direction, the end positions and the
-   sensor readings (ESP32: `FDVR_SENSOR_RAW_*`; Modbus: `positions_range`).
+   sensor readings (ESP32: `FIVEDX_SENSOR_RAW_*`; Modbus: `positions_range`).
 3. Pull the link (unplug the network cable): the device must park by itself.
 4. Show service with `pause_behaviour = "hold"`, reduced `limits` and the platform's own speed
    limits low: SYNC, then a gentle programme. Watch `following_error_mm` in the status: it should

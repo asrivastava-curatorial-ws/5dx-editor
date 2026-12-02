@@ -16,14 +16,14 @@ import pytest
 from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect
 
-from fourdvr_fx.dmx import CaptureOutput
-from fourdvr_play import cli
-from fourdvr_play.bots import Bots
-from fourdvr_play.client import PlayClient, PlayClientError
-from fourdvr_play.config import EXAMPLE, load_play_config
-from fourdvr_play.engine import PlayEngine
-from fourdvr_play.hub import Hub, To
-from fourdvr_play.server import PlayServer
+from fivedx_fx.dmx import CaptureOutput
+from fivedx_play import cli
+from fivedx_play.bots import Bots
+from fivedx_play.client import PlayClient, PlayClientError
+from fivedx_play.config import EXAMPLE, load_play_config
+from fivedx_play.engine import PlayEngine
+from fivedx_play.hub import Hub, To
+from fivedx_play.server import PlayServer
 from play_helpers import KEY, PROFILE, make_cfg
 
 BLOCKS = [{"id": "hit", "type": "on_event", "event": "hit", "then": ["jolt", "pts"]},
@@ -152,12 +152,12 @@ def test_a_whole_session_over_the_network(show: Show) -> None:
         udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)       # seat A2's telemetry, the open live format over UDP
         try:
             for _ in range(60):
-                udp.sendto(json.dumps({"4dlive": 1, "seat": "A2", "accel": [2.0, 0.0, 0.0], "speed": 12.0}).encode(),
+                udp.sendto(json.dumps({"5dlive": 1, "seat": "A2", "accel": [2.0, 0.0, 0.0], "speed": 12.0}).encode(),
                            ("127.0.0.1", show.server.port))
                 time.sleep(0.01)
             udp.sendto(b"not json", ("127.0.0.1", show.server.port))
-            udp.sendto(json.dumps({"4dlive": 1, "seat": "Z9"}).encode(), ("127.0.0.1", show.server.port))
-            udp.sendto(json.dumps({"4dlive": 1, "accel": [1, 0, 0]}).encode(), ("127.0.0.1", show.server.port))
+            udp.sendto(json.dumps({"5dlive": 1, "seat": "Z9"}).encode(), ("127.0.0.1", show.server.port))
+            udp.sendto(json.dumps({"5dlive": 1, "accel": [1, 0, 0]}).encode(), ("127.0.0.1", show.server.port))
         finally:
             udp.close()
         assert wait_until(lambda: show.server.telemetry == 60 and show.server.telemetry_bad == 3)
@@ -299,12 +299,12 @@ def test_the_godot_addon_is_written_into_a_project(tmp_path: Path, capsys: pytes
     assert "is not a Godot project" in capsys.readouterr().err
     (tmp_path / "project.godot").write_text("config_version=5\n", encoding="utf-8")
     assert cli.main(["addon", "-o", str(tmp_path)]) == 0
-    addon = tmp_path / "addons" / "fourd_theatre"
+    addon = tmp_path / "addons" / "fivedx"
     names = sorted(p.relative_to(addon).as_posix() for p in addon.rglob("*") if p.is_file())
-    assert names == ["README.md", "example/fourd_example.gd", "fourd.gd", "fourd_link.gd", "fourd_seat_motion.gd",
+    assert names == ["README.md", "example/fivedx_example.gd", "fivedx.gd", "fivedx_link.gd", "fivedx_seat_motion.gd",
                      "plugin.cfg", "plugin.gd"]
     assert 'script="plugin.gd"' in (addon / "plugin.cfg").read_text() and "wrote 7 files" in capsys.readouterr().out
-    link = (addon / "fourd_link.gd").read_text(encoding="utf-8")
+    link = (addon / "fivedx_link.gd").read_text(encoding="utf-8")
     assert "const PROTOCOL := 1" in link and "\t" in link                  # GDScript is indented with tabs: kept as they are
     assert cli.main(["addon", "-o", str(tmp_path)]) == 0                    # again: the files are written over
 

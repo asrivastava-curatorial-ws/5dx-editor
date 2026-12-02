@@ -1,13 +1,13 @@
 # Streaming: a video from this computer to any device
 
-`fourdvr stream` offers videos to the devices on the venue's network — phones, tablets, computers,
+`5dx stream` offers videos to the devices on the venue's network — phones, tablets, computers,
 televisions, the browsers of VR headsets — and keeps them **in step**: everybody who has the page
 open sees the same moment of the video, and that moment can be the one the theatre's show is at.
 
 ```
                          one computer                                  the network                  any device
 ┌───────────────────────────────────────────────────────┐
-│ fourdvr stream serve FOLDER                            │   http://SERVER:8080/          ┌─ phone, tablet, PC, TV: a browser
+│ 5dx stream serve FOLDER                            │   http://SERVER:8080/          ┌─ phone, tablet, PC, TV: a browser
 │   the files, as they are (byte ranges, no re-encoding) │ ─────────────────────────────► ├─ headset: its browser (VR over https)
 │   one clock for all viewers                            │   /media/NAME  (no clock)      └─ any player by address: VLC, mpv …
 │   operator's page · or: follows the Control Server     │
@@ -18,7 +18,7 @@ It is a part of the same program and needs nothing beyond the smallest installat
 or the AppImage): the server uses Python's standard library only. Making a test video and
 converting videos need the workstation packages.
 
-**What it is for, and what not.** The VR Player keeps its own copy of each programme, checked by
+**What it is for, and what not.** 5Dx Player keeps its own copy of each programme, checked by
 checksum: for the headsets of the theatre that stays the most robust way, because nothing then
 depends on the network *during* the show. Streaming is for everything else — the companion without
 a headset, a wall screen in the foyer, a class with tablets, a second hall — and for headsets when
@@ -33,8 +33,8 @@ Contents: [1 Try it](#1-try-it-in-two-minutes) · [2 Will the network carry it?]
 ## 1. Try it in two minutes
 
 ```bash
-fourdvr stream test-video -o test.mp4                 # a clock, a sweeping bar, a beep on every second
-fourdvr stream serve test.mp4
+5dx stream test-video -o test.mp4                 # a clock, a sweeping bar, a beep on every second
+5dx stream serve test.mp4
 ```
 
 ```
@@ -82,8 +82,8 @@ other request within 10 ms.
 Two tools answer the question for a particular video and a particular network:
 
 ```bash
-fourdvr stream check ride.mp4 --viewers 50 --network 800      # what it asks; exit code 1 if that is too much
-fourdvr stream probe http://SERVER:8080/media/ride.mp4 --viewers 50     # 50 simulated viewers, 20 seconds
+5dx stream check ride.mp4 --viewers 50 --network 800      # what it asks; exit code 1 if that is too much
+5dx stream probe http://SERVER:8080/media/ride.mp4 --viewers 50     # 50 simulated viewers, 20 seconds
 ```
 
 `probe` opens that many connections and takes the video the way players do — a few seconds ahead,
@@ -111,7 +111,7 @@ Without it, projection and stereo are guessed from the name (`360`, `180`, `vr18
 a side-by-side sphere, a large square an over-under sphere). For a single file: `--projection`,
 `--stereo`.
 
-**What a browser plays** is decided by the device, not by this program. `fourdvr stream check`
+**What a browser plays** is decided by the device, not by this program. `5dx stream check`
 says it for each file:
 
 | File | In browsers |
@@ -123,9 +123,9 @@ says it for each file:
 | MKV, AVI, MPEG-TS, ProRes, anything else | not in browsers — but any player plays it from its address (below) |
 
 ```bash
-fourdvr stream prepare ride.mov -o ride.mp4                     # nothing re-encoded: seconds
-fourdvr stream prepare ride.mkv -o ride.mp4 --transcode --height 2160 --bitrate 18     # H.264 + AAC: slow
-fourdvr stream prepare ride.mkv -o ride.mp4 --transcode --print-ffmpeg                 # the ffmpeg command instead
+5dx stream prepare ride.mov -o ride.mp4                     # nothing re-encoded: seconds
+5dx stream prepare ride.mkv -o ride.mp4 --transcode --height 2160 --bitrate 18     # H.264 + AAC: slow
+5dx stream prepare ride.mkv -o ride.mp4 --transcode --print-ffmpeg                 # the ffmpeg command instead
 ```
 
 Without `--transcode` the picture and sound are copied bit for bit into an MP4 whose index is at
@@ -179,13 +179,13 @@ the one furthest off, how many are loading, megabits going out, and each device 
 figures. The same from a script:
 
 ```bash
-export FOURDVR_STREAM_KEY=…
-fourdvr stream control play ride_360.mp4 --loop --url http://SERVER:8080
-fourdvr stream control seek --position 95
-fourdvr stream control pause | resume | stop | status
+export FIVEDX_STREAM_KEY=…
+5dx stream control play ride_360.mp4 --loop --url http://SERVER:8080
+5dx stream control seek --position 95
+5dx stream control pause | resume | stop | status
 ```
 
-`fourdvr stream serve film.mp4 --play --loop` starts the show at once: a server for a foyer screen
+`5dx stream serve film.mp4 --play --loop` starts the show at once: a server for a foyer screen
 needs no operator.
 
 More viewers than `--max-viewers` (default 100) are refused with a message, so that a full room does
@@ -194,8 +194,8 @@ not spoil the picture for everybody.
 ## 5. In step with the theatre's show
 
 ```bash
-fourdvr stream serve /srv/programmes --follow http://192.168.10.2:8080 \
-        --user stream --password-file /etc/fourdvr-motion/stream.password
+5dx stream serve /srv/programmes --follow http://192.168.10.2:8080 \
+        --user stream --password-file /etc/fivedx-motion/stream.password
 ```
 
 With `--follow` the timeline is not an operator's but the **Control Server's**: when the theatre
@@ -211,10 +211,10 @@ that is early enough).
 
    ```bash
    # on the Control Server's computer (with its own configuration file):
-   printf '%s\n' 'a-long-password' | fourdvr-server -c server.toml user add stream --role VIEWER --password-stdin
+   printf '%s\n' 'a-long-password' | 5dx-server -c server.toml user add stream --role VIEWER --password-stdin
    # on the stream server's computer:
-   printf '%s\n' 'a-long-password' | sudo tee /etc/fourdvr-motion/stream.password >/dev/null
-   sudo chown fourdvr-motion: /etc/fourdvr-motion/stream.password && sudo chmod 600 /etc/fourdvr-motion/stream.password
+   printf '%s\n' 'a-long-password' | sudo tee /etc/fivedx-motion/stream.password >/dev/null
+   sudo chown fivedx-motion: /etc/fivedx-motion/stream.password && sudo chmod 600 /etc/fivedx-motion/stream.password
    ```
 2. The programme's video must be among the served files. It is found by the `programme_id` in
    `stream.toml`, else by the checksum the Control Server has for the programme's video, else by
@@ -225,7 +225,7 @@ that is early enough).
 If the Control Server does not answer for ten seconds, the stream stops — as the platforms do.
 The stream's own operator page shows the viewers but cannot interfere with the theatre's show.
 
-Measured with the Control Server 1.0.0, a show service with a simulated platform and two browsers:
+Measured with the Control Server, a show service with a simulated platform and two browsers:
 the stream's timeline within 2 ms of the Control Server's; the browsers within 30 ms of the Control
 Server's position; after PAUSE on the same frame.
 
@@ -237,8 +237,8 @@ the video for both eyes, each with its half of a stereo frame), and a phone's mo
 around by turning the phone). For those:
 
 ```bash
-fourdvr stream cert -o /etc/fourdvr-motion/stream                # a certificate of your own (needs the openssl program)
-fourdvr stream serve … --cert /etc/fourdvr-motion/stream/stream.crt --cert-key /etc/fourdvr-motion/stream/stream.key
+5dx stream cert -o /etc/fivedx-motion/stream                # a certificate of your own (needs the openssl program)
+5dx stream serve … --cert /etc/fivedx-motion/stream/stream.crt --cert-key /etc/fivedx-motion/stream/stream.key
 ```
 
 A certificate one has made oneself is unknown to browsers: each device says so once and lets its
@@ -253,15 +253,15 @@ control loop is never involved) or on any other computer of the network that has
 
 ```bash
 sudo install -d -m 0755 /srv/programmes                         # the videos, and stream.toml
-sudo install -m 0644 deploy/systemd/fourdvr-stream.service /etc/systemd/system/
-sudoedit /etc/systemd/system/fourdvr-stream.service             # the folder, the port, --follow or not
-sudo systemctl daemon-reload && sudo systemctl enable --now fourdvr-stream
-sudo journalctl -u fourdvr-stream -f                            # the addresses, then a line whenever something happens
+sudo install -m 0644 deploy/systemd/fivedx-stream.service /etc/systemd/system/
+sudoedit /etc/systemd/system/fivedx-stream.service             # the folder, the port, --follow or not
+sudo systemctl daemon-reload && sudo systemctl enable --now fivedx-stream
+sudo journalctl -u fivedx-stream -f                            # the addresses, then a line whenever something happens
 ```
 
 Open the server's TCP port (8080) for the viewers' network. The server has no user accounts: keep
 it on the venue's own network, and treat the operator's key like a password (set a lasting one with
-`--key` or the environment variable `FOURDVR_STREAM_KEY`; without it a new one is made at every
+`--key` or the environment variable `FIVEDX_STREAM_KEY`; without it a new one is made at every
 start).
 
 ## 8. What was tested, and what was not
@@ -287,7 +287,7 @@ server process, real browsers and the real Control Server):
 * **VR mode (WebXR) in a headset's browser** and **look-around by a phone's sensors**: the
   mathematics is tested, the devices are not;
 * a real network: Wi-Fi with a room full of devices is where streaming succeeds or fails — measure
-  yours with `fourdvr stream probe` before the visitors do;
+  yours with `5dx stream probe` before the visitors do;
 * H.264 playback in a browser (the test browser has only the open codecs; the test videos use VP8
   and VP9).
 
@@ -296,11 +296,11 @@ server process, real browsers and the real Control Server):
 | What you see | What it means |
 |---|---|
 | a device shows *Waiting for the show* | nothing is playing — or, with `--follow`, the note under it says why (the Control Server does not answer, a programme's video is missing) |
-| *This device cannot play this video* | its browser lacks the codec: `fourdvr stream check`, then `prepare --transcode` |
+| *This device cannot play this video* | its browser lacks the codec: `5dx stream check`, then `prepare --transcode` |
 | picture but no sound, *Sound is off* | the page started by itself, or the browser wants a tap: tap *Sound* |
-| *loading* again and again on some devices | their network does not carry the bitrate: `fourdvr stream probe` from where they are; fewer devices per access point, or a lower bitrate |
+| *loading* again and again on some devices | their network does not carry the bitrate: `5dx stream probe` from where they are; fewer devices per access point, or a lower bitrate |
 | a device is steadily *N ms behind* | a slow decoder (a 4K video on an old phone): a smaller version of the video |
-| the start takes long, jumps take long | the file's index is at its end: `fourdvr stream prepare` |
+| the start takes long, jumps take long | the file's index is at its end: `5dx stream prepare` |
 | no *VR* button in a headset's browser, no look-around by turning the phone | the page came over plain http: §6 |
 | a 360° video is shown flat, or the other way round | `projection` / `stereo` in `stream.toml` (or `--projection`, `--stereo`) |
 | *the server does not let this device in* | `--max-viewers` is reached |

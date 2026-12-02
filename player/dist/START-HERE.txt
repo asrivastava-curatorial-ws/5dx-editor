@@ -1,0 +1,33 @@
+5Dx Player - on a PC (Windows or Linux)
+===============================================
+
+The player shows the theatre's videos in step with the motion platforms. The Control Server
+(5Dx Editor) says what plays and when; the player downloads each video once and keeps it.
+
+1. Put this folder anywhere (for example C:\5DxPlayer or ~/5DxPlayer).
+
+2. Its configuration: copy the setup file the Editor wrote for this player next to the program
+   and name it config.json. On the theatre computer:
+
+       5dx theatre players          (writes ~/5Dx/theatre/players/VR-01.json ...)
+
+   VR-01.json becomes config.json in this folder. Each player needs its own file (VR-01, VR-02 ...).
+
+3. Start it:
+   Screen or projector    5Dx Player.exe               (Linux: ./5dx-player.x86_64)
+   PC VR headset          5Dx Player - PC VR.bat       (Linux: ./5dx-player-pcvr.sh)
+                          with the headset's OpenXR runtime running (SteamVR, Meta Quest Link ...)
+   A dome                 add "mode": "dome" to config.json (CONFIGURATION.md: the dome settings)
+
+4. The player appears in the Control Server window. Videos you add there are downloaded by every
+   player before they can play; videos you remove there are deleted from the players.
+
+Keys: F11 full screen / window, Esc window, F3 diagnostics, drag the picture to look around a
+180/360 video, 1-4 answer a question, A-D the seat's buttons (interactive shows).
+
+MP4 on a PC: H.264 (not H.265). VP8/VP9 in .webm or .mkv and Ogg Theora (.ogv) play too.
+Where the files are kept: Windows %APPDATA%\5DxPlayer\media, Linux ~/.local/share/5DxPlayer/media
+(or "library_dir" in config.json).
+
+Documentation: README.md, INSTALL.md and CONFIGURATION.md of the player's source package.
+Licences: LICENSE and THIRD_PARTY.md in this folder.

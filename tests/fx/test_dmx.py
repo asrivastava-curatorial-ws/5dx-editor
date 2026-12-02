@@ -8,32 +8,32 @@ import uuid
 
 import pytest
 
-from fourdvr_fx import dmx
+from fivedx_fx import dmx
 
 
 def test_sacn_data_packet_layout() -> None:
     cid = uuid.UUID("00112233-4455-6677-8899-aabbccddeeff").bytes
     data = bytes(range(256)) * 2
-    pkt = dmx.build_sacn_data(cid, "4D VR Theatre", 300, data, sequence=7, priority=120)
+    pkt = dmx.build_sacn_data(cid, "5Dx", 300, data, sequence=7, priority=120)
     assert len(pkt) == 638                                                   # full 512-slot E1.31 packet
     assert pkt[:4] == b"\x00\x10\x00\x00" and pkt[4:16] == b"ASC-E1.17\x00\x00\x00"
     assert struct.unpack_from("!H", pkt, 16)[0] == 0x7000 | (638 - 16)       # root PDU length
     assert struct.unpack_from("!I", pkt, 18)[0] == 4 and pkt[22:38] == cid
     assert struct.unpack_from("!H", pkt, 38)[0] == 0x7000 | (638 - 38)       # framing PDU length
-    assert struct.unpack_from("!I", pkt, 40)[0] == 2 and pkt[44:57] == b"4D VR Theatre" and pkt[57] == 0
+    assert struct.unpack_from("!I", pkt, 40)[0] == 2 and pkt[44:47] == b"5Dx" and pkt[47] == 0
     assert pkt[108] == 120 and pkt[111] == 7 and pkt[112] == 0 and struct.unpack_from("!H", pkt, 113)[0] == 300
     assert struct.unpack_from("!H", pkt, 115)[0] == 0x7000 | (638 - 115)     # DMP PDU length
     assert pkt[117] == 0x02 and pkt[118] == 0xA1 and struct.unpack_from("!HHH", pkt, 119) == (0, 1, 513)
     assert pkt[125] == 0 and pkt[126:] == data                               # start code 0 + slots
     frame = dmx.parse_sacn(pkt)
     assert frame is not None and (frame.universe, frame.sequence, frame.priority, frame.data) == (300, 7, 120, data)
-    assert frame.source == "4D VR Theatre" and not frame.terminated
+    assert frame.source == "5Dx" and not frame.terminated
     assert dmx.parse_sacn(dmx.build_sacn_data(cid, "x", 1, data, 0, options=dmx.SACN_OPT_TERMINATED)).terminated
     assert dmx.sacn_multicast_address(300) == "239.255.1.44" and dmx.sacn_multicast_address(1) == "239.255.0.1"
     assert dmx.parse_sacn(pkt[:100]) is None and dmx.parse_sacn(b"\x00" * 638) is None
     with pytest.raises(ValueError):
         dmx.build_sacn_data(cid, "x", 0, data, 0)
-    disc = dmx.build_sacn_discovery(cid, "4D VR Theatre", [3, 1, 2])
+    disc = dmx.build_sacn_discovery(cid, "5Dx", [3, 1, 2])
     assert struct.unpack_from("!I", disc, 18)[0] == 8 and struct.unpack_from("!I", disc, 40)[0] == 2
     assert struct.unpack_from("!I", disc, 114)[0] == 1 and disc[120:] == b"\x00\x01\x00\x02\x00\x03"
     assert dmx.parse_sacn(disc) is None
@@ -86,7 +86,7 @@ def test_sacn_output_reaches_a_receiver_and_terminates() -> None:
         assert _wait(lambda: rx.packets >= 6)
         assert rx.channel(1, 1) == 255 and rx.channel(1, 512) == 7 and rx.channel(2, 100) == 128
         snap = rx.snapshot()
-        assert snap[1].priority == 150 and snap[1].sequence == 2 and snap[1].source == "4D VR Theatre"
+        assert snap[1].priority == 150 and snap[1].sequence == 2 and snap[1].source == "5Dx"
         out.close()
         assert _wait(lambda: rx.snapshot()[1].terminated and rx.snapshot()[2].terminated)
         assert rx.channel(1, 1) == 0                                         # dark frame with the termination

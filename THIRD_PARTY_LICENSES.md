@@ -1,6 +1,6 @@
 # Third-party components
 
-Extended 4D Editor itself is MIT-licensed (LICENSE). It uses the following components. When it
+5Dx Editor itself is MIT-licensed (LICENSE). It uses the following components. When it
 is installed with pip, they come from PyPI under their own licences; the AppImage redistributes
 them, each with its licence text in its `*.dist-info` directory or package folder
 (`usr/python/lib/python3.12/site-packages` inside the image), and the two scene models described
@@ -12,6 +12,11 @@ below.
 | NumPy | numerics | BSD-3-Clause | all |
 | Pydantic (pydantic-core, annotated-types, typing-extensions, typing-inspection) | server protocol messages | MIT (typing-extensions: PSF) | show service |
 | websockets | connection to the Control Server | BSD-3-Clause | show service |
+| FastAPI, Starlette, annotated-doc | the Control Server's HTTP and WebSocket interface | MIT, BSD-3-Clause, MIT | Control Server (`[server]`, `[studio]`) |
+| Uvicorn, h11, click | the Control Server's web server | BSD-3-Clause, MIT, BSD-3-Clause | Control Server |
+| AnyIO, idna | asynchronous input/output for Starlette | MIT, BSD-3-Clause | Control Server |
+| SQLAlchemy | the Control Server's database (SQLite) | MIT | Control Server |
+| OpenTelemetry API (`opentelemetry-api`) | required by FastAPI; only the interface: without an SDK and an exporter (neither is installed) it records and sends nothing | Apache-2.0 | Control Server |
 | SciPy | filters, resampling | BSD-3-Clause | Editor / extraction |
 | OpenCV (`opencv-python-headless`), with its bundled FFmpeg (LGPL build) | video decoding, feature tracking | Apache-2.0 (FFmpeg: LGPL-2.1-or-later) | Editor / extraction |
 | Qt for Python (`PySide6-Essentials`, `shiboken6`) and Qt 6 | desktop application | LGPL-3.0 (also GPL / commercial) | Editor |
@@ -24,15 +29,15 @@ below.
 | FlatBuffers, Protocol Buffers (`flatbuffers`, `protobuf`), `packaging` | required by ONNX Runtime | Apache-2.0, BSD-3-Clause, Apache-2.0 or BSD-2-Clause | with ONNX Runtime |
 | kaldi-native-fbank | sound features (mel filter bank) for the sound model | Apache-2.0 | Editor / extraction (scene detection) |
 | ONNX (`onnx`) | writing the picture model's file when the models are built | Apache-2.0 | building the models only; not in the AppImage |
-| JetBrains Mono (Regular, Medium, Bold; v2.304) | user-interface font, in `src/fourdvr_studio/gui/fonts/` | SIL Open Font License 1.1 (`OFL.txt` next to the fonts) | Editor |
-| Open Fixture Library (fixture definitions as of 2026-11-11, commit 65ca2a42; `src/fourdvr_fx/data/ofl-fixtures.json.xz`) | the fixture library: channels and modes of real DMX devices | MIT (`OFL-LICENSE.txt` next to the file) | all (fixture library) |
+| JetBrains Mono (Regular, Medium, Bold; v2.304) | user-interface font, in `src/fivedx_studio/gui/fonts/` | SIL Open Font License 1.1 (`OFL.txt` next to the fonts) | Editor |
+| Open Fixture Library (fixture definitions as of 2026-11-11, commit 65ca2a42; `src/fivedx_fx/data/ofl-fixtures.json.xz`) | the fixture library: channels and modes of real DMX devices | MIT (`OFL-LICENSE.txt` next to the file) | all (fixture library) |
 | AppImage type-2 runtime | start-up code of the AppImage | MIT | AppImage only |
 | python-build-standalone | the Python inside the AppImage | Python: PSF; build scripts: MPL-2.0; bundled libraries under their own licences (`usr/python/lib/python3.12/LICENSE.txt` and the distribution's licence files) | AppImage only |
 | libxcb utility libraries, libxkbcommon (Ubuntu 20.04 builds) | Qt's X11 platform plugin on minimal systems | MIT / X11 (`usr/share/doc/` inside the image) | AppImage only |
 
 ## The scene models
 
-Two neural-network models are inside the AppImage (`site-packages/fourdvr_extractor/models`, with
+Two neural-network models are inside the AppImage (`site-packages/fivedx_extractor/models`, with
 `LICENSES.txt` and a manifest of their origin). They are not in the source package;
 `packaging/models/build_models.py` downloads them from their publishers and converts them
 (docs/SCENE_DETECTION.md §5).
@@ -47,6 +52,20 @@ pairs; YouTube sound clips). This project did not train or change them. If the p
 training data matters for your use, read the publishers' documentation; the models can be left
 out (delete the folder, or build the AppImage with `WITHOUT_MODELS=1`): the program then works
 as before, without scene detection.
+
+## The firmware
+
+Nothing of the following is in this package: PlatformIO fetches it when the firmware is built
+(`firmware/esp32-actuator-bridge`), and a firmware image built that way contains it.
+
+| Component | Used for | Licence |
+|---|---|---|
+| Arduino core for the ESP32 (`espressif32` platform) with ESP-IDF | every ESP32 build | LGPL-2.1 (core), Apache-2.0 (ESP-IDF) |
+| Arduino AVR core (`atmelavr` platform) with avr-libc | the Arduino builds (`uno-servo` …) | LGPL-2.1 (core), BSD-style (avr-libc) |
+| Arduino Servo library | the servo pulses of the Arduino builds | LGPL-2.1 |
+
+The stand-ins in `firmware/esp32-actuator-bridge/test/host/arduino_stubs` and `arduino_host` are this
+project's own files: they declare, and for the host tests imitate, the few functions the firmware calls.
 
 ## Notes for those who pass the software on
 

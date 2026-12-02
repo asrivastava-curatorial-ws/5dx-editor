@@ -4,23 +4,23 @@ An AppImage is one executable file that carries the application and everything i
 script in `packaging/appimage/` turns this package into
 
 ```
-dist/Extended-4D-Editor-3.3.0-x86_64.AppImage      (454 MiB / 476 MB)
+dist/5Dx-Editor-5.1.0-x86_64.AppImage      (463 MiB / 485 MB)
 ```
 
-which is the complete `fourdvr` command — Editor with scene detection, extraction, show service
+which is the complete `5dx` command — Editor with scene detection, extraction, show service
 and effects tools — on an x86_64 Linux computer **without Python, pip, Internet access or
 administrator rights**. Everything it needs is inside, the two scene models included; it opens no
-network connection of its own. It is the successor of the 2.0 AppImage (259 MiB): the difference
-is the scene detection — two models (203 MB before compression) and the library that runs them.
+network connection of its own. Nearly half of it is the scene detection: two models (203 MB
+before compression) and the library that runs them.
 
 | Inside the AppImage | Source |
 |---|---|
 | Python 3.12.7 | python-build-standalone release 20241016 (relocatable CPython) |
 | NumPy, SciPy, OpenCV (headless, with FFmpeg), PySide6/Qt 6, pyqtgraph, Pydantic, websockets, PyAV, miniaudio, pyserial | PyPI wheels, versions in `packaging/appimage/requirements.lock` |
 | ONNX Runtime 1.28.0 (with FlatBuffers, Protocol Buffers, packaging), kaldi-native-fbank | PyPI wheels, same file. ONNX Runtime is deliberately a version **below 1.29** (§4) |
-| Scene models: `scene.onnx` (picture, 176 MB), `concepts.npz`, `sound.onnx` (27 MB), `sound-labels.csv`, with `LICENSES.txt` and a manifest | built during the AppImage build by `packaging/models/build_models.py` from pinned downloads (docs/SCENE_DETECTION.md §5); in `site-packages/fourdvr_extractor/models` |
+| Scene models: `scene.onnx` (picture, 176 MB), `concepts.npz`, `sound.onnx` (27 MB), `sound-labels.csv`, with `LICENSES.txt` and a manifest | built during the AppImage build by `packaging/models/build_models.py` from pinned downloads (docs/SCENE_DETECTION.md §5); in `site-packages/fivedx_extractor/models` |
 | Qt X11 helper libraries (`libxcb-cursor`, `-icccm`, `-image`, `-keysyms`, `-render-util`, `-util`, `libxkbcommon`, `libxkbcommon-x11`) | Ubuntu 20.04 packages; often missing on minimal installations |
-| Extended 4D Editor 3.3.0 with its fonts, example platform profile and example venue patches | this package |
+| 5Dx Editor 5.1.0 with its fonts, example platform profile and example venue patches | this package |
 
 Taken from the computer it runs on: glibc **2.34 or newer** (Ubuntu / Kubuntu 22.04+, Debian 12+,
 Linux Mint 21+, Fedora 35+, RHEL/Rocky/AlmaLinux 9+; the Qt 6.12 wheels set this minimum). For the
@@ -30,41 +30,41 @@ present on every Linux desktop. The show service and the command-line tools need
 ## 1. Using it
 
 ```bash
-sha256sum -c Extended-4D-Editor-3.3.0-x86_64.AppImage.sha256
-chmod +x Extended-4D-Editor-3.3.0-x86_64.AppImage
-./Extended-4D-Editor-3.3.0-x86_64.AppImage                          # the Editor
-./Extended-4D-Editor-3.3.0-x86_64.AppImage ride360.mp4              # ... opening a video, project or .motion
-./Extended-4D-Editor-3.3.0-x86_64.AppImage extract generate ride360.mp4 --projection 360 \
+sha256sum -c 5Dx-Editor-5.1.0-x86_64.AppImage.sha256
+chmod +x 5Dx-Editor-5.1.0-x86_64.AppImage
+./5Dx-Editor-5.1.0-x86_64.AppImage                          # the Editor
+./5Dx-Editor-5.1.0-x86_64.AppImage ride360.mp4              # ... opening a video, project or .motion
+./5Dx-Editor-5.1.0-x86_64.AppImage extract generate ride360.mp4 --projection 360 \
     --profile my-hexapod.toml --effects suggest --bass -o ride360.motion
-./Extended-4D-Editor-3.3.0-x86_64.AppImage fx example-patch -o venue.toml
-./Extended-4D-Editor-3.3.0-x86_64.AppImage fx check ride360.motion --patch venue.toml
-./Extended-4D-Editor-3.3.0-x86_64.AppImage controller check-config -c controller.toml
-./Extended-4D-Editor-3.3.0-x86_64.AppImage live run --source demo --window    # live mode, a made-up drive (docs/LIVE.md)
-./Extended-4D-Editor-3.3.0-x86_64.AppImage live run -c live.toml              # ... from a game, a picture or sound
-./Extended-4D-Editor-3.3.0-x86_64.AppImage stream serve /srv/programmes       # videos for any device on the network (docs/STREAMING.md)
-./Extended-4D-Editor-3.3.0-x86_64.AppImage play run -c play.toml              # an interactive show (docs/PLAY.md)
-./Extended-4D-Editor-3.3.0-x86_64.AppImage --version
+./5Dx-Editor-5.1.0-x86_64.AppImage fx example-patch -o venue.toml
+./5Dx-Editor-5.1.0-x86_64.AppImage fx check ride360.motion --patch venue.toml
+./5Dx-Editor-5.1.0-x86_64.AppImage controller check-config -c controller.toml
+./5Dx-Editor-5.1.0-x86_64.AppImage live run --source demo --window    # live mode, a made-up drive (docs/LIVE.md)
+./5Dx-Editor-5.1.0-x86_64.AppImage live run -c live.toml              # ... from a game, a picture or sound
+./5Dx-Editor-5.1.0-x86_64.AppImage stream serve /srv/programmes       # videos for any device on the network (docs/STREAMING.md)
+./5Dx-Editor-5.1.0-x86_64.AppImage play run -c play.toml              # an interactive show (docs/PLAY.md)
+./5Dx-Editor-5.1.0-x86_64.AppImage --version
 ```
 
-Short command names (and the former ones) through symbolic links:
+Short command names through symbolic links:
 
 ```bash
 mkdir -p ~/Applications ~/.local/bin
-mv Extended-4D-Editor-3.3.0-x86_64.AppImage ~/Applications/
-for name in fourdvr fourdvr-extract fourdvr-motion; do
-  ln -sf ~/Applications/Extended-4D-Editor-3.3.0-x86_64.AppImage ~/.local/bin/$name
+mv 5Dx-Editor-5.1.0-x86_64.AppImage ~/Applications/
+for name in 5dx 5dx-extract 5dx-motion; do
+  ln -sf ~/Applications/5Dx-Editor-5.1.0-x86_64.AppImage ~/.local/bin/$name
 done
-fourdvr fx info ride360.motion
-fourdvr-motion check-platform my-hexapod.toml        # behaves as the Motion Controller's command did
+5dx fx info ride360.motion
+5dx-motion check-platform my-hexapod.toml        # = 5dx controller check-platform my-hexapod.toml
 ```
 
 Start-menu entry (FOSS tools such as AppImageLauncher or Gear Lever do this for you):
 
 ```bash
-cd /tmp && ~/Applications/Extended-4D-Editor-3.3.0-x86_64.AppImage --appimage-extract 'extended-4d-editor.*'
-install -D -m 644 squashfs-root/extended-4d-editor.png ~/.local/share/icons/hicolor/256x256/apps/extended-4d-editor.png
-sed "s|^Exec=.*|Exec=$HOME/Applications/Extended-4D-Editor-3.3.0-x86_64.AppImage %f|" \
-    squashfs-root/extended-4d-editor.desktop | tee ~/.local/share/applications/extended-4d-editor.desktop
+cd /tmp && ~/Applications/5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract '5dx-editor.*'
+install -D -m 644 squashfs-root/5dx-editor.png ~/.local/share/icons/hicolor/256x256/apps/5dx-editor.png
+sed "s|^Exec=.*|Exec=$HOME/Applications/5Dx-Editor-5.1.0-x86_64.AppImage %f|" \
+    squashfs-root/5dx-editor.desktop | tee ~/.local/share/applications/5dx-editor.desktop
 rm -rf squashfs-root
 ```
 
@@ -73,8 +73,8 @@ does not need `libfuse2`; it needs `/dev/fuse` and the `fusermount3` (or `fuserm
 package `fuse3` (or `fuse`). Without FUSE (some servers, containers, locked-down systems):
 
 ```bash
-./Extended-4D-Editor-3.3.0-x86_64.AppImage --appimage-extract-and-run --version   # unpacks to /tmp each start
-./Extended-4D-Editor-3.3.0-x86_64.AppImage --appimage-extract                     # once, then:
+./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract-and-run --version   # unpacks to /tmp each start
+./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract                     # once, then:
 ./squashfs-root/AppRun --version
 ```
 
@@ -83,18 +83,18 @@ package `fuse3` (or `fuse`). Without FUSE (some servers, containers, locked-down
 For a service, extract the image once — no FUSE mount to keep alive, faster start:
 
 ```bash
-sudo install -d /opt/extended-4d-editor && cd /opt/extended-4d-editor
-sudo /path/to/Extended-4D-Editor-3.3.0-x86_64.AppImage --appimage-extract >/dev/null     # -> squashfs-root/
-sudo /opt/extended-4d-editor/squashfs-root/AppRun --version
+sudo install -d /opt/5dx-editor && cd /opt/5dx-editor
+sudo /path/to/5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract >/dev/null     # -> squashfs-root/
+sudo /opt/5dx-editor/squashfs-root/AppRun --version
 ```
 
 Then follow INSTALL.md §3 for the user, directories, configuration and keys (use
-`/opt/extended-4d-editor/squashfs-root/AppRun` wherever it says `/opt/fourdvr-motion/venv/bin/fourdvr`),
-and in `/etc/systemd/system/fourdvr-motion.service` use the `ExecStart` line that is prepared as a
-comment in `deploy/systemd/fourdvr-motion.service`:
+`/opt/5dx-editor/squashfs-root/AppRun` wherever it says `/opt/fivedx-motion/venv/bin/5dx`),
+and in `/etc/systemd/system/fivedx-motion.service` use the `ExecStart` line that is prepared as a
+comment in `deploy/systemd/fivedx-motion.service`:
 
 ```ini
-ExecStart=/opt/extended-4d-editor/squashfs-root/AppRun controller run -c /etc/fourdvr-motion/controller.toml
+ExecStart=/opt/5dx-editor/squashfs-root/AppRun controller run -c /etc/fivedx-motion/controller.toml
 ```
 
 Updating: extract the new AppImage next to the old directory, switch the directory name (or a
@@ -108,7 +108,7 @@ Any x86_64 Linux; the build does not use the system Python.
 sudo apt install curl binutils file squashfs-tools        # Debian / Ubuntu / Mint
 sudo dnf install curl binutils file squashfs-tools        # Fedora / RHEL / Rocky
 
-cd Extended-4D-Editor
+cd 5Dx-Editor
 packaging/appimage/build-appimage.sh
 ls -lh dist/
 ```
@@ -125,7 +125,7 @@ Internet is needed once, for about 1.2 GB of downloads (cached in `packaging/app
 4. builds the two scene models with the bundled Python: downloads their published files (or
    takes them from the cache), checks each against a pinned SHA-256, converts the picture model,
    verifies it against a reference implementation, and puts the result into
-   `site-packages/fourdvr_extractor/models`. The `onnx` package this needs is installed into the
+   `site-packages/fivedx_extractor/models`. The `onnx` package this needs is installed into the
    build directory only, not into the image;
 5. removes what is not needed at run time (test suite, Tk, IDLE, pip, headers) and byte-compiles
    everything (the image is read-only);
@@ -186,7 +186,7 @@ ready-made models that `MODELS_DIR=/tmp/scene-models` can use as well.
 ## 4. Proving that it works offline
 
 ```bash
-unshare -rn ./Extended-4D-Editor-3.3.0-x86_64.AppImage --appimage-extract-and-run fx example-patch | head -3
+unshare -rn ./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract-and-run fx example-patch | head -3
 ```
 
 runs it in a network namespace without any interface. If unprivileged user namespaces are
@@ -194,7 +194,7 @@ disabled (Ubuntu 24.04 restricts them through AppArmor), use `firejail --net=non
 network cable. The same works for a whole analysis with scene detection:
 
 ```bash
-unshare -rn ./Extended-4D-Editor-3.3.0-x86_64.AppImage --appimage-extract-and-run \
+unshare -rn ./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract-and-run \
     extract generate ride.mp4 --effects suggest --bass -o ride.motion
 ```
 
@@ -207,7 +207,7 @@ and `AppRun` sets `ORT_DISABLE_TELEMETRY=1` in addition, the documented off-swit
 versions. To see for yourself that an analysis makes no network system call at all:
 
 ```bash
-./Extended-4D-Editor-3.3.0-x86_64.AppImage --appimage-extract >/dev/null
+./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract >/dev/null
 strace -f -e trace=network -o net.txt squashfs-root/AppRun extract generate ride.mp4 --effects suggest -o ride.motion
 grep -c 'AF_INET' net.txt        # prints 0
 ```
@@ -217,7 +217,7 @@ grep -c 'AF_INET' net.txt        # prints 0
 The AppImage redistributes the components listed in [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md);
 each package's licence is in its `*.dist-info` folder inside
 `usr/python/lib/python3.12/site-packages`, Python's in `usr/python/lib/python3.12/LICENSE.txt`,
-the Debian copyright files in `usr/share/doc/`, and `usr/share/doc/Extended-4D-Editor/` lists all
+the Debian copyright files in `usr/share/doc/`, and `usr/share/doc/5Dx-Editor/` lists all
 installed packages.
 
 Three points matter if you pass the file on to others:
@@ -239,7 +239,7 @@ Three points matter if you pass the file on to others:
 ## 6. What was tested
 
 Built on Ubuntu 24.04 (container, x86_64) with the default `mksquashfs` packer and **without
-network access** (`OFFLINE=1` inside `unshare -rn`, every input from the cache): 454 MiB, newest
+network access** (`OFFLINE=1` inside `unshare -rn`, every input from the cache): 463 MiB, newest
 glibc symbol 2.34. The image's **contents** were tested after unpacking with `unsquashfs`:
 
 * the build's own smoke test without network (above), including a picture through the picture
@@ -249,22 +249,26 @@ glibc symbol 2.34. The image's **contents** were tested after unpacking with `un
 * an analysis with scene detection under `strace`: not one network system call;
 * the 85-second test film of docs/SCENE_DETECTION.md §3 in a network-less namespace: rain, heat,
   fog, snow and bubbles cues where they belong, and the same cues as from a source installation;
-* the five end-to-end tests with the image's Python and `AppRun` as the `fourdvr` command —
-  `integration/run_effects_integration.py` (extraction with suggestions and bass track, Control
-  Server 1.0.0, the show service with two simulated platforms and a venue patch, real sACN on the
+* the eight end-to-end tests with the image's Python and `AppRun` as the `5dx` command —
+  `integration/run_effects_integration.py` (extraction with suggestions and bass track, the Control
+  Server, the show service with two simulated platforms and a venue patch, real sACN on the
   loopback interface, every DMX frame compared), `integration/run_esp32_integration.py` (three
   platforms, effects and bass through boards that are the firmware's own code),
   `integration/run_live_integration.py` (a live show from a simulated game over UDP, two
   simulated boards, real sACN; the recorded session made into a programme for a video of it, which
-  the Control Server accepts) and `integration/run_stream_integration.py` (the stream server with
+  the Control Server accepts), `integration/run_stream_integration.py` (the stream server with
   fifty simulated viewers and four browsers on one clock, and a second one following the Control
-  Server's show; this script runs with the computer's own Python) and
+  Server's show; this script runs with the computer's own Python),
   `integration/run_play_integration.py` (the interactive mode: a game session with seat boards
   that are the firmware's own code, and questions inside a film with the Control Server and the
-  show service) — all checks passed;
+  show service), `integration/run_actuator_integration.py` (electric, hydraulic and pneumatic
+  platforms on their links), `integration/run_theatre_integration.py` (the theatre of one
+  computer: `5dx theatre`, a servo platform, two simulated headsets) and
+  `integration/run_arduino_integration.py` (the Arduino firmware as a program behind a
+  pseudo-terminal) — all checks passed;
 * the interactive hub's pages in a browser (headless Chromium) with `AppRun` as the command: two
   phones, the operator page and the scoreboard through a session, the hub restarted in between;
-* `fourdvr-motion` / `fourdvr-extract` symbolic-link dispatch; the show service, live mode with
+* `5dx-motion` / `5dx-extract` symbolic-link dispatch; the show service, live mode with
   telemetry, the stream server, the fixture library, the venue check and the interactive mode load
   neither Qt, OpenCV, SciPy, PyAV nor ONNX Runtime;
 * the fixture library and the venue check (docs/VENUE.md): a device of the library added to a
@@ -277,11 +281,11 @@ glibc symbol 2.34. The image's **contents** were tested after unpacking with `un
   Interaction window with the example show's blocks drawn, a block added and wired, and saved;
 * live mode on X11 (Xvfb): the live window grabbing a part of the screen in which another window
   pans a picture — frames grabbed, the turning rate found with the right sign, the picture shown
-  delayed, a simulated platform following — and `fourdvr live calibrate` finding its test pattern
+  delayed, a simulated platform following — and `5dx live calibrate` finding its test pattern
   in the grabbed screen. A real desktop, a Wayland session and a capture card were not tested.
 
-The small variant (`WITHOUT_PYAV=1 WITHOUT_MODELS=1`, about 248 MiB) was built the same way and
-checked for: its smoke test, no PyAV and no models inside, a bass track and the motion-based
+The small variant (`WITHOUT_PYAV=1 WITHOUT_MODELS=1`, about 248 MiB) **was not built for this
+version**. It was built last for version 3.3.0 and then checked for: its smoke test, no PyAV and no models inside, a bass track and the motion-based
 suggestions through the computer's `ffmpeg` program together with a note that the scene models
 are missing, the fixture library, and the error message of `--bass` when there is no `ffmpeg`
 program either. Each of
@@ -294,11 +298,11 @@ upstream type-2 runtime and the packing is the documented AppImage layout (runti
 SquashFS image), the same as for the earlier AppImages. Check once on your machine:
 
 ```bash
-./Extended-4D-Editor-3.3.0-x86_64.AppImage --version                            # FUSE mount
-./Extended-4D-Editor-3.3.0-x86_64.AppImage --appimage-extract-and-run --version # without FUSE
+./5Dx-Editor-5.1.0-x86_64.AppImage --version                            # FUSE mount
+./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract-and-run --version # without FUSE
 ```
 
-Both must print `3.3.0`.
+Both must print `5.1.0`.
 
 ## 7. Changing what goes into the AppImage
 

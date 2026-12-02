@@ -1,9 +1,8 @@
 # Platform and Controller Configuration
 
-> **Names.** Since version 2.0 the *Motion Controller* and the *Motion Extractor* are parts of one program,
-> Extended 4D Editor: "Motion Controller" below is its show service (`fourdvr controller …`), "Motion
-> Extractor" its motion extraction (the Editor and `fourdvr extract …`). The former commands
-> `fourdvr-motion` and `fourdvr-extract` used in the examples still work unchanged.
+> **Names.** "Motion Controller" below is the show service of 5Dx Editor (`5dx controller …`),
+> "Motion Extractor" its motion extraction (the Editor and `5dx extract …`). The commands
+> `5dx-motion` and `5dx-extract` used in the examples are `5dx controller` and `5dx extract`.
 
 Two kinds of TOML files:
 
@@ -13,8 +12,8 @@ Two kinds of TOML files:
   calibration and behaviour. The same profile file is used by the Motion Extractor to validate
   content, so keep exactly one file per platform type and give it to the content team.
 
-Validate with `fourdvr-motion check-config -c controller.toml` and
-`fourdvr-motion check-platform profile.toml` (the latter also prints the reachable workspace).
+Validate with `5dx-motion check-config -c controller.toml` and
+`5dx-motion check-platform profile.toml` (the latter also prints the reachable workspace).
 Every profile has a SHA-256 (`profile_sha256` in the platform STATUS and in `.motion` validation
 records) so you can see which profile a platform runs and which one content was checked against.
 
@@ -24,7 +23,7 @@ records) so you can see which profile a platform runs and which one content was 
 [controller]
 server_url = "ws://192.168.10.2:8080/ws/v1/device"
 control_rate_hz = 100
-cache_dir = "/var/lib/fourdvr-motion/cache"
+cache_dir = "/var/lib/fivedx-motion/cache"
 status_interval_s = 0.5
 time_sync_interval_s = 2.0
 server_loss_timeout_s = 10.0
@@ -57,11 +56,11 @@ device_key_file = "keys/PLATFORM-01.key"
 |---|---|
 | `config` | platform profile file (relative to this file) |
 | `id` | device id on the server (`PLATFORM-01` …); overrides the profile's `platform.id` |
-| `link_platform_id` | platform id in the binary packets (1–250); must equal the bridge's `FDVR_PLATFORM_ID` |
-| `address` | bridge address (`udp://host:47000`, `serial:///dev/ttyUSB0?baud=921600`); overrides the profile |
+| `link_platform_id` | platform id in the binary packets (1–250); must equal the bridge's `FIVEDX_PLATFORM_ID` |
+| `address` | bridge address (`udp://host:47000`; a USB port: `serial:///dev/ttyUSB0?board=esp32`, `serial:///dev/ttyACM0?board=arduino` - CLI.md, "A board on a USB cable"); overrides the profile |
 | `driver` | optional override (`esp32`, `modbus_tcp`, `udp`, `simulation`) |
 | `name` | optional display name |
-| `device_key_file` or `device_key` | device key from `fourdvr-server device-key <id>`; prefer a file with mode 600 |
+| `device_key_file` or `device_key` | device key from `5dx-server device-key <id>`; prefer a file with mode 600 |
 
 ## 2. Platform profile
 
@@ -73,7 +72,7 @@ device_key_file = "keys/PLATFORM-01.key"
 | `name` | description |
 | `actuator` | `electric` (default), `hydraulic` or `pneumatic` — sets the supervision defaults and the simulated actuators (ACTUATORS.md) |
 | `control` | `position` (default): a set-point per actuator; `onoff`: cylinders on plain solenoid valves (`[onoff]`, ACTUATORS.md §3) |
-| `driver` | `esp32` (ESP32 board; `servo_electric` is its name before 3.4), `modbus_tcp` (`[modbus]`), `udp` (`[udp]`) or `simulation` |
+| `driver` | `esp32` (an ESP32 or Arduino board; `servo_electric` is read as `esp32`), `modbus_tcp` (`[modbus]`), `udp` (`[udp]`) or `simulation` |
 | `address` | default device address: `udp://ip:port` or `serial://…` (esp32), `tcp://ip:port` (modbus_tcp), `udp://ip:port` (udp) |
 | `link_platform_id` | 1–250 |
 | `link_timeout_ms` | no answer from the device for this long ⇒ link fault (default 250) |
@@ -90,7 +89,7 @@ device_key_file = "keys/PLATFORM-01.key"
 | `dof` | the axes the platform moves (default: all six); a seat on 3 actuators `["heave", "roll", "pitch"]`, on 2 `["roll", "pitch"]`. The other axes are held at zero |
 
 Measure joint centres on the real platform (CALIBRATION.md §2) or generate an ideal symmetric
-geometry with `fourdvr controller geometry …` (`--legs 3` or `--legs 2` for a seat) and then correct
+geometry with `5dx controller geometry …` (`--legs 3` or `--legs 2` for a seat) and then correct
 it with measurements.
 
 ### `[actuators]`
@@ -101,6 +100,12 @@ it with measurements.
 | `max_velocity` | m/s per actuator (use the actuator's rating at the payload, with margin) |
 | `max_acceleration` | m/s² per actuator |
 | `soft_margin` | m kept clear of both mechanical ends (default 0.005) |
+
+**Servo arms**: `type = "rotary"` describes a platform on six RC servos with horns and
+rods instead: `horn_length`, `rod_length`, `horn_direction_deg`, `reversed`, `servo_travel_deg`,
+`min_angle_deg`, `max_angle_deg`, `trim_deg`, `max_velocity_deg_s`, `max_acceleration_deg_s2`,
+`soft_margin_deg` - [SERVO_ARMS.md](SERVO_ARMS.md), example `config/platforms/example-rotary-6dof.toml`,
+made from five measurements by `5dx controller geometry --rotary …`.
 
 ### `[limits.position]`, `[limits.velocity]`, `[limits.acceleration]`, `[limits.jerk]`
 
@@ -143,7 +148,7 @@ datagram layout of `modbus_tcp` and `udp` devices: ACTUATORS.md §3, §5 and §6
 [controller]
 server_url = "ws://192.168.10.2:8080/ws/v1/device"
 control_rate_hz = 100
-cache_dir = "/var/lib/fourdvr-motion/cache"
+cache_dir = "/var/lib/fivedx-motion/cache"
 
 [[platforms]]
 config = "platforms/my-hexapod.toml"
@@ -173,7 +178,7 @@ address = "udp://192.168.10.$((100 + i)):47000"
 device_key_file = "keys/PLATFORM-$n.key"
 
 EOF
-done | sudo tee -a /etc/fourdvr-motion/controller.toml >/dev/null
+done | sudo tee -a /etc/fivedx-motion/controller.toml >/dev/null
 ```
 
 Several controller processes (e.g. one per row of seats, each with its own configuration file and

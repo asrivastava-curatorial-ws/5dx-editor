@@ -1,0 +1,199 @@
+# Builds 5Dx Player from the folder player/ of this repository (the Editor is at its root; the
+# player's source is 5Dx-Player-<version>.zip, unpacked into player/ without its .github): static
+# checks and the unit tests, the Windows and Linux programs (with the FFmpeg add-on, for MP4) and the
+# Meta Quest and Pico APKs (OpenXR). Runs on every tag player-v* (the Editor's own workflow takes the
+# tags v*) and by hand (Actions > 5Dx Player build > Run workflow). Results: the run's
+# artifacts; for a tag also a release (not marked "Latest": that stays the Editor's).
+# The project was not run in Godot while it was written: this workflow is where it first is.
+# The same file as .github/workflows/build.yml of 5Dx-Player-5.1.0.zip, at the repository's
+# root and pointed at player/. Without a folder player/ it is never started by the Editor's own tags.
+name: 5Dx Player build
+
+on:
+  push:
+    tags: ["player-v*"]
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: player
+
+env:
+  GODOT_VERSION: "4.7.2"
+  # EIRTeam.FFmpeg (MIT; its FFmpeg libraries LGPL-3.0-or-later), ready-built for Windows and Linux:
+  # https://github.com/EIRTeam/EIRTeam.FFmpeg/releases/tag/autobuild-2026-10-07-13-22
+  FFMPEG_ADDON_URL: "https://github.com/EIRTeam/EIRTeam.FFmpeg/releases/download/autobuild-2026-10-07-13-22/eirteam-ffmpeg-84ea333.zip"
+  FFMPEG_ADDON_SHA256: "4bfa0e6220e92a0a229ff77701195a89fbb22dc56b8766ae40467a1a31e5fe6f"
+  # Godot OpenXR Vendors (MIT): the Meta and Pico OpenXR loaders for the APKs
+  VENDORS_URL: "https://github.com/GodotVR/godot_openxr_vendors/releases/download/5.2.0-stable/godotopenxrvendorsaddon.zip"
+  VENDORS_SHA256: "2a3958fff0de2dbdc4f1a036b5e4cfcea12ae7e45f8deebf4b45e5e9718c4e35"
+
+jobs:
+  checks:
+    name: Static checks and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Static checks
+        run: |
+          python -m pip install --quiet "gdtoolkit==4.5.0"
+          gdlint scripts tests addons/fivedx
+          python tools/check_references.py .
+          shellcheck tools/provision_headset.sh tools/ci/install_godot.sh dist/linux/5dx-player-pcvr.sh
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/godot-downloads, key: "godot-${{ env.GODOT_VERSION }}-editor"}
+      - name: Godot
+        run: tools/ci/install_godot.sh "$GODOT_VERSION"
+      - name: Import
+        run: godot --headless --path . --import
+      - name: Unit tests
+        run: godot --headless --path . --script res://tests/run_tests.gd
+
+  desktop:
+    name: Windows and Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/godot-downloads, key: "godot-${{ env.GODOT_VERSION }}-templates"}
+      - name: Godot and its Windows and Linux templates
+        run: tools/ci/install_godot.sh "$GODOT_VERSION" linux windows
+      - name: FFmpeg add-on (MP4, MKV and WebM on a PC)
+        run: |
+          wget -q -O ffmpeg-addon.zip "$FFMPEG_ADDON_URL"
+          echo "$FFMPEG_ADDON_SHA256  ffmpeg-addon.zip" | sha256sum -c -
+          unzip -q ffmpeg-addon.zip -d .           # -> addons/ffmpeg
+          rm -f addons/ffmpeg/win64/*.a ffmpeg-addon.zip
+      - name: Import
+        run: godot --headless --path . --import
+      - name: Export
+        run: |
+          v="$(cat VERSION)"
+          w="build/5Dx-Player-$v-windows-x86_64"
+          l="build/5Dx-Player-$v-linux-x86_64"
+          godot --headless --path . --export-release "Windows" "$w/5Dx Player.exe"
+          godot --headless --path . --export-release "Linux" "$l/5dx-player.x86_64"
+          cp "dist/windows/5Dx Player - PC VR.bat" "$w/"
+          cp dist/linux/5dx-player-pcvr.sh "$l/"
+          chmod +x "$l/5dx-player.x86_64" "$l/5dx-player-pcvr.sh"
+          for d in "$w" "$l"; do
+            cp config/config.example.json "$d/config.json.example"
+            cp dist/START-HERE.txt LICENSE THIRD_PARTY.md "$d/"
+          done
+          ls -l "$w" "$l"
+          # the FFmpeg libraries must sit next to the program
+          for f in avcodec-60.dll avformat-60.dll avutil-58.dll swresample-4.dll swscale-7.dll; do test -f "$w/$f"; done
+          for f in libavcodec.so.60 libavformat.so.60 libavutil.so.58 libswresample.so.4 libswscale.so.7; do test -f "$l/$f"; done
+          ls "$w"/libgdffmpeg.windows.*.dll "$l"/libgdffmpeg.linux.*.so
+      - name: The Linux program starts and finds the FFmpeg add-on
+        run: |
+          l="build/5Dx-Player-$(cat VERSION)-linux-x86_64"
+          out="$("$l/5dx-player.x86_64" --headless --quit-after 120 -- --client-id=CI-01 2>&1 || true)"
+          echo "$out"
+          grep -q "FFmpeg add-on (MP4 on a PC): installed" <<<"$out"
+          grep -q "5Dx Player $(cat VERSION)" <<<"$out"
+      - name: Archives
+        run: |
+          v="$(cat VERSION)"
+          cd build
+          zip -qr "5Dx-Player-$v-windows-x86_64.zip" "5Dx-Player-$v-windows-x86_64"
+          tar -czf "5Dx-Player-$v-linux-x86_64.tar.gz" "5Dx-Player-$v-linux-x86_64"
+          ls -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 5dx-player-desktop
+          if-no-files-found: error
+          path: |
+            player/build/*.zip
+            player/build/*.tar.gz
+
+  android:
+    name: Meta Quest and Pico (Android, OpenXR)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: android-actions/setup-android@v3
+      - name: Android SDK packages (those of Godot 4.7's Android build)
+        run: sdkmanager --install "platform-tools" "build-tools;36.1.0" "platforms;android-36" "cmake;3.10.2.4988404" "ndk;29.0.14206865"
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/godot-downloads, key: "godot-${{ env.GODOT_VERSION }}-templates"}
+      - name: Godot and its Android templates
+        run: tools/ci/install_godot.sh "$GODOT_VERSION" android
+      - name: OpenXR vendors add-on (Meta, Pico)
+        run: |
+          wget -q -O vendors.zip "$VENDORS_URL"
+          echo "$VENDORS_SHA256  vendors.zip" | sha256sum -c -
+          unzip -q vendors.zip -d "$RUNNER_TEMP/vendors"
+          cp -r "$RUNNER_TEMP/vendors/asset/addons/godotopenxrvendors" addons/
+          rm -f vendors.zip
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          ks="$RUNNER_TEMP/player.keystore"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$ks"
+            alias="$KEYSTORE_ALIAS"; pass="$KEYSTORE_PASSWORD"
+            echo "signed with the repository's key (secrets): installs over earlier builds of it"
+          else
+            alias=androiddebugkey; pass=android
+            keytool -genkeypair -keyalg RSA -keysize 2048 -validity 10000 -alias "$alias" -keystore "$ks" \
+              -storepass "$pass" -keypass "$pass" -dname "CN=5Dx Player,O=5Dx,C=IN" -deststoretype pkcs12
+            echo "::warning::no ANDROID_KEYSTORE_BASE64 secret: these APKs have a new key each run; installing one over an earlier build needs adb uninstall first (player/BUILDING.md, section 1)"
+          fi
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$ks"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=$alias"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=$pass"
+          } >> "$GITHUB_ENV"
+      - name: Import
+        run: godot --headless --path . --import
+      - name: Export
+        run: |
+          v="$(cat VERSION)"
+          mkdir -p build
+          godot --headless --path . --install-android-build-template --export-debug "Meta Quest (Android, OpenXR)" "build/5Dx-Player-$v-quest.apk"
+          godot --headless --path . --export-debug "Pico 4 (Android, OpenXR)" "build/5Dx-Player-$v-pico.apk"
+          for apk in build/*.apk; do
+            echo "== $apk"
+            unzip -l "$apk" | grep -E "lib/arm64-v8a/.*\.so" || true
+          done
+          ls -l build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 5dx-player-android
+          if-no-files-found: error
+          path: player/build/*.apk
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [checks, desktop, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: build, merge-multiple: true}
+      - name: Checksums
+        id: v
+        run: |
+          cd build && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+          echo "version=${GITHUB_REF_NAME#player-v}" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: "5Dx Player ${{ steps.v.outputs.version }}"
+          make_latest: "false"
+          files: build/*

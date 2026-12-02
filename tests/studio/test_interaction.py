@@ -10,9 +10,9 @@ from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QDoubleSpinBox, QLineEdit
 
-from fourdvr_play.config import EXAMPLE, PlayConfigError
-from fourdvr_studio.gui import theme
-from fourdvr_studio.gui.interaction import InteractionWindow, parse_levels, tidy
+from fivedx_play.config import EXAMPLE, PlayConfigError
+from fivedx_studio.gui import theme
+from fivedx_studio.gui.interaction import InteractionWindow, parse_levels, tidy
 
 
 @pytest.fixture(scope="module")

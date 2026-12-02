@@ -5,10 +5,10 @@ window, and one thing is new altogether:
 
 | | In the Editor | On the command line |
 |---|---|---|
-| Make and change the **venue patch** | *Live ▸ Venue…* (Ctrl+Shift+D) | a text editor; `fourdvr fx fixtures entry … --patch` |
-| Take a **real device** from a library instead of typing its channels | *Add… ▸ A device from the fixture library* | `fourdvr fx fixtures search / show / entry` |
-| See the **devices and the DMX** with the film, without hardware | the right half of the window | `fourdvr fx monitor` (DMX that arrives on a PC) |
-| **Is the venue ready?** | the button of that name | `fourdvr fx ready` |
+| Make and change the **venue patch** | *Live ▸ Venue…* (Ctrl+Shift+D) | a text editor; `5dx fx fixtures entry … --patch` |
+| Take a **real device** from a library instead of typing its channels | *Add… ▸ A device from the fixture library* | `5dx fx fixtures search / show / entry` |
+| See the **devices and the DMX** with the film, without hardware | the right half of the window | `5dx fx monitor` (DMX that arrives on a PC) |
+| **Is the venue ready?** | the button of that name | `5dx fx ready` |
 
 Nothing changes for a venue that keeps its patch as it is: the file format only gained three
 optional keys (§3.4), and the show service plays a patch exactly as before.
@@ -28,7 +28,7 @@ other key keeps its default, and what the file already said for another kind of 
 
 **Through the ESP32 boards.** The table lists the Editor's platforms (Live tab, *Platforms*); each
 gets the address of its board. *Find boards on the network* asks every board on this network
-segment what it has (the same question as `fourdvr fx nodes --find`) and lists those that answer:
+segment what it has (the same question as `5dx fx nodes --find`) and lists those that answer:
 double-click one to give it to the platform selected in the table - or, with no platform selected,
 to the theatre's devices. A board in another segment is not reached by that question: type its
 address. The theatre's devices are either on a board of their own, or on the DMX line of one
@@ -58,12 +58,12 @@ rate (two channels). A new device is put on the first free address of its univer
 
 The line under the table says at once what is wrong - an address used twice, a channel beyond 512,
 a strobe that cannot keep to its limit - and what a person should have read (the warnings of
-`fourdvr fx check-patch`). A patch with errors cannot be saved.
+`5dx fx check-patch`). A patch with errors cannot be saved.
 
 **Save** writes the file and makes it the Editor's venue patch: the limits check on the timeline
 and LIVE use it from then on. The file is written as a person would write it, one block per
 device. **Comments of a hand-written file are not kept** when the window writes it again; to keep
-them, add devices with `fourdvr fx fixtures entry … --patch` (which appends) or by hand.
+them, add devices with `5dx fx fixtures entry … --patch` (which appends) or by hand.
 
 ## 2. Devices and DMX, with the film
 
@@ -105,10 +105,10 @@ five fans, 66 strobes, 114 dimmers and dimmer packs, and any LED light as lightn
 ### 3.1 From a device to a patch entry
 
 ```bash
-fourdvr fx fixtures search hazer                       # by words of the maker and the name
-fourdvr fx fixtures search --category Fan              # or a whole category; without anything: the categories
-fourdvr fx fixtures show cameo/instant-hazer-1500-t-pro --effect fog
-fourdvr fx fixtures entry cameo/instant-hazer-1500-t-pro --effect fog --patch venue.toml
+5dx fx fixtures search hazer                       # by words of the maker and the name
+5dx fx fixtures search --category Fan              # or a whole category; without anything: the categories
+5dx fx fixtures show cameo/instant-hazer-1500-t-pro --effect fog
+5dx fx fixtures entry cameo/instant-hazer-1500-t-pro --effect fog --patch venue.toml
 ```
 
 `show … --effect` prints the device's channels and what each would get:
@@ -144,7 +144,7 @@ OK.
 | **A strobe** | flashes itself only if the library says, in flashes per second, that it can be as slow as the venue's limit (3 a second unless `--max-rate` says the venue has assessed a higher one). Otherwise we switch its dimmer (`flash = "software"`), which keeps to the limit by construction. A strobe whose rates are not known and that has nothing we could switch is **refused**: measure it and write its channels by hand. |
 
 Always read the result. The library describes devices; whether *your* device is in the mode you
-chose, and whether a fog machine should get 100 %, it cannot know. `fourdvr fx check-patch` prints
+chose, and whether a fog machine should get 100 %, it cannot know. `5dx fx check-patch` prints
 the address table, and the window's simulation shows the values with the film.
 
 Not read: modes that repeat channels for every pixel of a pixel bar or matrix (728 of the 2 904
@@ -158,16 +158,16 @@ Describe it with the library's own [Fixture Editor](https://open-fixture-library
 (a web page), download it as "Open Fixture Library JSON", and:
 
 ```bash
-fourdvr fx fixtures library --add my-fan.json      # copies it to ~/.local/share/extended-4d-editor/fixtures
-fourdvr fx fixtures library                        # what the library holds, and where your files are
+5dx fx fixtures library --add my-fan.json      # copies it to ~/.local/share/5dx-editor/fixtures
+5dx fx fixtures library                        # what the library holds, and where your files are
 ```
 
 Your files are then found as `user/my-fan`. Folders named in the environment variable
-`FOURDVR_FIXTURES` are read as well - also a newer copy of the whole library:
+`FIVEDX_FIXTURES` are read as well - also a newer copy of the whole library:
 
 ```bash
 git clone --depth 1 https://github.com/OpenLightingProject/open-fixture-library ~/ofl
-export FOURDVR_FIXTURES=~/ofl/fixtures             # its devices replace those of the same name inside the package
+export FIVEDX_FIXTURES=~/ofl/fixtures             # its devices replace those of the same name inside the package
 ```
 
 (Sending a new device to the Open Fixture Library helps everyone; that is done on its web site.)
@@ -193,7 +193,7 @@ channels = [
 is complete without the library. **A show service older than 3.2 refuses a patch with these keys**
 ("unknown key"): update the show PC with the workstation, as always (docs/MIGRATION.md).
 
-`fourdvr fx check-patch` and the window now also warn when a strobe's own slowest rate (`hz_min`
+`5dx fx check-patch` and the window now also warn when a strobe's own slowest rate (`hz_min`
 of its rate channel) is above its limit: such a device would flash faster than the venue allows.
 
 ## 4. Is the venue ready?
@@ -201,7 +201,7 @@ of its rate channel) is above its limit: such a device would flash faster than t
 One report, from the window (*Is the venue ready?…*) or
 
 ```bash
-fourdvr fx ready --patch venue.toml --platforms PLATFORM-01,PLATFORM-02 \
+5dx fx ready --patch venue.toml --platforms PLATFORM-01,PLATFORM-02 \
     --server http://192.168.10.2:8080 --user viewer --password-file ~/.config/viewer-password \
     --programme tonight.motion
 ```
@@ -243,7 +243,7 @@ as is any lost answer; a headset more than 100 ms from the server or 80 ms off t
 too.
 
 The password is read from a file (`--password-file`) or the environment variable
-`FOURDVR_SERVER_PASSWORD`, never from the command line. `--insecure` accepts an https server's
+`FIVEDX_SERVER_PASSWORD`, never from the command line. `--insecure` accepts an https server's
 certificate without checking it (a venue's own certificate).
 
 ## 5. What was tested, and what was not
@@ -261,7 +261,7 @@ seen to go dark by itself 1.1 s after the frames stop.
 **Not tested: any real device.** No fog machine, fan, strobe or dimmer pack was driven with an
 entry from the library; whether a device does what its library file says is the file's claim, and
 a device in another mode than the one chosen does something else. The first time, switch each
-device on alone with `fourdvr fx fire` and nobody in the room (docs/EFFECTS_GUIDE.md §7). No ESP32
+device on alone with `5dx fx fire` and nobody in the room (docs/EFFECTS_GUIDE.md §7). No ESP32
 board was asked or tested (the firmware has not run on a board, see
 `firmware/esp32-actuator-bridge/README.md`); finding boards by broadcast was only tried on one PC.
 No real Art-Net node answered the poll. The delays the check warns about are chosen for a wired

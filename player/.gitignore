@@ -1,0 +1,11 @@
+.godot/
+android/
+build/
+*.apk
+*.aab
+export_credentials.cfg
+*.keystore
+*.keystore.b64
+# downloaded by the build workflow (BUILDING.md): not part of the source
+addons/ffmpeg/
+addons/godotopenxrvendors/
