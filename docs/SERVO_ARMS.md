@@ -109,6 +109,26 @@ in `include/config_arduino.h`, with the names above (`FIVEDX_SERVO_MIN_US` …).
 the PC keep silent for those 2 s: a Mega's boot loader never starts the firmware while bytes keep
 arriving. A Leonardo or Micro does not restart; `…?board=arduino&settle=0` saves the wait.
 
+### A PCA9685 servo shield on the Arduino
+
+With a PCA9685 board or shield ("16 x 12-bit PWM & Servo Shield", I2C on the SDA/SCL pins) the
+servos plug into its channels instead of the Arduino's pins:
+
+```bash
+pio run -e uno-pca9685-servo -t upload
+```
+
+| | |
+|---|---|
+| servos | servo 1 … 6 on channels 0 … 5 (`FIVEDX_PCA9685_CHANNELS`), yellow or orange wire on the PWM row |
+| supply | 5–6 V on the shield's V+/GND terminal, enough for six servos moving at once (micro servos: 3 A or more); never from the Arduino's 5 V pin. The shield's logic (VCC) comes from the Arduino |
+| address | 0x40, every address pad open (`FIVEDX_PCA9685_ADDRESS`) |
+| pulse | 50 Hz in steps of about 5 µs, from the shield's own clock: nominally 25 MHz, on many boards a few per cent off, and the pulses with it (`FIVEDX_PCA9685_OSC_HZ` if measured; otherwise `trim_deg`) |
+| no answer from the shield | the board reports the fault OUTPUT and nothing moves: shield seated? its VCC on 5 V? the address pads? |
+
+Everything else - the profile, `board=arduino`, the 2 s after the port is opened - is the same. When
+the Arduino restarts, the shield keeps its last pulses until the firmware has started again.
+
 ## 4. First power-on
 
 Fit the horns only after the first power-on: with the board running and nothing commanded, every

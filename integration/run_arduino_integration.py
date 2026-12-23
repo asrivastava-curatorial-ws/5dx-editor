@@ -22,6 +22,9 @@ PLAY moves all six servos inside their pulse range with nothing lost or refused 
 `5dx theatre down` bring them back to the middle; a Leonardo is reached without the silence; no
 errors in the logs.
 
+With --pca9685 the firmware is built for a PCA9685 servo shield (FIVEDX_PCA9685, environment
+uno-pca9685-servo): the servos are then the pulses of a modelled chip on its I2C bus, a few microseconds off
+the wanted ones (it makes them in steps of 4.9 us), and a board without its shield must report a fault.
 Needs Linux, g++ and this package with the "studio" extra (for the test video). No hardware: what a real
 ATmega does with its timers and its USB chip is not part of this test.
 """
@@ -51,13 +54,14 @@ from fivedx_studio.theatre import Theatre
 
 EXAMPLE = ROOT / "config" / "platforms" / "example-rotary-6dof.toml"
 FIRMWARE = ROOT / "firmware" / "esp32-actuator-bridge"
-MIDDLE = [1500] * 6
 
 
-def build_sim(out: Path) -> Path:
+def build_sim(out: Path, pca9685: bool = False) -> Path:
     """test/host/arduino_sim as its Makefile builds it, into ``out`` (the source tree stays as it is)."""
     host, lib = FIRMWARE / "test" / "host", FIRMWARE / "lib" / "fivedx_link" / "src"
     include = [f"-I{host / 'arduino_host'}", f"-I{lib}", f"-I{FIRMWARE / 'include'}", "-DARDUINO=10819"]
+    if pca9685:
+        include.append("-DFIVEDX_PCA9685=1")
     strict = ["-O2", "-Wall", "-Wextra", "-Werror", "-pedantic"]
     out.mkdir(parents=True, exist_ok=True)
     for cmd in (["g++", "-std=gnu++11", *strict, *include, "-DFIVEDX_ESTOP_PIN=8", "-c", "-o", str(out / "arduino_main.o"),
@@ -74,10 +78,11 @@ def build_sim(out: Path) -> Path:
 class Board:
     """One arduino_sim process: its port, what it said and where its servos are."""
 
-    def __init__(self, binary: Path, work: Path, name: str, boot: str) -> None:
+    def __init__(self, binary: Path, work: Path, name: str, boot: str, *extra: str) -> None:
         self.device = str(work / name)
         self.log = (work / "logs" / f"{name}.log").open("w")
-        self.proc = subprocess.Popen([str(binary), "--boot", boot, "--link", self.device], stdout=subprocess.PIPE, text=True)
+        self.proc = subprocess.Popen([str(binary), "--boot", boot, "--link", self.device, *extra], stdout=subprocess.PIPE,
+                                     text=True)
         assert self.proc.stdout is not None
         first = self.proc.stdout.readline()
         self.log.write(first)
@@ -131,7 +136,14 @@ def main() -> int:
     ap.add_argument("--5dx", dest="fivedx", default=str(Path(sys.executable).with_name("5dx")), help="this product's command")
     ap.add_argument("--work", help="working directory (default: a temporary one, removed afterwards)")
     ap.add_argument("--report", help="write the result as JSON")
+    ap.add_argument("--pca9685", action="store_true", help="the firmware for a PCA9685 servo shield (FIVEDX_PCA9685)")
     args = ap.parse_args()
+    tol = 3 if args.pca9685 else 0         # how far a pulse may be from the wanted one (the shield's steps)
+    swing_tol = 2 + 2 * tol
+
+    def middle(pulses: list[int]) -> bool:
+        return len(pulses) == 6 and all(abs(p - 1500) <= tol for p in pulses)
+
     if not sys.platform.startswith("linux") or shutil.which("g++") is None:
         log("this test needs Linux and g++ (the Arduino firmware is built as a program for this PC)")
         return 2
@@ -164,12 +176,12 @@ def main() -> int:
     th: Theatre | None = None
     try:
         log("1/6 the Arduino firmware, built for this PC")
-        sim = build_sim(work / "build")
+        sim = build_sim(work / "build", args.pca9685)
         mega = Board(sim, work, "mega", "mega")
         boards.append(mega)
-        wait_for(lambda: mega.now() == MIDDLE, 5, "the firmware starts")
+        wait_for(lambda: middle(mega.now()), 5, "the firmware starts")
         check("the firmware builds from src/main_arduino.cpp and puts every servo in the middle of its travel",
-              mega.now() == MIDDLE and mega.said("started") != [], "1500 us on six pins")
+              middle(mega.now()) and mega.said("started") != [], f"{mega.now()} us")
         said = tool("controller", "ports")
         check("`5dx controller ports` lists this computer's USB ports", bool(said.strip()), said.strip().splitlines()[0])
 
@@ -182,19 +194,19 @@ def main() -> int:
         with_silence = time.monotonic() - started
         swing = mega.swing()
         check("`nudge` turns servo 1 by 15 degrees (167 us of the 2000 us for 180 degrees), no other servo, and back",
-              "servo 1: horn up 15.0 deg" in said and "back where it was" in said and abs(swing[0] - 167) <= 2
-              and max(swing[1:]) == 0 and mega.now() == MIDDLE, f"pulses moved by {swing}")
+              "servo 1: horn up 15.0 deg" in said and "back where it was" in said and abs(swing[0] - 167) <= swing_tol
+              and max(swing[1:]) == 0 and middle(mega.now()), f"pulses moved by {swing}")
         quiet = mega.said("first-byte")[0] - mega.said("reset")[0]
         check("the board was restarted by the open port and left alone for 2 s: its boot loader started the firmware",
               len(mega.said("reset")) == 1 and mega.said("hung") == [] and quiet >= 1950, f"first byte after {quiet} ms")
         said = tool("controller", "nudge", "--platform", str(own), "--actuator", "4", "--by", "-10", "--hold", "0.3")
         swing = mega.swing()
         check("the next program finds the board again: servo 4 goes 10 degrees down (111 us) and back",
-              "servo 4: horn down 10.0 deg" in said and abs(swing[3] - 111) <= 2 and sum(swing) == swing[3], f"pulses moved by {swing}")
+              "servo 4: horn down 10.0 deg" in said and abs(swing[3] - 111) <= swing_tol and sum(swing) == swing[3], f"pulses moved by {swing}")
         said = tool("controller", "pose", "--platform", str(own), "--pose", "0,0,0.005,0,0,0", "--hold", "0.5")
         swing = mega.swing()
         check("`pose` lifts the platform 5 mm: every horn about 12 degrees up, and back",
-              said.count("reached") == 2 and all(125 <= s <= 145 for s in swing) and mega.now() == MIDDLE, f"pulses moved by {swing}")
+              said.count("reached") == 2 and all(125 <= s <= 145 for s in swing) and middle(mega.now()), f"pulses moved by {swing}")
 
         log("3/6 what the board option is for")
         wrong = profile_for(mega, "baud=921600", "as-an-esp32")
@@ -204,17 +216,25 @@ def main() -> int:
               "the Mega's boot loader heard the first command")
         leonardo = Board(sim, work, "leonardo", "none")
         boards.append(leonardo)
-        wait_for(lambda: leonardo.now() == MIDDLE, 5, "the second board starts")
+        wait_for(lambda: middle(leonardo.now()), 5, "the second board starts")
         fast = profile_for(leonardo, "board=arduino&settle=0", "leonardo-platform")
         started = time.monotonic()
         said = tool("controller", "nudge", "--platform", str(fast), "--actuator", "2", "--by", "15", "--hold", "0.3")
         took = time.monotonic() - started
         swing = leonardo.swing()
         check("a Leonardo (USB in its chip) is not restarted: settle=0 reaches it at once",
-              "servo 2: horn up 15.0 deg" in said and abs(swing[1] - 167) <= 2 and leonardo.said("reset") == []
+              "servo 2: horn up 15.0 deg" in said and abs(swing[1] - 167) <= swing_tol and leonardo.said("reset") == []
               and took < with_silence - 1.0,
               f"{took:.1f} s for the whole nudge; {with_silence:.1f} s on the Mega with its 2 s of silence")
         leonardo.close()
+        if args.pca9685:
+            bare = Board(sim, work, "no-shield", "none", "--no-shield")
+            boards.append(bare)
+            said = tool("controller", "nudge", "--platform", str(profile_for(bare, "board=arduino&settle=0", "no-shield")),
+                        "--actuator", "1", "--by", "15", "--hold", "0.3", ok=(0, 1, 2))
+            check("a board whose servo shield does not answer reports a fault, and nothing moves",
+                  "fault" in said.lower() and max(bare.now() or [0]) == 0, said.strip().splitlines()[-1] if said.strip() else "")
+            bare.close()
 
         log("4/6 a programme for the servo platform, and the theatre with the board on a USB port")
         video, motion = work / "ride.mp4", work / "ride.motion"
@@ -269,15 +289,15 @@ def main() -> int:
               ", ".join(f"{k} {counters.get(k, '?')}" for k in ("status_received", "device_lost", "device_invalid", "device_stale")))
         theatre("stop")
         wait_for(lambda: client.state()["timeline"]["state"] == "STOPPED", 20, "stop")
-        wait_for(lambda: mega.now() == MIDDLE, 20, "the servos come back")
-        check("STOP brings every servo back to the middle", mega.now() == MIDDLE, platform()["state"])
+        wait_for(lambda: middle(mega.now()), 20, "the servos come back")
+        check("STOP brings every servo back to the middle", middle(mega.now()), platform()["state"])
 
         log("6/6 switching off")
         said = theatre("down")
         check("`5dx theatre down` stops both processes", "controller, server" in said and not client.up(), said.strip())
         time.sleep(1.0)
         check("the board stays in the middle when nobody speaks to it, and was never stuck in its boot loader again",
-              mega.now() == MIDDLE and len(mega.said("hung")) == 1 and mega.said("wrong-speed 921600") == [])
+              middle(mega.now()) and len(mega.said("hung")) == 1 and mega.said("wrong-speed 921600") == [])
         bad = []
         for name in ("server", "controller"):
             text = (folder / "logs" / f"{name}.log").read_text(errors="replace")

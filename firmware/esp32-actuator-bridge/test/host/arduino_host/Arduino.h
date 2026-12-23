@@ -17,6 +17,7 @@ void digitalWrite(uint8_t pin, uint8_t value);
 int digitalRead(uint8_t pin);
 uint32_t millis();  // 32 bits as on the board (unsigned long there)
 uint32_t micros();
+void delayMicroseconds(unsigned int us);
 
 class HostSerial {
  public:

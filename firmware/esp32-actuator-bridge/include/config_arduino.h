@@ -11,7 +11,26 @@
 #define FIVEDX_AXES 6  // servos on this board (1..6): the number of legs in the profile
 #endif
 
-// Signal wires of servo 1..6: any digital pins, but not 0 and 1 on an UNO, Nano or Mega (those two
+// The servos on a PCA9685 board or shield (16 x 12-bit PWM, "16-channel servo shield"), reached over I2C on
+// the SDA/SCL pins, in place of the Arduino's own pins: 1 (environment uno-pca9685-servo). The servos then
+// plug into its channels, and their supply goes to its V+ terminal (5-6 V), never to the Arduino.
+#ifndef FIVEDX_PCA9685
+#define FIVEDX_PCA9685 0
+#endif
+#ifndef FIVEDX_PCA9685_ADDRESS
+#define FIVEDX_PCA9685_ADDRESS 0x40  // all address pads open
+#endif
+#ifndef FIVEDX_PCA9685_CHANNELS
+#define FIVEDX_PCA9685_CHANNELS {0, 1, 2, 3, 4, 5}  // the channel of servo 1..6 (0..15)
+#endif
+// The chip's own clock, nominally 25 MHz; on many boards it runs up to 10 % off, and every pulse with it.
+// A servo that sits off the middle when parked although its horn is fitted level: measure, or set
+// trim_deg in the profile.
+#ifndef FIVEDX_PCA9685_OSC_HZ
+#define FIVEDX_PCA9685_OSC_HZ 25000000UL
+#endif
+
+// Signal wires of servo 1..6 (not with FIVEDX_PCA9685): any digital pins, but not 0 and 1 on an UNO, Nano or Mega (those two
 // are the USB link) and not the LED's pin.
 #ifndef FIVEDX_SERVO_PINS
 #define FIVEDX_SERVO_PINS {2, 3, 4, 5, 6, 7}

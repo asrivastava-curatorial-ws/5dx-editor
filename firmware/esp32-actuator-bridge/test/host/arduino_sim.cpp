@@ -3,7 +3,10 @@
 // (serial:///dev/pts/N?board=arduino), its servos are numbers this program prints. For tests without
 // hardware - integration/run_arduino_integration.py uses it. Linux only.
 //
-//   arduino_sim [--boot mega|uno|none] [--baud 250000] [--link PATH]
+//   arduino_sim [--boot mega|uno|none] [--baud 250000] [--link PATH] [--no-shield]
+//
+// Built with -DFIVEDX_PCA9685=1, the servos are on a modelled PCA9685 shield (Wire.h): the pulses printed
+// are those its registers make at 25 MHz; --no-shield leaves the I2C bus empty (no answer).
 //
 // What it copies from the boards, because the Motion Controller has to cope with it:
 //   --boot mega   (default) opening the port restarts the board; for 1 s the boot loader listens, and a
@@ -33,6 +36,8 @@
 
 #include "Arduino.h"
 #include "Servo.h"
+#include "Wire.h"
+#include "config_arduino.h"
 
 void setup();
 void loop();
@@ -56,6 +61,7 @@ bool g_open = false;        // a program has the port open
 bool g_first_byte = false;
 bool g_wrong_speed = false;
 volatile sig_atomic_t g_estop = 0;
+bool g_shield = true;  // with FIVEDX_PCA9685: --no-shield leaves the I2C bus empty
 volatile sig_atomic_t g_quit = 0;
 uint8_t g_rx[512];
 size_t g_rx_len = 0, g_rx_pos = 0;
@@ -123,6 +129,7 @@ void onSignal(int sig) {
   const char* boot = g_boot == Boot::Mega ? "mega" : "uno";
   std::vector<const char*> args = {"arduino_sim", "--boot", boot, "--baud", baud.c_str(), "--resume", fd.c_str(), "--t0", t0.c_str()};
   if (g_estop) args.push_back("--estop");
+  if (!g_shield) args.push_back("--no-shield");
   if (!g_link.empty()) {
     args.push_back("--link");
     args.push_back(g_link.c_str());
@@ -151,7 +158,12 @@ void reportPulses(bool force) {
   int now[6];
   bool changed = force;
   for (int i = 0; i < 6; ++i) {
+#if FIVEDX_PCA9685
+    static const int channels[] = FIVEDX_PCA9685_CHANNELS;
+    now[i] = i < FIVEDX_AXES ? hostsim::pcaPulse(channels[i]) : 0;
+#else
     now[i] = i < g_servo_count && g_servos[i].pin >= 0 ? g_servos[i].us : 0;
+#endif
     changed = changed || now[i] != shown[i];
   }
   if (!changed) return;
@@ -199,6 +211,61 @@ size_t HostSerial::write(const uint8_t* data, size_t n) {
   }
   return n;
 }
+
+// ------------------------------------------------------------------ a PCA9685 on the I2C bus (Wire.h)
+namespace {
+uint8_t g_pca[256];                 // its registers; at power-up as the data sheet gives them
+bool g_pca_reset = false;
+uint8_t g_tx[40];
+size_t g_tx_len = 0;
+uint8_t g_tx_addr = 0;
+void pcaPowerUp() {
+  memset(g_pca, 0, sizeof(g_pca));
+  g_pca[0x00] = 0x11;               // MODE1: asleep, answers the all-call address
+  g_pca[0x01] = 0x04;               // MODE2: totem pole
+  for (int ch = 0; ch < 16; ++ch) g_pca[0x06 + 4 * ch + 3] = 0x10;  // every output full off
+  g_pca[0xFE] = 0x1E;               // 200 Hz
+  g_pca_reset = true;
+}
+}  // namespace
+
+TwoWire Wire;
+void TwoWire::begin() { if (!g_pca_reset) pcaPowerUp(); }
+void TwoWire::setClock(uint32_t) {}
+void TwoWire::setWireTimeout(uint32_t, bool) {}
+void TwoWire::beginTransmission(uint8_t address) { g_tx_addr = address; g_tx_len = 0; }
+size_t TwoWire::write(uint8_t value) {
+  if (g_tx_len >= sizeof(g_tx)) return 0;
+  g_tx[g_tx_len++] = value;
+  return 1;
+}
+uint8_t TwoWire::endTransmission() {
+  if (!g_shield || g_tx_addr != FIVEDX_PCA9685_ADDRESS) return 2;
+  if (g_tx_len == 0) return 0;
+  unsigned reg = g_tx[0];
+  for (size_t i = 1; i < g_tx_len; ++i) {
+    if (reg == 0xFE && (g_pca[0x00] & 0x10) == 0) {
+      // the prescaler is written only while asleep: the chip ignores it otherwise
+    } else {
+      g_pca[reg] = g_tx[i];
+    }
+    if ((g_pca[0x00] & 0x20) == 0) continue;  // no auto-increment: every byte goes to the same register
+    reg = (reg + 1) & 0xFF;
+  }
+  return 0;
+}
+namespace hostsim {
+int pcaPulse(int channel) {
+  if (!g_shield || (g_pca[0x00] & 0x10) != 0) return 0;  // asleep: the oscillator stands still
+  const uint8_t* r = &g_pca[0x06 + 4 * channel];
+  if (r[3] & 0x10) return 0;                              // full off
+  const int on = r[0] | ((r[1] & 0x0F) << 8), off = r[2] | ((r[3] & 0x0F) << 8);
+  const int steps = (off - on + 4096) % 4096;
+  return static_cast<int>((steps * (g_pca[0xFE] + 1) + 12) / 25);  // a step lasts (prescale + 1) / 25 MHz
+}
+}  // namespace hostsim
+
+void delayMicroseconds(unsigned int us) { usleep(us); }
 
 Servo::Servo() : index_(static_cast<uint8_t>(g_servo_count < 12 ? g_servo_count++ : 255)) {}
 uint8_t Servo::attach(int pin) { return attach(pin, 544, 2400); }
@@ -252,8 +319,10 @@ int main(int argc, char** argv) {
       ++i;
     } else if (a == "--estop") {
       g_estop = 1;
+    } else if (a == "--no-shield") {
+      g_shield = false;
     } else {
-      fprintf(stderr, "usage: arduino_sim [--boot mega|uno|none] [--baud 250000] [--link PATH]\n");
+      fprintf(stderr, "usage: arduino_sim [--boot mega|uno|none] [--baud 250000] [--link PATH] [--no-shield]\n");
       return 2;
     }
   }

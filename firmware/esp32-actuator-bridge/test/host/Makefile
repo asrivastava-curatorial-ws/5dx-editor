@@ -111,6 +111,8 @@ check-arduino:
 	$(ARDUINO_CHECK) -DFIVEDX_ESTOP_PIN=8 -DFIVEDX_STATUS_LED_PIN=-1
 	$(ARDUINO_CHECK) -DUSBCON=1 '-DFIVEDX_SERVO_PINS={0,1,2,3,4,5}'
 	$(ARDUINO_CHECK) $(LINEAR)
+	$(ARDUINO_CHECK) -DFIVEDX_PCA9685=1
+	$(ARDUINO_CHECK) -DFIVEDX_PCA9685=1 -DFIVEDX_AXES=3 '-DFIVEDX_PCA9685_CHANNELS={8,9,10}' -DFIVEDX_PCA9685_ADDRESS=0x41 -DFIVEDX_PCA9685_OSC_HZ=27000000UL
 	@# what must stop the build
 	@if $(ARDUINO_CHECK) -DFIVEDX_AXES=7 2>/dev/null; then echo "seven servos were NOT refused"; exit 1; fi
 	@if $(ARDUINO_CHECK) '-DFIVEDX_SERVO_PINS={2,3,4,5,6,2}' 2>/dev/null; then echo "a pin with two servos was NOT refused"; exit 1; fi
@@ -121,7 +123,9 @@ check-arduino:
 	@if $(ARDUINO_CHECK) -DFIVEDX_SERVO_MIN_US=300 2>/dev/null; then echo "a pulse below 400 us was NOT refused"; exit 1; fi
 	@if $(ARDUINO_CHECK) -DFIVEDX_SERVO_MIN_US=2000 -DFIVEDX_SERVO_MAX_US=1000 2>/dev/null; then echo "exchanged pulses were NOT refused"; exit 1; fi
 	@if $(ARDUINO_CHECK) -DFIVEDX_ROTARY=0 2>/dev/null; then echo "linear servos without a stroke were NOT refused"; exit 1; fi
-	@echo "main_arduino.cpp compile check OK (C++11; 3 and 6 servos, other pulses, e-stop input, no LED, a board with USB in its chip, linear RC servos; wrong pins and pulses refused)"
+	@if $(ARDUINO_CHECK) -DFIVEDX_PCA9685=1 '-DFIVEDX_PCA9685_CHANNELS={0,1,2,3,4,0}' 2>/dev/null; then echo "a shield channel with two servos was NOT refused"; exit 1; fi
+	@if $(ARDUINO_CHECK) -DFIVEDX_PCA9685=1 '-DFIVEDX_PCA9685_CHANNELS={0,1,2,3,4,16}' 2>/dev/null; then echo "shield channel 16 was NOT refused"; exit 1; fi
+	@echo "main_arduino.cpp compile check OK (C++11; 3 and 6 servos, other pulses, e-stop input, no LED, a board with USB in its chip, linear RC servos, a PCA9685 servo shield; wrong pins, channels and pulses refused)"
 
 clean:
 	rm -f test_link test_link_small test_fx test_io fxnode_sim arduino_sim arduino_main.o

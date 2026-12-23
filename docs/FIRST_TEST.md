@@ -55,6 +55,7 @@ cd firmware/esp32-actuator-bridge
 |---|---|
 | ESP32 dev board | `esp32dev-serial-servo` |
 | Arduino UNO | `uno-servo` |
+| Arduino UNO with a PCA9685 servo shield ("16 x 12-bit PWM & Servo Shield") | `uno-pca9685-servo` |
 | Arduino Nano | `nano-servo`; an upload that fails with "not in sync": `nano-old-servo` (older Nanos and most copies) |
 | Arduino Mega 2560 | `mega-servo` |
 | Arduino Leonardo, Micro | `leonardo-servo`, `micro-servo` |
@@ -69,6 +70,7 @@ on six pins. Servos with another pulse: SERVO_ARMS.md §3. On Linux, "permission
 |---|---|
 | ESP32: GPIO 18, 19, 21, 22, 23, 25 | the signal wire (orange or yellow) of servo 1, 2, 3, 4, 5, 6 |
 | Arduino: pins 2, 3, 4, 5, 6, 7 | the same six signal wires |
+| a PCA9685 servo shield: channels 0, 1, 2, 3, 4, 5 | the plugs of servo 1 … 6, yellow (or orange) wire on the PWM row, brown on GND; the servos' 5–6 V supply on the shield's green V+/GND terminal (then no other wiring) |
 | the board's GND | the minus of the servos' supply |
 | servos' red and brown (black) wires | plus and minus of the 5–6 V supply |
 | the board's USB | the PC |

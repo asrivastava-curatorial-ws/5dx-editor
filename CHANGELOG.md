@@ -4,6 +4,15 @@ All notable changes are documented here. The project uses semantic versioning. U
 program was called Extended 4D Editor; versions before 2.0.0 are those of the two products that
 one replaced.
 
+## Unreleased
+
+- Firmware: the Arduino firmware drives the servos through a PCA9685 servo shield as well
+  (environment `uno-pca9685-servo`, `FIVEDX_PCA9685` in `include/config_arduino.h`): servo 1-6 on
+  its channels 0-5, over I2C; a shield that does not answer is reported as the fault OUTPUT.
+  docs/SERVO_ARMS.md §3. Tested on a PC with the firmware's own code and a modelled chip
+  (`integration/run_arduino_integration.py --pca9685`: 20 of 20); not yet built with the AVR tool
+  chain or run on a board.
+
 ## 5.1.0 - 2026-12-01 — 5Dx Editor: every name is new, nothing else is
 
 5Dx Editor 5.1.0 is Extended 4D Editor 3.6.0 under new names. What the program does and how it
