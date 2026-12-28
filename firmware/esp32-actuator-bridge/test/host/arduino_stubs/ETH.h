@@ -11,4 +11,4 @@ class ETHClass {
   bool begin(eth_phy_type_t, int, int, int, int, eth_clock_mode_t) { return true; }
   bool config(IPAddress, IPAddress, IPAddress) { return true; }
 };
-inline ETHClass ETH;
+extern ETHClass ETH;

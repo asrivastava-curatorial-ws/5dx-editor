@@ -26,7 +26,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from fivedx_studio import reader_gone
+from fivedx_studio import reader_gone, rewrites_line, tell_window, typed_keys
 
 from . import __version__
 from .config import EXAMPLE, LiveConfig, LiveConfigError, load_live_config
@@ -34,6 +34,7 @@ from .engine import LiveEngine, when
 from .session import Session, SessionError
 from .sources import INFOS, ORDER, SourceError, canonical
 
+STATE_S = 0.1                        # how often the Editor's page is told the state of the show
 KEYS_HELP = "Space hold / release · + - strength · e engage after a fault · r record · q end"
 
 
@@ -100,14 +101,19 @@ def build_config(args: argparse.Namespace, outputs: bool = True) -> LiveConfig:
 
 # =========================================================================== the terminal
 class Keys:
-    """Single key presses from the terminal without Enter (nothing if input is not a terminal)."""
+    """Single key presses from the terminal without Enter - or from the buttons of the Editor's Tools window
+    (nothing if input is neither)."""
 
     def __init__(self) -> None:
+        self._window = typed_keys()
         self._restore: Any = None
         self._windows: Any = None
         self.active = False
 
     def __enter__(self) -> Keys:
+        if self._window is not None:
+            self.active = True
+            return self
         if sys.platform == "win32":
             try:
                 import msvcrt
@@ -131,7 +137,7 @@ class Keys:
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        if self._restore is not None:
+        if sys.platform != "win32" and self._restore is not None:
             import termios
 
             fd, old = self._restore
@@ -141,6 +147,8 @@ class Keys:
     def read(self) -> str:
         if not self.active:
             return ""
+        if self._window is not None:
+            return "" if self._window.empty() else str(self._window.get_nowait())
         if self._windows is not None:
             if not self._windows.kbhit():
                 return ""
@@ -186,7 +194,8 @@ def run_show(engine: LiveEngine, seconds: float, record: str | None, words: bool
              out: Any = None) -> Path | None:
     """Run until the time is up, 'q' or Ctrl+C; returns the recorded session's path, if any."""
     out = out or sys.stdout
-    tty = out.isatty()
+    tty = rewrites_line(out)
+    window = typed_keys() is not None
     recording_to: str | None = record
     if record is not None or engine.cfg.record_dir is not None:
         engine.start_recording()
@@ -200,11 +209,14 @@ def run_show(engine: LiveEngine, seconds: float, record: str | None, words: bool
         with Keys() as keys:
             if keys.active:
                 print(KEYS_HELP, file=out)
-            next_status = 0.0
+            next_status = next_state = 0.0
             while True:
                 now = time.monotonic()
                 if seconds and now - started >= seconds:
                     break
+                if window and now >= next_state:                  # for the meters on the Editor's page
+                    next_state = now + STATE_S
+                    tell_window(engine.status())
                 key = keys.read()
                 if key in ("q", "Q", "\x1b"):
                     break
@@ -231,8 +243,13 @@ def run_show(engine: LiveEngine, seconds: float, record: str | None, words: bool
                             inp = st.get("input")
                             values = (f"  [accel {_signed(inp['accel'], 1)} m/s²  rates {_signed(inp['rates'], 2)} rad/s  "
                                       f"{inp['speed'] * 3.6:.0f} km/h]" if inp else f"  ({st['state']})")
-                            print(f"{when()}  {said}{values}", file=out)
+                            print(("\r" if window else "") + f"{when()}  {said}{values}", file=out)
                             last_words = said
+                        elif window:                 # the numbers go on in the window's status line
+                            inp = st.get("input")
+                            if inp:
+                                print(f"\r{when()}  {said}  [accel {_signed(inp['accel'], 1)} m/s²  rates {_signed(inp['rates'], 2)} rad/s  "
+                                      f"{inp['speed'] * 3.6:.0f} km/h]", end="", file=out, flush=True)
                     elif tty:
                         print("\r\x1b[K" + status_line(st)[: max(40, _columns() - 1)], end="", file=out, flush=True)
                     else:
@@ -241,7 +258,7 @@ def run_show(engine: LiveEngine, seconds: float, record: str | None, words: bool
     except KeyboardInterrupt:
         pass
     finally:
-        if tty and not words:
+        if window or (tty and not words):
             print(file=out)
         engine.stop()
         if engine.recorder is not None:
@@ -253,6 +270,8 @@ def run_show(engine: LiveEngine, seconds: float, record: str | None, words: bool
 def _columns() -> int:
     import shutil
 
+    if typed_keys() is not None:                 # the Editor's window: as long as it is
+        return 1000
     return shutil.get_terminal_size((120, 24)).columns
 
 
@@ -556,11 +575,11 @@ def build_parser(prog: str = "5dx live") -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("sources", help="list the sources and what to switch on in each game")
-    s.add_argument("--json", action="store_true")
+    s.add_argument("--json", action="store_true", help="print it as JSON (for scripts)")
     s.set_defaults(func=cmd_sources)
 
     s = sub.add_parser("example-config", help="print a commented live.toml")
-    s.add_argument("-o", "--output")
+    s.add_argument("-o", "--output", help="write it to this file instead of printing it")
     s.set_defaults(func=cmd_example)
 
     def outputs(sp: argparse.ArgumentParser) -> None:
@@ -583,7 +602,7 @@ def build_parser(prog: str = "5dx live") -> argparse.ArgumentParser:
                    help="record the session (to FILE, or into the configured / current folder)")
     s.add_argument("--window", action=argparse.BooleanOptionalAction, default=None,
                    help="the live window: picture (delayed, for screen capture), meters, controls")
-    s.add_argument("--status-interval", type=float, default=0.5)
+    s.add_argument("--status-interval", type=float, default=0.5, help="a status line this often, in seconds (default %(default)s)")
     s.add_argument("--null-audio", action="store_true", help=argparse.SUPPRESS)
     s.add_argument("--control", action="store_true", help=argparse.SUPPRESS)          # the engine for a live window
     s.add_argument("--remote-source", action="store_true", help=argparse.SUPPRESS)    # ... whose picture source is there
@@ -591,53 +610,53 @@ def build_parser(prog: str = "5dx live") -> argparse.ArgumentParser:
 
     s = sub.add_parser("monitor", help="show what the source delivers, in plain words (no outputs)")
     add_show_options(s)
-    s.add_argument("--record", nargs="?", const="", metavar="FILE.5dlive")
+    s.add_argument("--record", nargs="?", const="", metavar="FILE.5dlive", help="also record what the source sends (to FILE, or into the current folder)")
     s.set_defaults(func=cmd_monitor)
 
     s = sub.add_parser("sim", help="play the game's part: send a made-up drive in a game's format")
     s.add_argument("--format", required=True, help="open, forza, f1, dirt, pcars2, assetto, outsim, beamng, xplane, "
                    "flightgear, gt7")
     s.add_argument("--to", default="127.0.0.1", metavar="HOST[:PORT]", help="where the live show listens")
-    s.add_argument("--rate", type=float, default=60.0)
-    s.add_argument("--seconds", type=float, default=0.0)
+    s.add_argument("--rate", type=float, default=60.0, help="packets a second (default %(default)s)")
+    s.add_argument("--seconds", type=float, default=0.0, help="end after this long (default: until stopped)")
     s.set_defaults(func=cmd_sim)
 
     s = sub.add_parser("info", help="summarise a recorded session")
-    s.add_argument("file")
-    s.add_argument("--json", action="store_true")
+    s.add_argument("file", help="the recorded session (.5dlive)")
+    s.add_argument("--json", action="store_true", help="print it as JSON (for scripts)")
     s.set_defaults(func=cmd_info)
 
     s = sub.add_parser("convert", help="make a .motion programme (with effects) of a recorded session")
-    s.add_argument("file")
+    s.add_argument("file", help="the recorded session (.5dlive)")
     s.add_argument("-o", "--output", help="default: the session's name with .motion")
     s.add_argument("--platform", help="platform profile to shape and validate the motion for (default: the example)")
-    s.add_argument("--programme-id", type=int, default=1)
+    s.add_argument("--programme-id", type=int, default=1, help="the code of the programme (default %(default)s)")
     s.add_argument("--gain", type=float, default=1.0, help="strength of the motion (as the Editor's Amount)")
     s.add_argument("--kind", choices=("auto", "car", "aircraft", "ride"), default="auto",
                    help="what the session is of (chooses the balance of the cues)")
     s.add_argument("--start", type=float, default=0.0, help="leave out the session before this second")
     s.add_argument("--end", type=float, default=0.0, help="... and after this one (0: to the end)")
-    s.add_argument("--no-effects", action="store_true")
-    s.add_argument("--no-bass", action="store_true")
-    s.add_argument("--allow-violations", action="store_true")
+    s.add_argument("--no-effects", action="store_true", help="motion only: leave out the session's effects")
+    s.add_argument("--no-bass", action="store_true", help="leave out the shakers' sound")
+    s.add_argument("--allow-violations", action="store_true", help="write the file even if the check fails (testing only)")
     s.add_argument("--video", help="the video the programme is for (a recording of the session): sets the length "
                    "and the video reference the Control Server checks")
     s.add_argument("--offset", type=float, help="second of the session at which that video begins (default: found "
                    "by comparing the picture with the telemetry)")
     s.add_argument("--projection", choices=("flat", "180", "360"), help="of the video, if the guess is wrong")
-    s.add_argument("--stereo", choices=("mono", "sbs", "ou"))
+    s.add_argument("--stereo", choices=("mono", "sbs", "ou"), help="of that video: one picture (mono), or one per eye: side by side (sbs) or one above the other (ou)")
     s.set_defaults(func=cmd_convert)
 
     s = sub.add_parser("align", help="find at which second of a session a video of it begins")
     s.add_argument("file", help="the session (.5dlive)")
-    s.add_argument("video")
+    s.add_argument("video", help="the video of the session")
     s.add_argument("--seconds", type=float, default=90.0, help="how much of the video to look at (default %(default)s)")
-    s.add_argument("--projection", choices=("flat", "180", "360"))
-    s.add_argument("--stereo", choices=("mono", "sbs", "ou"))
+    s.add_argument("--projection", choices=("flat", "180", "360"), help="of the video: how the picture is stored: a flat video, a half sphere (180) or a full sphere (360)")
+    s.add_argument("--stereo", choices=("mono", "sbs", "ou"), help="of the video: one picture (mono), or one per eye: side by side (sbs) or one above the other (ou)")
     s.set_defaults(func=cmd_align)
 
     s = sub.add_parser("sender", help="print a sender of the open live format for your own experience")
-    s.add_argument("kind", choices=("godot", "unity", "python", "flightgear"))
+    s.add_argument("kind", choices=("godot", "unity", "python", "flightgear"), help="what your experience is made with")
     s.add_argument("-o", "--output", help="file or folder to write to")
     s.set_defaults(func=cmd_sender)
 

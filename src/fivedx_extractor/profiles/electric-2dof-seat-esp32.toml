@@ -1,0 +1,64 @@
+# One person: two actuators at the rear corners behind a fixed pivot, roll and pitch.
+# Board:     WT32-ETH01 with 0-10 V outputs.  Firmware: -e wt32-eth01-analog with -D FIVEDX_AXES=2 and your FIVEDX_STROKE_UM (200000)
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform electric-2dof-seat-esp32.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "One seat, two actuators"
+actuator = "electric"
+control = "position"
+driver = "esp32"
+address = "udp://192.168.10.101:47000"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+dof = ["roll", "pitch"]   # the axes it moves; the rest of a programme is left out
+base_joints = [
+  [-0.38971, 0.22500, 0.00000],
+  [-0.38971, -0.22500, 0.00000],
+]
+platform_joints = [
+  [-0.38971, 0.22500, 0.00000],
+  [-0.38971, -0.22500, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.55000]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0000]   # the point rotations are made about
+
+[actuators]
+min_length = 0.450               # pin to pin, fully retracted (m)
+max_length = 0.650               # fully extended: 200 mm stroke
+max_velocity = 0.4
+max_acceleration = 6
+soft_margin = 0.005
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+roll  = [-0.17, 0.17]
+pitch = [-0.15, 0.15]
+
+[limits.velocity]                # m/s, rad/s
+roll  = 1
+pitch = 0.61
+
+[limits.acceleration]            # m/s^2, rad/s^2
+roll  = 10
+pitch = 9
+
+[limits.jerk]                    # m/s^3, rad/s^3
+roll  = 100
+pitch = 90
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, 0, 0.0, 0.0, 0.0]
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

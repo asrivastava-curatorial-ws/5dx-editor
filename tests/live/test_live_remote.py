@@ -212,7 +212,7 @@ def test_the_window_opens_on_a_show_in_its_own_process(qapp, tmp_path: Path) -> 
         QTest.keyClick(window, Qt.Key.Key_R)                     # stop the recording: saved where --record said
         assert window.saved == tmp_path / "show.5dlive" and window.saved.exists()
         image = window.grab().toImage()
-        assert len({image.pixel(x, 30) for x in range(20, 500, 7)}) > 3
+        assert len({image.pixel(x, y) for x in range(20, 340, 3) for y in (40, 62)}) > 3
     finally:
         window.close()
         report = engine.stop()

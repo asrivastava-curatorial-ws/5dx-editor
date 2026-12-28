@@ -43,11 +43,12 @@ var motion_engagement := 0.0
 var errors: PackedStringArray = []
 var last_request_id: Variant = null
 var max_timeline_id := -1
-var compositor_available := false
+var device := {}  # what this device plays films with: VideoFormat.device()
 var start_count := 0
 var _factory: Callable
 var _prepare_failed := false
 var _prepare := {}
+var _untried: Array[String] = []  # backends still to be tried for the programme being prepared
 var _pending: Array[Dictionary] = []
 var _next_sample := 0.0
 var _cue_target := -1.0
@@ -244,7 +245,14 @@ func _process_prepare(now: float) -> void:
 		if st == "ready":
 			_finish_prepare(true, "")
 		elif st == "error":
-			_finish_prepare(false, backend.error_message if backend != null else "no video backend")
+			var why := backend.error_message if backend != null else "no video backend"
+			if _untried.is_empty():
+				_finish_prepare(false, why)
+				return
+			_add_error("%s; trying another way" % why, "")
+			var again := _open_next(asset)
+			if not again.is_empty():
+				_finish_prepare(false, again)
 		return
 	if not cache.is_ready(vsha):
 		var failure := cache.failure_of(vsha)
@@ -264,26 +272,39 @@ func _process_prepare(now: float) -> void:
 
 
 func _load_video(asset: Dictionary) -> String:
-	var container := VideoFormat.container_of(asset)
-	var choice := VideoFormat.choose_backend(
-		cfg.video_backend, str(asset["projection"]), str(asset["stereo"]), container, compositor_available
+	var choice := VideoFormat.candidates(
+		cfg.video_backend, str(asset["projection"]), str(asset["stereo"]), VideoFormat.container_of(asset), device
 	)
-	var kind := str(choice["backend"])
-	if kind.is_empty():
+	_untried.assign(choice["backends"])
+	if _untried.is_empty():
 		return str(choice["reason"])
-	if backend != null and backend.kind() != kind:
-		backend.dispose()
-		backend = null
-	if backend == null:
-		backend = _factory.call(kind)
-		if backend == null:
-			return "cannot create the %s video backend" % kind
-		backend.failed.connect(_on_backend_failed)
+	return _open_next(asset)
+
+
+## Opens the programme with the next backend that takes it. Returns "" or why none does.
+func _open_next(asset: Dictionary) -> String:
 	var vsha := str(asset["video"]["sha256"])
-	var err := backend.open(cache.path_for(vsha), asset)
-	if not err.is_empty():
-		loaded = {}
-		return err
+	var err := ""
+	while not _untried.is_empty():
+		var kind: String = _untried.pop_front()
+		if backend != null and backend.kind() != kind:
+			backend.dispose()
+			backend = null
+		if backend == null:
+			backend = _factory.call(kind)
+			if backend == null:
+				err = "cannot create the %s video backend" % kind
+				continue
+			backend.failed.connect(_on_backend_failed)
+		err = backend.open(cache.path_for(vsha), asset)
+		if err.is_empty():
+			_note_loaded(asset, vsha)
+			return ""
+	loaded = {}
+	return err
+
+
+func _note_loaded(asset: Dictionary, vsha: String) -> void:
 	var motion_ref: Variant = asset.get("motion")
 	loaded = {
 		"programme_id": int(asset["programme_id"]),
@@ -292,15 +313,27 @@ func _load_video(asset: Dictionary) -> String:
 		"filename": str(asset["video"].get("filename", "")),
 		"revision": int(asset.get("revision", 0)),
 		"name": str(asset.get("name", "")),
-		"backend_reason": str(choice["reason"]),
 	}
 	motion = null
 	motion_engagement = 0.0
 	_cue_target = -1.0
 	sync.reset()
+	sync.seek_latency_s = backend.seek_latency_s(cfg.seek_latency_ms / 1000.0)
 	cache.set_in_use(PackedStringArray([vsha, str(loaded["motion_sha256"])]))
 	backend.set_video_visible(false)
-	return ""
+
+
+## Lets go of the programme (the viewer opens a film of this device).
+func unload() -> void:
+	if backend != null:
+		backend.dispose()
+		backend = null
+	loaded = {}
+	motion = null
+
+
+func _start_latency() -> float:
+	return backend.start_latency_s(cfg.start_latency_ms / 1000.0)
 
 
 func _finish_prepare(ok: bool, detail: String) -> void:
@@ -381,7 +414,7 @@ func _reconcile(master: float, now: float) -> void:
 				expected_s = timeline.cue_position()
 				motion_position_s = expected_s
 				_set_state("SCHEDULED")
-				if master < timeline.start_time() - cfg.start_latency_ms / 1000.0:
+				if master < timeline.start_time() - _start_latency():
 					_cue(timeline.cue_position())
 				elif not backend.is_playing():
 					# start start_latency early so that the first frame appears exactly at start_at
@@ -465,7 +498,7 @@ func _park() -> void:
 func _start(master: float, now: float) -> void:
 	_last_start = now
 	start_count += 1
-	var lead := cfg.start_latency_ms / 1000.0
+	var lead := _start_latency()
 	var duration := timeline.duration_s
 	var target := maxf(timeline.position_at(master + lead), 0.0)
 	var current := backend.get_position()

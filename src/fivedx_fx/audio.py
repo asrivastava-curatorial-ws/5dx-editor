@@ -232,7 +232,7 @@ class AudioOutput:
                         device_id, self.device_name = d["id"], str(d["name"])
                         break
                 else:
-                    self.error = f"audio device matching {cfg.device!r} not found"
+                    self.error = f"no sound output is called '{cfg.device}'"
                     return False
             self._device = miniaudio.PlaybackDevice(
                 output_format=miniaudio.SampleFormat.FLOAT32,
@@ -250,7 +250,7 @@ class AudioOutput:
             log.info("bass output started", extra={"device": self.device_name, "rate": cfg.sample_rate_hz})
             return True
         except Exception as exc:  # noqa: BLE001 - miniaudio raises its own exception types
-            self.error = f"audio output failed: {exc}"
+            self.error = f"the sound output cannot be opened ({', '.join(str(a) for a in exc.args) or type(exc).__name__})"
             self._device = None
             log.warning("bass output unavailable", extra={"error": self.error})
             return False

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.asrivastava_curatorial_ws.FiveDxEditor</id>
+  <name>5Dx Editor</name>
+  <summary>Motion and effects for motion platforms, from video or live</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.asrivastava_curatorial_ws">
+    <name>5Dx project contributors</name>
+  </developer>
+  <launchable type="desktop-id">5dx-editor.desktop</launchable>
+  <url type="homepage">https://github.com/asrivastava-curatorial-ws/5dx-editor</url>
+  <url type="bugtracker">https://github.com/asrivastava-curatorial-ws/5dx-editor/issues</url>
+  <description>
+    <p>The 5Dx Editor makes and shows programmes for motion platforms and the devices around them: fans, water, fog, light, scent, seat vibration.</p>
+    <ul>
+      <li>Edit: works the motion on six axes, vibration, bass and effects out from a video, on this computer; everything can be changed on one timeline and is checked against the platform's limits.</li>
+      <li>Show: runs a theatre with videos by code, headsets and platforms on one clock; live shows from a game's telemetry; interactive shows with a plug-in for Godot games; streams to phones and browsers.</li>
+      <li>Venue and platforms: DMX (sACN, Art-Net, USB), ESP32 and Arduino boards, a library of devices, 47 example platforms and a bench to test one.</li>
+    </ul>
+    <p>It sends nothing anywhere: the network is used only for the devices you set up.</p>
+  </description>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+  </categories>
+  <provides>
+    <binary>5dx</binary>
+    <mediatype>application/x-5dx-project</mediatype>
+    <mediatype>application/x-5dx-motion</mediatype>
+    <mediatype>application/x-5dx-live</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>

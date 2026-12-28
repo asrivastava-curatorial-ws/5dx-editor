@@ -47,7 +47,7 @@ device_key_file = "keys/PLATFORM-01.key"
 | `status_interval_s` | 0.5 | STATUS reports to the server |
 | `time_sync_interval_s` | 2.0 | clock synchronisation exchanges (a burst of 8 at connection) |
 | `server_loss_timeout_s` | 10.0 | without the server the platform keeps following the timeline this long, then returns to neutral |
-| `latency_compensation_s` | 0.0 | sample the trajectory this far ahead (0–0.2 s) to cover actuator/drive latency measured during commissioning |
+| `latency_compensation_s` | 0.0 | sample the trajectory this far ahead (0–0.2 s) to cover actuator/drive latency measured during commissioning. In the Editor's theatre: *Theatre ▸ More ▸ Bring the platforms into step…* |
 | `log_level`, `log_format` | INFO, text | `text` or `json` (journald) |
 
 `[[platforms]]` (one per platform, 1–20 per process; ids must be unique):

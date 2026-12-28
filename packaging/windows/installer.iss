@@ -1,8 +1,8 @@
 ; Inno Setup script: the installer of 5Dx Editor for Windows (64 bit).
 ;
 ;   1. build the programs:  pyinstaller --noconfirm --clean packaging\windows\5dx-editor.spec
-;   2. build the installer: iscc /DAppVersion=5.1.0 packaging\windows\installer.iss
-;      -> dist\5Dx-Editor-5.1.0-windows-x64-setup.exe
+;   2. build the installer: iscc /DAppVersion=6.0.0 packaging\windows\installer.iss
+;      -> dist\5Dx-Editor-6.0.0-windows-x64-setup.exe
 ;
 ; It installs for the current user by default (no administrator rights needed) or for everybody.
 ; Written on Linux; NOT compiled or run by its author (docs/WINDOWS.md).
@@ -45,7 +45,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "addtopath"; Description: "Make the '5dx' command known in every command prompt (adds the folder to PATH)"; Flags: unchecked
-Name: "associate"; Description: "Open projects (.5dx) with {#AppName}"
+Name: "associate"; Description: "Open projects (.5dx), motion files (.motion) and recorded sessions (.5dlive) with {#AppName}"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
@@ -59,7 +59,9 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppName}.exe"; Tasks: deskt
 [Registry]
 Root: HKA; Subkey: "{code:EnvironmentKey}"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: addtopath; Check: NotOnPath
 Root: HKA; Subkey: "Software\Classes\.5dx"; ValueType: string; ValueName: ""; ValueData: "FiveDxEditor.Project"; Flags: uninsdeletevalue; Tasks: associate
-Root: HKA; Subkey: "Software\Classes\FiveDxEditor.Project"; ValueType: string; ValueName: ""; ValueData: "{#AppName} project"; Flags: uninsdeletekey; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\.motion"; ValueType: string; ValueName: ""; ValueData: "FiveDxEditor.Project"; Flags: uninsdeletevalue; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\.5dlive"; ValueType: string; ValueName: ""; ValueData: "FiveDxEditor.Project"; Flags: uninsdeletevalue; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\FiveDxEditor.Project"; ValueType: string; ValueName: ""; ValueData: "{#AppName} file"; Flags: uninsdeletekey; Tasks: associate
 Root: HKA; Subkey: "Software\Classes\FiveDxEditor.Project\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppName}.exe,0"; Tasks: associate
 Root: HKA; Subkey: "Software\Classes\FiveDxEditor.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppName}.exe"" ""%1"""; Tasks: associate
 

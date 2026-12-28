@@ -57,8 +57,8 @@ def test_the_3d_view_draws_horns_and_rods() -> None:
     QtWidgets = pytest.importorskip("PySide6.QtWidgets")
     from PySide6.QtGui import QImage
 
-    from fivedx_extractor.gui.preview3d import PlatformView
     from fivedx_extractor.pipeline import DEFAULT_PROFILE
+    from fivedx_studio.gui.views import PlatformView
 
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
     view = PlatformView()

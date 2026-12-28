@@ -29,21 +29,25 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from PySide6.QtCore import QPointF, QRect, Qt, QTimer
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QKeyEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QApplication, QWidget
 
-from fivedx_studio import PRODUCT_TITLE
-from fivedx_studio.gui import theme
+from fivedx_fx import effect_type
+from fivedx_studio import PRODUCT_TITLE, tell_window
+from fivedx_studio.gui import garbage, icons, theme
+from fivedx_studio.gui.widgets import axis_text
+from fivedx_studio.preferences import Preferences
 
 from .config import LiveConfig
 from .safety import HOLD, PAUSED, RESUMING, RUNNING, STALLED
 from .sample import AXES
 
-STATE_COLOURS = {RUNNING: theme.SUCCESS, RESUMING: theme.ATTENTION, HOLD: theme.ATTENTION, PAUSED: theme.FG_MUTED,
-                 STALLED: theme.DANGER}
+STATE_COLOURS = {RUNNING: "SUCCESS", RESUMING: "ATTENTION", HOLD: "ATTENTION", PAUSED: "FG_MUTED", STALLED: "DANGER"}      # by name: see theme.of
 NOMINAL_RANGE = np.array([0.10, 0.10, 0.08, 0.15, 0.15, 0.15])       # bars without a platform: m, m, m, rad, rad, rad
-KEYS = "Space hold · + − strength · [ ] delay · E engage · R record · H overlay · F full screen · Q end"
+KEYS = (("Space", "hold"), ("+", ""), ("−", "strength"), ("[", ""), ("]", "delay"), ("E", "engage"), ("R", "record"), ("H", "these panels"),
+        ("F", "full screen"), ("Q", "end"))
+MARGIN, GAP, PAD = 16, 10, 16                 # around the panels, between them, inside them
 TRACE_S = 20.0            # how much of the past the traces show (sources without a picture)
 
 
@@ -84,9 +88,10 @@ class LiveWindow(QWidget):
         self._shown: np.ndarray | None = None     # the frame `_image` shows (kept: the image uses its memory)
         self._frame_id = 0
         self._beat = 0
+        self._width = theme.px(330)               # of the panels on the left: the traces begin beside them
         self._trace: deque[tuple[float, np.ndarray]] = deque(maxlen=int(TRACE_S * 32))
         self.setWindowTitle(f"{PRODUCT_TITLE} - live")
-        self.resize(1120, 660)
+        self.resize(theme.px(1120), theme.px(660))
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAutoFillBackground(False)
         src: Any = engine.source
@@ -122,6 +127,8 @@ class LiveWindow(QWidget):
             pose = self._status["pose"]
             self._trace.append((time.monotonic(), np.array([pose[name] for name in AXES])))
         self._beat += 1
+        if self._beat % 2 == 0:
+            tell_window(self._status)              # (nothing, unless the Editor has started this)
         if not self.has_picture or self._beat % 3 == 0:
             self.update()
 
@@ -181,7 +188,7 @@ class LiveWindow(QWidget):
     # ------------------------------------------------------------------ painting
     def paintEvent(self, _event: QPaintEvent) -> None:
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor(theme.INSET if self.has_picture else theme.CANVAS))
+        p.fillRect(self.rect(), QColor(theme.PICTURE if self.has_picture else theme.CANVAS))
         if self._image is not None:
             iw, ih = self._image.width(), self._image.height()
             scale = min(self.width() / iw, self.height() / ih)
@@ -194,164 +201,218 @@ class LiveWindow(QWidget):
                 self._paint_traces(p)
         p.end()
 
+    def _panel(self, p: QPainter, rect: QRect) -> None:
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(theme.colour(theme.SUBTLE, 228 if self.has_picture else 255))
+        p.drawRoundedRect(rect, theme.px(12), theme.px(12))
+
+    def _bar(self, p: QPainter, x: float, y: float, w: float, value: float, colour: str, centred: bool) -> None:
+        h = theme.px(6)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(theme.BORDER_MUTED if not self.has_picture else theme.BORDER))
+        p.drawRoundedRect(QRectF(x, y - h / 2, w, h), h / 2, h / 2)
+        p.setBrush(QColor(colour))
+        if centred:
+            length = min(1.0, abs(value)) * w / 2
+            p.drawRoundedRect(QRectF(x + w / 2 - (length if value < 0 else 0), y - h / 2, max(length, 2.0), h), min(h, length) / 2, h / 2)
+        elif value > 0.005:
+            p.drawRoundedRect(QRectF(x, y - h / 2, max(h, min(1.0, value) * w), h), h / 2, h / 2)
+
     def _paint_traces(self, p: QPainter) -> None:
         """What the platform has been asked to do in the last seconds: translations above, rotations below."""
-        left, top = 530, 14
-        width, height = self.width() - left - 14, (self.height() - 14 - 40 - top - 10) // 2
-        if width < 240 or height < 90 or len(self._trace) < 2:
+        px = theme.px
+        left, top = px(MARGIN) + self._width + px(GAP), px(MARGIN)
+        width, height = self.width() - left - px(MARGIN), (self.height() - px(MARGIN) - px(28) - 2 * px(GAP) - top) // 2
+        if width < px(240) or height < px(90) or len(self._trace) < 2:
             return
         now = self._trace[-1][0]
         times = np.array([t for t, _pose in self._trace]) - now
         poses = np.array([pose for _t, pose in self._trace])
-        for row, (title, first, scale, unit, floor) in enumerate((("moves", 0, 1000.0, "mm", 20.0),
-                                                                  ("turns", 3, 57.2958, "°", 3.0))):
-            box = QRect(left, top + row * (height + 10), width, height)
+        for row, (title, first, scale, unit, floor) in enumerate((("Moves", 0, 1000.0, " mm", 20.0),
+                                                                  ("Turns", 3, 57.2958, "°", 3.0))):
+            box = QRect(left, top + row * (height + px(GAP)), width, height)
             self._panel(p, box)
             values = poses[:, first : first + 3] * scale
             span = max(floor, float(np.max(np.abs(values))) * 1.15)
-            plot = QRect(box.x() + 12, box.y() + 26, box.width() - 92, box.height() - 38)
+            p.setFont(theme.font(9.75, bold=True))
+            p.setPen(QColor(theme.FG))
+            p.drawText(box.x() + px(PAD), box.y() + px(24), title)
+            aside = px(PAD) + p.fontMetrics().horizontalAdvance(title) + px(10)
             p.setFont(theme.font(9.0))
-            p.setPen(QColor(theme.FG_MUTED))
-            p.drawText(box.x() + 12, box.y() + 18, f"{title}, last {TRACE_S:.0f} s  (± {span:.0f} {unit})")
-            p.setPen(QPen(QColor(theme.BORDER_MUTED), 1))
-            p.drawLine(plot.left(), plot.center().y(), plot.right(), plot.center().y())
+            p.setPen(QColor(theme.FG_SUBTLE))
+            p.drawText(box.x() + aside, box.y() + px(24), f"the last {TRACE_S:.0f} s, ± {span:.0f}{unit}")
+            plot = QRect(box.x() + px(PAD), box.y() + px(36), box.width() - px(PAD) - px(74), box.height() - px(50))
+            for k in (0.0, 0.5, 1.0):
+                y = round(plot.top() + k * plot.height())
+                p.setPen(QPen(QColor(theme.BORDER if k == 0.5 else theme.BORDER_MUTED), 1))
+                p.drawLine(plot.left(), y, plot.right(), y)
             xs = plot.right() + times / TRACE_S * plot.width()
             ends: list[tuple[float, int]] = []
             for k in range(3):
-                ys = plot.center().y() - values[:, k] / span * (plot.height() / 2.0)
-                p.setPen(QPen(QColor(theme.AXIS_COLOURS[k]), 1.6))
+                ys = plot.top() + plot.height() / 2.0 - values[:, k] / span * (plot.height() / 2.0)
+                p.setPen(QPen(QColor(theme.AXIS_COLOURS[k]), 1.8))
                 p.drawPolyline([QPointF(float(x), float(y)) for x, y in zip(xs, ys, strict=True) if x >= plot.left()])
                 ends.append((float(ys[-1]), k))
             # the names at the right end of their lines, kept apart
             ends.sort()
             y_last = -1e9
-            for y, k in ends:
-                y_text = max(y + 4.0, y_last + 13.0)
+            for y_end, k in ends:
+                y_text = max(y_end + px(4), y_last + px(14))
                 y_last = y_text
                 p.setPen(QColor(theme.AXIS_COLOURS[k]))
-                p.drawText(plot.right() + 8, int(min(max(y_text, plot.top() + 8), plot.bottom() + 4)), AXES[first + k])
-
-    def _panel(self, p: QPainter, rect: QRect) -> None:
-        p.setPen(QPen(QColor(theme.BORDER), 1))
-        p.setBrush(theme.colour(theme.CANVAS, 215))
-        p.drawRoundedRect(rect, 6, 6)
-
-    def _bar(self, p: QPainter, x: int, y: int, w: int, value: float, colour: str, centred: bool) -> None:
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(theme.BORDER_MUTED))
-        p.drawRoundedRect(QRect(x, y, w, 8), 3, 3)
-        p.setBrush(QColor(colour))
-        if centred:
-            half = w // 2
-            length = round(min(1.0, abs(value)) * half)
-            p.drawRoundedRect(QRect(x + half - (length if value < 0 else 0), y, max(length, 1), 8), 3, 3)
-            p.setBrush(QColor(theme.FG_SUBTLE))
-            p.drawRect(QRect(x + half, y - 2, 1, 12))
-        else:
-            p.drawRoundedRect(QRect(x, y, max(1, round(min(1.0, max(0.0, value)) * w)), 8), 3, 3)
+                p.drawText(plot.right() + px(8), int(min(max(y_text, plot.top() + px(8)), plot.bottom() + px(6))), AXES[first + k].capitalize())
 
     def _paint_overlay(self, p: QPainter) -> None:
         st = self._status
         if not st:
             return
+        px = theme.px
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        src = st["source"]
-        m = 14
-        # ---- state
-        state = st["state"]
-        line = []
+        p.setFont(theme.font(9.25))
+        rows, problem = self._state_texts(st)
+        texts = self._other_texts(st)
+        widest = max(p.fontMetrics().horizontalAdvance(t) for t in (*rows, problem, *(text for text, _role in texts)))
+        room = self.width() - 2 * px(MARGIN) - (0 if self.has_picture else px(GAP) + px(250))       # (beside them: the traces)
+        self._width = min(max(px(330), widest + 2 * px(PAD) + px(4)), max(px(330), min(px(560), room)))
+        state = self._paint_state(p, st, rows, problem)
+        axes = self._paint_axes(p, st, state.bottom() + px(GAP))
+        self._paint_effects(p, st, texts, axes.bottom() + px(GAP))
+        self._paint_keys(p)
+
+    def _state_texts(self, st: dict[str, Any]) -> tuple[list[str], str]:
+        """The source, how old what it shows is - and what is wrong, if anything."""
+        src, late = st["source"], []
         if "delay_ms" in src and src.get("mode") == "delay":
-            line.append(f"picture {src['delay_ms']} ms late")
+            late.append(f"picture {src['delay_ms']} ms late")
         if st.get("delay_ms") is not None:
-            line.append(f"motion {st['delay_ms']:.0f} ms after capture")
+            late.append(f"motion {st['delay_ms']:.0f} ms after capture")
         if "analysis_ms" in src:
-            line.append(f"analysis {src['analysis_ms']:.0f} ms")
+            late.append(f"analysis {src['analysis_ms']:.0f} ms")
         if src.get("late"):
-            line.append(f"{src['late']} late (raise the delay: ])")
-        if st.get("age_ms") is not None and not line:
-            line.append(f"newest sample {st['age_ms']:.0f} ms old")
-        if st.get("recording_s") is not None:
-            line.append(f"● rec {st['recording_s']:.0f} s")
-        first = f"{src['title']} · {src['rate_hz']:g} samples/s · strength {st['gain']:.2f}"
-        second = " · ".join(line)
+            late.append(f"{src['late']} late (raise the delay: ])")
+        if st.get("age_ms") is not None and not late:
+            late.append(f"newest sample {st['age_ms']:.0f} ms old")
         problem = str(src.get("error") or ("this session does not let a program read the screen (Wayland?): use a "
                                            "capture card, a stream or an X11 session" if self.grab_failed else "")
                       or st.get("problem") or "")
-        p.setFont(theme.font(9.5))
+        return [f"{src['title']} · {src['rate_hz']:g} samples/s · strength {st['gain']:.2f}", " · ".join(late)], problem
+
+    def _other_texts(self, st: dict[str, Any]) -> list[tuple[str, str]]:
+        """What the source says, and every platform: (text, the name of its colour)."""
+        out = []
+        inp = st.get("input")
+        if inp:
+            parts = [f"{inp['speed'] * 3.6:.0f} km/h"] if inp["speed"] > 0.0 else []
+            parts += [f"{inp['rpm']} rpm"] if inp["rpm"] else []
+            if inp["says"]:
+                parts.append(", ".join(inp["says"][:2]))
+            out.append((" · ".join(parts) or "–", "FG"))
+        for plat in st["platforms"]:
+            fault = plat["fault"]
+            out.append((f"{plat['id']}  {plat['phase']}" + (f": {fault} - press E" if fault is not None else ""),
+                        "DANGER" if fault is not None else "FG_MUTED"))
+        return out
+
+    def _paint_state(self, p: QPainter, st: dict[str, Any], rows: list[str], problem: str) -> QRect:
+        px = theme.px
+        box = QRect(px(MARGIN), px(MARGIN), self._width, px(98 if problem else 80))
+        self._panel(p, box)
+        p.setFont(theme.font(9.25))
         metrics = p.fontMetrics()
-        widest = max(metrics.horizontalAdvance(t) for t in (first, second, problem))
-        head = QRect(m, m, min(max(330, widest + 30), self.width() - 2 * m), 96 if problem else 78)
-        self._panel(p, head)
-        colour = STATE_COLOURS.get(state, theme.FG_MUTED)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(colour))
-        p.drawEllipse(head.x() + 14, head.y() + 16, 12, 12)
+        x, right = box.x() + px(PAD), box.x() + box.width() - px(PAD)
+        p.setBrush(QColor(theme.of(STATE_COLOURS.get(st["state"], "FG_MUTED"))))
+        p.drawEllipse(QPointF(x + px(5), box.y() + px(24)), px(5), px(5))
         p.setPen(QColor(theme.FG))
         p.setFont(theme.font(12.5, bold=True))
-        p.drawText(head.x() + 36, head.y() + 28, f"{state}  {round(st['envelope'] * 100)} %")
-        p.setFont(theme.font(9.5))
+        name = str(st["state"]).capitalize()
+        p.drawText(x + px(18), box.y() + px(29), name)
+        aside = x + px(18) + p.fontMetrics().horizontalAdvance(name) + px(10)
+        p.setFont(theme.font(9.25))
         p.setPen(QColor(theme.FG_MUTED))
-        p.drawText(head.x() + 14, head.y() + 48, first)
-        p.drawText(head.x() + 14, head.y() + 66, second)
-        if problem:
+        p.drawText(aside, box.y() + px(29), f"{round(st['envelope'] * 100)} %")
+        if st.get("recording_s") is not None:
+            said = f"Recording {st['recording_s']:.0f} s"
+            w = metrics.horizontalAdvance(said)
             p.setPen(QColor(theme.DANGER))
-            p.drawText(head.x() + 14, head.y() + 84, metrics.elidedText(problem, Qt.TextElideMode.ElideRight, head.width() - 28))
-        # ---- the six axes
-        rng = NOMINAL_RANGE
-        if st.get("ranges"):
-            rng = np.asarray(st["ranges"], dtype=np.float64)
-        axes = QRect(m, head.bottom() + 10, 300, 24 + 22 * 6)
-        self._panel(p, axes)
-        p.setFont(theme.font(9.0))
+            p.drawText(right - w, box.y() + px(29), said)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(theme.DANGER))
+            p.drawEllipse(QPointF(right - w - px(9), box.y() + px(25)), px(4), px(4))
+        for n, text in enumerate(rows):
+            p.setPen(QColor(theme.FG_MUTED if n == 0 else theme.FG_SUBTLE))
+            p.drawText(x, box.y() + px(49 + 18 * n), metrics.elidedText(text, Qt.TextElideMode.ElideRight, right - x))
+        if problem:
+            p.setPen(QColor(theme.DANGER if st["source"].get("error") or self.grab_failed else theme.ATTENTION))
+            p.drawText(x, box.y() + px(85), metrics.elidedText(problem, Qt.TextElideMode.ElideRight, right - x))
+        return box
+
+    def _paint_axes(self, p: QPainter, st: dict[str, Any], top: int) -> QRect:
+        px = theme.px
+        ranges = np.asarray(st["ranges"], dtype=np.float64) if st.get("ranges") else NOMINAL_RANGE
+        box = QRect(px(MARGIN), top, self._width, px(22 + 23 * 6))
+        self._panel(p, box)
+        p.setFont(theme.font(9.25))
         for i, name in enumerate(AXES):
-            y = axes.y() + 20 + 22 * i
+            y = box.y() + px(23 + 23 * i)
             value = st["pose"][name]
             p.setPen(QColor(theme.FG_MUTED))
-            p.drawText(axes.x() + 12, y + 8, name)
-            self._bar(p, axes.x() + 70, y, 150, value / rng[i], theme.AXIS_COLOURS[i % 3], centred=True)
+            p.drawText(box.x() + px(PAD), y + px(4), name.capitalize())
+            self._bar(p, box.x() + px(72), y, box.width() - px(72 + PAD + 70), value / ranges[i], theme.AXIS_COLOURS[i % 3], centred=True)
             p.setPen(QColor(theme.FG))
-            unit = f"{value * 1000:+5.0f} mm" if i < 3 else f"{np.degrees(value):+5.1f}°"
-            p.drawText(axes.x() + 228, y + 8, unit)
-        # ---- effects and platforms
-        levels = st["levels"]
-        rows = len(levels) + len(st["platforms"]) + (1 if st.get("input") else 0)
-        if rows:
-            inp = st.get("input")
-            said = ""
-            if inp:
-                parts = [f"{inp['speed'] * 3.6:.0f} km/h"] if inp["speed"] > 0.0 else []
-                parts += [f"{inp['rpm']} rpm"] if inp["rpm"] else []
-                if inp["says"]:
-                    parts.append(", ".join(inp["says"][:2]))
-                said = " · ".join(parts) or "-"
-            texts = [said] + [f"{plat['id']}  {plat['phase']}" + (f": {plat['fault']} - press E" if plat["fault"] is not None else "")
-                              for plat in st["platforms"]]
-            widest = max(p.fontMetrics().horizontalAdvance(t) for t in texts)
-            fx = QRect(m, axes.bottom() + 10, min(max(300, widest + 24), max(300, self.width() // 2 - 2 * m)), 16 + 20 * rows)
-            self._panel(p, fx)
-            y = fx.y() + 14
-            for name, level in sorted(levels.items()):
-                p.setPen(QColor(theme.FG_MUTED))
-                p.drawText(fx.x() + 12, y + 8, name)
-                self._bar(p, fx.x() + 90, y, 130, level, theme.PINK if name == "vibration" else theme.CYAN, centred=False)
-                p.setPen(QColor(theme.FG))
-                p.drawText(fx.x() + 228, y + 8, f"{round(level * 100):3d} %")
-                y += 20
-            fit = p.fontMetrics()
-            if inp:
-                p.setPen(QColor(theme.FG_MUTED))
-                p.drawText(fx.x() + 12, y + 8, fit.elidedText(said, Qt.TextElideMode.ElideRight, fx.width() - 24))
-                y += 20
-            for plat, text in zip(st["platforms"], texts[1:], strict=True):
-                p.setPen(QColor(theme.DANGER if plat["fault"] is not None else theme.FG_MUTED))
-                p.drawText(fx.x() + 12, y + 8, fit.elidedText(text, Qt.TextElideMode.ElideRight, fx.width() - 24))
-                y += 20
-        # ---- keys
+            text = axis_text(i, value)
+            p.drawText(QRect(box.right() - px(PAD) - px(66), y - px(9), px(66), px(18)),
+                       int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), text)
+        return box
+
+    def _paint_effects(self, p: QPainter, st: dict[str, Any], texts: list[tuple[str, str]], top: int) -> None:
+        """The effects with their levels, what the source says, and every platform."""
+        px, levels = theme.px, st["levels"]
+        rows = len(levels) + len(texts)
+        if not rows:
+            return
+        box = QRect(px(MARGIN), top, self._width, px(20 + 23 * rows))
+        self._panel(p, box)
+        p.setFont(theme.font(9.25))
+        fit = p.fontMetrics()
+        y = box.y() + px(22)
+        for name, level in sorted(levels.items()):
+            kind = effect_type(name)
+            colour, size = theme.ink(kind.colour), px(15)
+            icons.paint(p, icons.EFFECTS.get(name, "puzzle"), QRectF(box.x() + px(PAD), y - size / 2, size, size), colour if level > 0.01 else theme.FG_SUBTLE)
+            p.setPen(QColor(theme.FG if level > 0.01 else theme.FG_MUTED))
+            p.drawText(box.x() + px(PAD + 23), y + px(4), fit.elidedText(kind.label.split(" / ")[0], Qt.TextElideMode.ElideRight, px(98)))
+            self._bar(p, box.x() + px(142), y, box.width() - px(142 + PAD + 46), level, colour, centred=False)
+            p.setPen(QColor(theme.FG_MUTED))
+            p.drawText(QRect(box.right() - px(PAD) - px(42), y - px(9), px(42), px(18)),
+                       int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), f"{round(level * 100)} %")
+            y += px(23)
+        for text, role in texts:
+            p.setPen(QColor(theme.of(role)))
+            p.drawText(box.x() + px(PAD), y + px(4), fit.elidedText(text, Qt.TextElideMode.ElideRight, box.width() - 2 * px(PAD)))
+            y += px(23)
+
+    def _paint_keys(self, p: QPainter) -> None:
+        px = theme.px
         p.setFont(theme.font(8.5))
-        keys = QRect(m, self.height() - m - 24, min(p.fontMetrics().horizontalAdvance(KEYS) + 24, self.width() - 2 * m), 24)
-        self._panel(p, keys)
-        p.setPen(QColor(theme.FG_MUTED))
-        p.drawText(keys.x() + 12, keys.y() + 16, KEYS)
+        fm = p.fontMetrics()
+        caps = [(key, words, max(px(20), fm.horizontalAdvance(key) + px(12)), fm.horizontalAdvance(words)) for key, words in KEYS]
+        width = 2 * px(12) + sum(cap + (px(6) + w + px(14) if words else px(3)) for _key, words, cap, w in caps) - px(14)
+        box = QRect(px(MARGIN), self.height() - px(MARGIN) - px(28), min(width, self.width() - 2 * px(MARGIN)), px(28))
+        self._panel(p, box)
+        p.setClipRect(box)
+        x = box.x() + px(12)
+        for key, words, cap, w in caps:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(theme.RAISED))
+            p.drawRoundedRect(QRect(x, box.y() + px(5), cap, px(18)), px(4), px(4))
+            p.setPen(QColor(theme.FG))
+            p.drawText(QRect(x, box.y() + px(5), cap, px(18)), int(Qt.AlignmentFlag.AlignCenter), key)
+            x += cap + (px(6) if words else px(3))
+            if words:
+                p.setPen(QColor(theme.FG_MUTED))
+                p.drawText(QRect(x, box.y(), w + 2, box.height()), int(Qt.AlignmentFlag.AlignVCenter), words)
+                x += w + px(14)
+        p.setClipping(False)
 
     def closeEvent(self, event: Any) -> None:
         self._paint.stop()
@@ -361,8 +422,12 @@ class LiveWindow(QWidget):
 
 
 def _app() -> QApplication:
+    """The application of a window of its own: in the user's colour and size, but always dark - it stands beside
+    the show, or is the picture the audience sees."""
     app = QApplication.instance() or QApplication(sys.argv[:1])
-    theme.apply(app)  # type: ignore[arg-type]
+    garbage.collect_here(app)
+    look = Preferences.load()
+    theme.apply(app, "dark", look.accent, look.scale)  # type: ignore[arg-type]
     return app  # type: ignore[return-value]
 
 

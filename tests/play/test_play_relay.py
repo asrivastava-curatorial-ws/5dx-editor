@@ -130,7 +130,7 @@ def test_a_button_on_a_board_of_the_show_service_reaches_the_hub(tmp_path: Path)
         assert wait_for(lambda: show.hub.seats["A1"].score == 1)
         board.press(0)
         board.press(0b0001)
-        assert wait_for(lambda: show.hub.seats["A1"].score == 2) and link.buttons.sent >= 3
+        assert wait_for(lambda: show.hub.seats["A1"].score == 2) and wait_for(lambda: link.buttons.sent >= 3)
     finally:
         link.stop()
         board.stop()

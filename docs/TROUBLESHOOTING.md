@@ -21,12 +21,13 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 | Problem | Fix |
 |---|---|
 | `error: the Editor window needs the workstation packages` / `motion extraction needs …` | this installation has only the show service. `pip install ".[studio]"` in the package's folder (or use the AppImage) |
-| "Could not load the Qt platform plugin xcb" (Linux, installed with pip) | install the XCB libraries listed in INSTALL.md §2, or use the AppImage |
+| "Could not load the Qt platform plugin xcb" (Linux, installed with pip) | install the XCB libraries listed in INSTALL.md §3, or use one of the packages |
 | Editor on a remote/headless machine | use the command line (`5dx extract generate …`, `5dx fx …`), or X11 forwarding |
 | Windows: `5dx` not found | activate the virtual environment (`…\Scripts\Activate.ps1`); allow scripts with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | AppImage: an error about FUSE or `fusermount` | install `fuse3` (or `fuse`), or run with `--appimage-extract-and-run`, or extract once with `--appimage-extract` (APPIMAGE.md) |
 | AppImage: `GLIBC_2.34 not found` | the distribution is older than the minimum (Ubuntu 22.04, Debian 12, RHEL 9); install with pip instead |
-| The text is not in JetBrains Mono | the font files are missing from the installation (`fivedx_studio/gui/fonts`); reinstall. The Editor then uses the system's monospace font |
+| `5dx` starts an earlier version | a link to an AppImage or to a Python environment is found first: `type -a 5dx` lists them; remove the old one ([MIGRATION.md](MIGRATION.md#installing-it)) |
+| The window's letters look unlike the pictures in these documents | the fonts are missing from the installation (`fivedx_studio/gui/fonts`: Inter and JetBrains Mono); reinstall. The Editor then uses the system's own |
 
 ## Opening video, analysis, motion
 
@@ -34,11 +35,11 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 |---|---|
 | `cannot open … (unsupported container or codec)` | the decoder cannot read the file (e.g. ProRes RAW, some 10-bit HEVC). Make the delivery file first and **generate from the file you will upload**, e.g. `ffmpeg -i master.mov -c:v libx264 -crf 18 -pix_fmt yuv420p show.mp4` |
 | `invalid frame rate` | variable/unknown frame rate; remux with ffmpeg (`-r 30`) |
-| Wrong projection/stereo guessed | the guess uses only the aspect ratio; set it in the *Programme* tab or with `--projection/--stereo` |
+| Wrong projection/stereo guessed | the guess uses only the aspect ratio; set it on the *Video* page or with `--projection/--stereo` |
 | Almost no motion | static or handheld content is attenuated by design; dark or texture-less scenes give low confidence. Raise gains, or add motion by hand (USER_GUIDE.md, *Motion*) |
 | Motion in the wrong direction | wrong projection/stereo/HFOV, or a mirrored video |
-| Motion too strong / constantly limited | lower Global gain or Peak specific force; check that the platform profile is the right one |
-| Status line: "the safety margins were not fully reached everywhere" | the constraint stage stopped after its last pass with some values still above the *margin* (85 % of a limit by default), not above the limit. **3 Check** shows the actual use of every limit (Validation tab); a PASSED validation is what counts. Lower the gain if you want more headroom |
+| Motion too strong / constantly limited | lower *Strength ▸ Everything* or *Character ▸ Strongest push* on the *Motion* page; check that the platform profile is the right one |
+| Status line: "the safety margins were not fully reached everywhere" | the constraint stage stopped after its last pass with some values still above the *margin* (85 % of a limit by default), not above the limit. The *Check* page shows the actual use of every limit; PASSED is what counts. Lower the gain if you want more headroom |
 | A manual gesture comes out smaller than drawn | the platform cannot follow it that fast: the constraint stage reduced it. Make it longer (drag its points apart) or smaller |
 | Manual motion or a changed gain does not change the preview | the traces on the axis lanes are dashed until the motion is processed again — automatic after about half a second for programmes up to ten minutes, otherwise `Ctrl+R` (*Motion ▸ Update the motion now*) |
 | The six axis lanes take all the room | click the heading **MOTION** (or press `M`) to fold them away; `E` folds the effect lanes |
@@ -62,17 +63,17 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 
 | Message / symptom | Cause / fix |
 |---|---|
-| Effects tab: "Scenes cannot be looked for here: scene models not installed …" | an installation from source without the model files. Build them once (INSTALL.md §2, *Scene models*), or use the AppImage, which contains them |
+| Effects page: "Scenes cannot be looked for here: the scene models are not installed …" | an installation from source without the model files. Build them once (INSTALL.md §3, *Scene models*), or use one of the packages, which contain them |
 | "… the onnxruntime package is not installed" / "kaldi_native_fbank" | `pip install "onnxruntime<1.29" kaldi-native-fbank` (both are in `".[studio]"`) |
 | "the model files in … are of another version" | models built for another release: build them again with this release's `packaging/models/build_models.py` |
 | "scene detection is not available: …" / "scene detection failed: …" | a model file is damaged or could not be loaded; the analysis itself is complete. Rebuild the models; with the AppImage, check its checksum |
 | "the sound was not analysed: …" | the picture was scored, the sound model failed (the message says why); rain and fire then count only when clearly seen |
-| Rain / fog / fire in the video, but no cue was drafted | *Effects* tab ▸ *Found in the video* shows what was seen, in seconds. Not seen: the scene is dark, short (under 2–3 s), behind the viewer in 360° video, or simply not recognised — add the cue by hand. Seen but no cue: the lane already had something on it (a second analysis fills only empty lanes; *Suggest effects again* replaces after asking) |
+| Rain / fog / fire in the video, but no cue was drafted | *Effects* page ▸ *Found in the video* shows what was seen, in seconds. Not seen: the scene is dark, short (under 2–3 s), behind the viewer in 360° video, or simply not recognised — add the cue by hand. Seen but no cue: the lane already had something on it (a second analysis fills only empty lanes; *Suggest effects again* replaces after asking) |
 | A cue was drafted where nothing of the kind happens | a false alarm of the picture model (a fountain as rain, a sunset as fire …). Delete the cue. If it happens systematically with your material, switch *Look for effect scenes* off |
 | Heat on every candle or fireplace | fire is fire to the model. Delete what is not wanted; the venue's limit keeps each activation short in any case |
 | "Heard: sea, splash …" in a video without water | wind and ride noise sound like it to the sound model. Sound alone never drafts an effect |
 | The same video gives slightly different cues on another computer | scores can differ in the last digits between processors; a passage right at the threshold may shift by a second |
-| The analysis takes long | scene detection adds about 0.1 s per second of video on a small machine, plus the sound. Switch it off for motion-only work (`--no-scenes`, or the switch in the Effects tab) |
+| The analysis takes long | scene detection adds about 0.1 s per second of video on a small machine, plus the sound. Switch it off for motion-only work (`--no-scenes`, or the switch on the *Video* page) |
 | Does the analysis send my video anywhere? | no. Both models run on this computer's processor; the program opens no network connection for it (APPIMAGE.md §4) |
 
 ## Effects through ESP32 boards
@@ -82,13 +83,13 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 | `5dx fx nodes`: "no answer" | the board is off or at another address; the firmware on it has no effects part (a platform-only build does not open port 47002); a firewall on the PC drops UDP 47002; `port` in `[output.esp32]` differs from `FIVEDX_FX_UDP_PORT` |
 | A board answers, but "nothing" / no DMX line listed | the firmware was built without `FIVEDX_HAS_DMX` / `FIVEDX_HAS_AUDIO` (ESP32_EFFECTS_LINK.md §3) |
 | Platform status shows a board with `present: false`, yet no error | intended: missing hardware is left out silently. The devices on that board do not play; everything else does |
-| The Editor's LIVE mode or `5dx fx fire` reach no board, the show service does | they know no motion links: list every board in `[output.esp32.platforms]` |
+| The Editor's *Live* on the timeline or `5dx fx fire` reach no board, the show service does | they know no motion links: list every board in `[output.esp32.platforms]` |
 | `theatre fixtures have no ESP32` (check-patch) | set `theatre = "<address>"` or `theatre_platform = "<platform id>"` in `[output.esp32]` |
 | `with the esp32 output a theatre fixture is on universe 1 …` | theatre fixtures use `universe = 1` (the board's first DMX line) or `2` (its second) |
 | Two fixtures "already used" on a board's line | the theatre's devices share a line with a platform's: their addresses overlap |
 | Devices on a board flicker or go dark for a moment | DMX packets are lost (Wi-Fi, an overloaded switch): the board's `dmx_timeouts` counter rises when a whole second passes without data. Use a cable |
 | Shaker sound crackles or drops out | `audio_underruns` / `audio_gaps` in `5dx fx nodes` or the platform status: network jitter larger than the board's buffer. Use a cable, or raise `FIVEDX_AUDIO_BUFFER_MS` (200 for Wi-Fi) |
-| Shaker early or late against the motion | `latency_offset_s` in `[output.esp32.audio]` (positive: earlier) |
+| Shaker early or late against the motion | *Venue ▸ Shakers ▸ Set up…*, the boards' **Play earlier by** (`latency_offset_s` in `[output.esp32.audio]`; positive: earlier) |
 | DMX devices do not react although the board reports frames | A / B swapped at the RS-485 driver, driver not enabled (DE), no termination, wrong start address or DMX mode at the device. Check the line with a DMX tester |
 | "EMERGENCY STOP ACTIVE: outputs dark" on a board without an emergency-stop wire | `FIVEDX_ESTOP_PIN` points to a pin that floats low. Effects-only builds default to −1 (no input); wire the input or set −1 |
 | Build fails: "pin used twice" (static assertion) | two functions were given the same GPIO in `config.h` / `platformio.ini`. On a WT32-ETH01 that moves a platform only one output pin (GPIO17) is free: DMX fits, audio needs a second board |
@@ -98,6 +99,9 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 
 | Message / symptom | Cause / fix |
 |---|---|
+| In the theatre the platform moves, but no device does | the card *Effects* on the page *Theatre* says why: no patch is chosen; *Switched off* (**Effects off**, `5dx theatre effects --on`); *This film has no effects* (export it with them); *They wait for the platform* (it has a fault: fog and flashes stay off with it) |
+| A device flickers since the theatre runs it | a second sender: *Live* on the timeline, a live show or another computer. A device has one sender |
+| The page says the patch was changed, but the running show keeps the earlier one | intended: a show is not interrupted. Start the theatre again after it, or save the patch again when nothing plays |
 | Nothing happens, status `effects.error: disabled in the configuration` | `[effects] enabled = false` |
 | `effects: ERROR in patch …` (check-config) / `effects.error` with a patch message | the patch has an error; the message names the fixture and key. The service runs motion only until it is fixed and restarted |
 | `fixture X: universe 1 channel 10 already used by Y` | two fixtures overlap; with platform fixtures check `address_step` against the fixture's channel count |
@@ -119,12 +123,12 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 | Effects of one platform missing | platform fixtures follow *their* platform: it is paused, faulted or not started. Theatre fixtures follow the reference platform |
 | Flicker with two show-service processes | two processes send the same universe: give each universe to one process only (EFFECTS_GUIDE.md §4) |
 | `output_errors` rising | sACN/Art-Net: no route to the node or the interface is down (it recovers by itself). USB: `USB DMX interface … is not open` — unplugged or no permission (group `dialout`); it is retried every 5 s |
-| No bass | `effects.audio.error`: device name not found (`5dx fx devices`), no permission (group `audio`), `miniaudio` not installed (`pip install ".[show]"`); or the programme has no bass track (`5dx fx info`) |
-| Bass late or early | `latency_offset_s` in `[audio]` (positive: earlier) |
-| Bass distorted | lower `bass_gain_db` / `vibration_gain_db`; the output is soft-limited, so distortion usually comes after the PC (amplifier input, shaker excursion) |
+| No bass | *Venue ▸ Shakers ▸ Set up…*: is it on, and does **Try it** sound? `effects.audio.error`: device name not found (`5dx fx devices`), no permission (group `audio`), `miniaudio` not installed (`pip install ".[show]"`); or the programme has no bass track (`5dx fx info`) |
+| Bass late or early | *Venue ▸ Shakers ▸ Set up…*, **Play earlier by** (`latency_offset_s` in `[audio]`; positive: earlier) |
+| Bass distorted | lower the levels there (`bass_gain_db`, `vibration_gain_db`); the output is soft-limited, so distortion usually comes after the PC (amplifier input, shaker excursion) |
 | Devices stay on after the PC was switched off or unplugged | the device holds its last DMX value: set it to switch off on signal loss. This is a device setting, not something software can fix |
 
-## Venue window, fixture library, venue check
+## Venue page, fixture library, venue check
 
 | Symptom | Cause / fix |
 |---|---|
@@ -135,7 +139,7 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 | `fixtures entry`: "cannot be patched as a strobe" | the library does not say how fast the device flashes, or it cannot flash as slowly as the limit, and it has no dimmer we could switch instead: measure its rates and write its channels by hand (EFFECTS_GUIDE.md §4) |
 | A device from the library does nothing, or the wrong thing | the device itself is in another DMX mode than the one chosen (its menu or DIP switches); or the library's file is wrong for this firmware of the device - correct the channel in the device's *Channels* |
 | A hazer fogs but nothing moves the fog | its own fan channel was left at 0 (the note said so): give that channel a value, *static*, while the effect is on |
-| `5dx fx ready`: "something is sending to it now - the test was left out" | intended while the show service or the Editor's LIVE runs; stop it to have the signal-loss test done |
+| `5dx fx ready`: "something is sending to it now - the test was left out" | intended while the show service or the Editor's *Live* runs; stop it to have the signal-loss test done |
 | … "no Art-Net node answered the poll" | a node need not answer one, and another program on this PC may hold port 6454; look at the node's own display |
 | … "0 of 20 headset(s) the server expects are connected" | the Control Server's configuration expects more devices than the venue has (`[devices] expected_vr_players`), or the headsets are off |
 | … "is not known to the server" | `--platforms` names a platform whose controller never connected to the server, or has another id there |
@@ -144,12 +148,12 @@ counters, limiter activity, clock offset — and, with effects configured, the `
 
 | Symptom | Cause / fix |
 |---|---|
-| ● LIVE asks for confirmation | it is about to send to real devices over the network, USB or ESP32 boards |
-| LIVE but no output | effects are output only while **playing** (or with *Hold levels while paused*) |
-| *▶ Fire* in the fixture table is grey and does nothing | not live |
+| *Live* (above the timeline) asks for confirmation | it is about to send to real devices over the network, USB or ESP32 boards |
+| Live, but nothing comes out | effects are sent only while **playing** (or with *Hold the levels while paused*) |
+| *Fire* in the table of devices is grey and does nothing | not live |
 | A strobe flashes only once while the playhead is held on its cue | intended for strobes flashed by this software (`flash = "software"`): one flash per place. Play the passage to see the rate |
-| "sound: …" shows an error in the *Live* tab | no sound device, or the patch's `[audio] device` name does not match this computer |
-| Timeline shows red marks | a limit would hold those cues off: the loaded venue patch's, or — without a patch — the default limit of that effect type (Effects tab ▸ Limits) |
+| "sound: …" shows an error on the *Effects* page | no sound device, or the patch's `[audio] device` name does not match this computer |
+| Timeline shows red marks | a limit would hold those cues off: the loaded venue patch's, or — without a patch — the default limit of that effect type (the *Check* page lists them) |
 | The ESP32 table says "no answer: left out" | that board did not reply to the Editor (see the section on ESP32 boards above); the rest plays |
 
 ## Live show from a game or a picture (`5dx live`)

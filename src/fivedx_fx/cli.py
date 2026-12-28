@@ -483,54 +483,54 @@ def build_parser(prog: str = "5dx fx") -> argparse.ArgumentParser:
                            help="override the patch's output protocol (not for esp32: its nodes are part of the patch)")
 
     s = sub.add_parser("info", help="list the effects of a .motion or .fx.json file")
-    s.add_argument("file")
+    s.add_argument("file", help="a .motion or .fx.json file")
     s.add_argument("--json", action="store_true", help="print the document (without the bass samples)")
     s.set_defaults(func=cmd_info)
 
     s = sub.add_parser("embed", help="put an effects file into a .motion file")
-    s.add_argument("motion")
+    s.add_argument("motion", help="the .motion file the effects go into")
     s.add_argument("effects", help=".fx.json (or another .motion file to copy the effects from)")
     s.add_argument("-o", "--output", help="write here instead of changing the .motion file in place")
     s.add_argument("--force", action="store_true", help="embed although the durations differ")
     s.set_defaults(func=cmd_embed)
 
     s = sub.add_parser("extract", help="write the effects of a .motion file to a standalone .fx.json")
-    s.add_argument("motion")
-    s.add_argument("-o", "--output")
+    s.add_argument("motion", help="the .motion file")
+    s.add_argument("-o", "--output", help="the .fx.json file to write (default: the same name with .fx.json)")
     s.set_defaults(func=cmd_extract)
 
     s = sub.add_parser("strip", help="remove the effects from a .motion file (motion only)")
-    s.add_argument("motion")
-    s.add_argument("-o", "--output")
+    s.add_argument("motion", help="the .motion file")
+    s.add_argument("-o", "--output", help="write here instead of changing the file itself")
     s.set_defaults(func=cmd_strip)
 
     s = sub.add_parser("example-patch", help="print or write the commented example venue patch")
-    s.add_argument("-o", "--output")
-    s.add_argument("--force", action="store_true")
+    s.add_argument("-o", "--output", help="write it to this file instead of printing it")
+    s.add_argument("--force", action="store_true", help="overwrite the file")
     s.add_argument("--esp32", action="store_true", help="the example for DMX devices and bass shakers on ESP32s")
     s.set_defaults(func=cmd_example_patch)
 
     s = sub.add_parser("check-patch", help="validate a venue patch and print its DMX address table")
-    s.add_argument("patch")
-    s.add_argument("--platforms", default=DEFAULT_PLATFORMS)
+    s.add_argument("patch", help="venue patch (.toml)")
+    s.add_argument("--platforms", default=DEFAULT_PLATFORMS, help="platform ids, comma separated (default %(default)s)")
     s.set_defaults(func=cmd_check_patch)
 
     s = sub.add_parser("check", help="preflight: what a programme's effects do at a venue (limits, missing fixtures); "
                                      "without --patch: against the default limits")
-    s.add_argument("file")
+    s.add_argument("file", help="a .motion or .fx.json file")
     s.add_argument("--patch", help="venue patch (TOML); without it the default limits of every effect type are used")
     s.add_argument("--platforms", default=DEFAULT_PLATFORMS, help="platform ids, comma separated (default %(default)s)")
     s.add_argument("--strict", action="store_true", help="exit with 1 if anything is limited or unpatched")
     s.set_defaults(func=cmd_check)
 
     s = sub.add_parser("play", help="play a programme's effects to DMX now (no server, no motion)")
-    s.add_argument("file")
+    s.add_argument("file", help="a .motion or .fx.json file")
     patch_args(s)
     s.add_argument("--start", type=float, default=0.0, help="start position in seconds")
     s.add_argument("--end", type=float, help="end position in seconds (default: end of programme)")
-    s.add_argument("--loop", action="store_true")
+    s.add_argument("--loop", action="store_true", help="again and again until stopped")
     s.add_argument("--every", type=float, default=1.0, help="status line interval in seconds")
-    s.add_argument("-q", "--quiet", action="store_true")
+    s.add_argument("-q", "--quiet", action="store_true", help="no status lines")
     s.add_argument("--audio-backend", default="", help=argparse.SUPPRESS)   # "null": tests without a sound card
     s.set_defaults(func=cmd_play)
 
@@ -546,7 +546,7 @@ def build_parser(prog: str = "5dx fx") -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_blackout)
 
     s = sub.add_parser("monitor", help="show the DMX that arrives on this PC (sACN or Art-Net)")
-    s.add_argument("--protocol", choices=("sacn", "artnet"), default="sacn")
+    s.add_argument("--protocol", choices=("sacn", "artnet"), default="sacn", help="the kind of network DMX (default %(default)s)")
     s.add_argument("-u", "--universe", type=int, action="append", help="universe to show (repeatable; default 1)")
     s.add_argument("--bind", default="", help="local interface address")
     s.add_argument("--port", type=int, help="UDP port (default 5568 sACN, 6454 Art-Net)")
@@ -572,7 +572,7 @@ def build_parser(prog: str = "5dx fx") -> argparse.ArgumentParser:
     add_commands(sub)
 
     s = sub.add_parser("test-vectors", help="write the test vectors of the ESP32 effects link (for the firmware's tests)")
-    s.add_argument("-o", "--output")
+    s.add_argument("-o", "--output", help="write to this file instead of printing")
     s.set_defaults(func=cmd_test_vectors)
     return p
 

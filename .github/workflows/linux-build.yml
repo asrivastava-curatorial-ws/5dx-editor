@@ -1,0 +1,104 @@
+# Builds 5Dx Editor for Linux: the package for Ubuntu (.deb) and the single file for any Linux (AppImage).
+#
+#   Actions > "Linux build" > Run workflow           a build of the current state; the results are "artifacts"
+#   git tag v6.0.0 && git push origin v6.0.0         the same, and the files are attached to the release v6.0.0
+#
+# What comes out:
+#   5dx-editor_<version>_amd64.deb                 Ubuntu 24.04 and later, Kubuntu, Mint 22, Debian 13
+#   5Dx-Editor-<version>-x86_64.AppImage           any Linux with glibc 2.34 or newer
+#   a .sha256 file for each
+#
+# INSTALL.md §1 and §2 say how they are used, docs/APPIMAGE.md and packaging/deb/build-deb.sh how they are made.
+name: Linux build
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Bundle the scene models (about 200 MB more; needs a download of 720 MB, once)"
+        type: boolean
+        default: true
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+          echo "5Dx Editor $(cat VERSION)"
+
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -q -y python3-pip binutils file dpkg-dev curl squashfs-tools desktop-file-utils appstream xvfb
+
+      - name: Downloads of the scene models, kept from the last run
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.models }}
+        uses: actions/cache@v4
+        with:
+          path: packaging/models/cache
+          key: scene-models-${{ hashFiles('packaging/models/build_models.py') }}
+
+      - name: Scene models
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.models }}
+        run: |
+          /usr/bin/python3.12 -m pip install --quiet --target build/tools -c packaging/appimage/requirements.lock \
+            "onnx==1.23.2" "ml-dtypes==0.6.0" numpy onnxruntime
+          PYTHONPATH=build/tools /usr/bin/python3.12 packaging/models/build_models.py --out build/models --cache packaging/models/cache
+          echo "MODELS_DIR=$PWD/build/models" >> "$GITHUB_ENV"
+
+      - name: Without the scene models
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.models }}
+        run: echo "WITHOUT_MODELS=1" >> "$GITHUB_ENV"
+
+      - name: Package for Ubuntu (built, and tried without a network)
+        run: |
+          packaging/deb/build-deb.sh
+          desktop-file-validate packaging/appimage/5dx-editor.desktop
+          appstreamcli validate --no-net packaging/deb/5dx-editor.metainfo.xml || true
+
+      - name: Install it, start it, remove it
+        run: |
+          sudo apt-get install -q -y ./dist/5dx-editor_${{ steps.version.outputs.version }}_amd64.deb
+          [ "$(5dx --version)" = "${{ steps.version.outputs.version }}" ]
+          5dx controller check-platform /opt/5dx-editor/share/config/platforms/example-rotary-6dof.toml
+          # the window on a screen of its own (X11, as on a desktop): it must come up and stay up
+          xvfb-run -a -s "-screen 0 1600x1000x24" sh -c '5dx > /tmp/window.txt 2>&1 & pid=$!; sleep 15; kill -0 $pid && kill $pid' \
+            || { cat /tmp/window.txt; echo "the Editor's window ended by itself"; exit 1; }
+          sudo apt-get remove -q -y 5dx-editor
+          [ ! -e /opt/5dx-editor/bin ]
+
+      - name: AppImage (built, and tried without a network)
+        run: packaging/appimage/build-appimage.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 5Dx-Editor-${{ steps.version.outputs.version }}-ubuntu-deb
+          path: dist/5dx-editor_*_amd64.deb*
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 5Dx-Editor-${{ steps.version.outputs.version }}-linux-appimage
+          path: dist/5Dx-Editor-*-x86_64.AppImage*
+          if-no-files-found: error
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/5dx-editor_*_amd64.deb
+            dist/5dx-editor_*_amd64.deb.sha256
+            dist/5Dx-Editor-*-x86_64.AppImage
+            dist/5Dx-Editor-*-x86_64.AppImage.sha256

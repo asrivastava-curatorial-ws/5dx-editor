@@ -1,10 +1,10 @@
 # Third-party components
 
 5Dx Editor itself is MIT-licensed (LICENSE). It uses the following components. When it
-is installed with pip, they come from PyPI under their own licences; the AppImage redistributes
-them, each with its licence text in its `*.dist-info` directory or package folder
-(`usr/python/lib/python3.12/site-packages` inside the image), and the two scene models described
-below.
+is installed with pip, they come from PyPI under their own licences; the packages - for Ubuntu (`.deb`), for any
+Linux (AppImage) and for Windows - redistribute them, each with its licence text in its `*.dist-info` directory or
+package folder, and the two scene models described below. Where that is: `/opt/5dx-editor/lib/python3.12/dist-packages`
+in the package for Ubuntu, `usr/python/lib/python3.12/site-packages` inside the AppImage, `_internal` on Windows.
 
 | Component | Used for | Licence | Needed by |
 |---|---|---|---|
@@ -29,15 +29,19 @@ below.
 | FlatBuffers, Protocol Buffers (`flatbuffers`, `protobuf`), `packaging` | required by ONNX Runtime | Apache-2.0, BSD-3-Clause, Apache-2.0 or BSD-2-Clause | with ONNX Runtime |
 | kaldi-native-fbank | sound features (mel filter bank) for the sound model | Apache-2.0 | Editor / extraction (scene detection) |
 | ONNX (`onnx`) | writing the picture model's file when the models are built | Apache-2.0 | building the models only; not in the AppImage |
-| JetBrains Mono (Regular, Medium, Bold; v2.304) | user-interface font, in `src/fivedx_studio/gui/fonts/` | SIL Open Font License 1.1 (`OFL.txt` next to the fonts) | Editor |
+| Inter (Regular, Medium, SemiBold) | the window's font, in `src/fivedx_studio/gui/fonts/` | SIL Open Font License 1.1 (`OFL-Inter.txt` next to the fonts) | Editor |
+| JetBrains Mono (Regular, Medium, Bold; v2.304) | figures, commands and files in the window, same folder | SIL Open Font License 1.1 (`OFL.txt` next to the fonts) | Editor |
+| Lucide 1.96.0 | the window's signs, in `src/fivedx_studio/gui/icons/` | ISC; some drawings come from Feather, MIT (`LICENSE.txt` next to them) | Editor |
 | Open Fixture Library (fixture definitions as of 2026-11-11, commit 65ca2a42; `src/fivedx_fx/data/ofl-fixtures.json.xz`) | the fixture library: channels and modes of real DMX devices | MIT (`OFL-LICENSE.txt` next to the file) | all (fixture library) |
+| Python 3.12 of Ubuntu 24.04 | the Python inside the package for Ubuntu (a copy of the files of `python3.12-minimal`, `libpython3.12-minimal`, `libpython3.12-stdlib`) | PSF License and the others in `/opt/5dx-editor/share/python3.12-copyright` | package for Ubuntu only |
 | AppImage type-2 runtime | start-up code of the AppImage | MIT | AppImage only |
+| PyInstaller's boot loader | start-up code of the two Windows programs | GPL-2.0-or-later with an exception that allows any licence for the programs made with it | Windows only |
 | python-build-standalone | the Python inside the AppImage | Python: PSF; build scripts: MPL-2.0; bundled libraries under their own licences (`usr/python/lib/python3.12/LICENSE.txt` and the distribution's licence files) | AppImage only |
 | libxcb utility libraries, libxkbcommon (Ubuntu 20.04 builds) | Qt's X11 platform plugin on minimal systems | MIT / X11 (`usr/share/doc/` inside the image) | AppImage only |
 
 ## The scene models
 
-Two neural-network models are inside the AppImage (`site-packages/fivedx_extractor/models`, with
+Two neural-network models are inside the packages (`fivedx_extractor/models`, with
 `LICENSES.txt` and a manifest of their origin). They are not in the source package;
 `packaging/models/build_models.py` downloads them from their publishers and converts them
 (docs/SCENE_DETECTION.md §5).
@@ -50,7 +54,7 @@ Two neural-network models are inside the AppImage (`site-packages/fivedx_extract
 Both models were trained by their authors on material collected from the Internet (image–text
 pairs; YouTube sound clips). This project did not train or change them. If the provenance of
 training data matters for your use, read the publishers' documentation; the models can be left
-out (delete the folder, or build the AppImage with `WITHOUT_MODELS=1`): the program then works
+out (delete the folder, or build a package with `WITHOUT_MODELS=1`): the program then works
 as before, without scene detection.
 
 ## The firmware
@@ -70,20 +74,21 @@ project's own files: they declare, and for the host tests imitate, the few funct
 ## Notes for those who pass the software on
 
 * **Qt** is used under the LGPLv3: the Qt libraries are separate shared objects that can be
-  replaced (in the AppImage: extract with `--appimage-extract`, replace the files under
-  `site-packages/PySide6/Qt/lib`, repack). Source code of Qt and PySide6: <https://download.qt.io/>.
+  replaced (package for Ubuntu: the files in `dist-packages/PySide6/Qt/lib`; AppImage: extract with
+  `--appimage-extract`, replace the files under `site-packages/PySide6/Qt/lib`, repack; Windows: the DLLs in
+  `_internal\PySide6`). Source code of Qt and PySide6: <https://download.qt.io/>.
 * **PyAV / FFmpeg**: because the FFmpeg build inside the `av` wheel contains GPL components, the
-  GNU General Public License applies to that part of an AppImage (or any other bundle) that
+  GNU General Public License applies to that part of a package, an AppImage or any other bundle that
   includes it. If you give such a bundle to others, pass on the licence texts (they are in
   `site-packages/av-*.dist-info/licenses` and `sboms`) and make the corresponding source available
   (PyAV: <https://github.com/PyAV-Org/PyAV>; its FFmpeg build scripts: `pyav-ffmpeg` in the same
-  organisation). To avoid this, build the AppImage with `WITHOUT_PYAV=1` (docs/APPIMAGE.md) — the
+  organisation). To avoid this, build the package or the AppImage with `WITHOUT_PYAV=1` (docs/APPIMAGE.md) — the
   Editor then reads sound tracks with an `ffmpeg` program installed on the computer, and everything
   else is unaffected. Using the software inside your own organisation is not distribution.
 * **ONNX Runtime and telemetry.** From version 1.29 the Linux builds of ONNX Runtime contain a
   client that sends usage events to Microsoft and is switched on by default (the package's own
   `Privacy.md`). This program is meant to send nothing anywhere. It therefore requires a version
-  below 1.29 — the AppImage contains 1.28.0, whose library has no such client — and additionally
+  below 1.29 — the packages contain 1.28.0, whose library has no such client — and additionally
   sets `ORT_DISABLE_TELEMETRY=1` before loading ONNX Runtime, the documented switch that keeps the
   client from being created. If you raise the version limit, keep that switch and check the
   package's privacy notes.

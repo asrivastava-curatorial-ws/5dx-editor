@@ -222,9 +222,10 @@ cueing and the limits.
 ## 8. The live window and the operator's keys
 
 `5dx live run … --window` (it opens by default for a picture source in delay mode; from the
-Editor: *Live ▸ Live show from a game or a picture…*).
+Editor: *Live ▸ In a window of its own…*). The Editor's *Live* page runs the same show without it
+and shows the same things, with buttons instead of keys ([USER_GUIDE.md](USER_GUIDE.md#live)).
 
-![The live window during the demonstration drive: state and source, the six axes, effect levels and what the source says in plain words, the platform, and the traces of the last 20 seconds](images/live-window.png)
+![The live window during the demonstration drive: state and source, the six axes, the effects' levels, the platform's state, and the traces of the last 20 seconds; below, the keys](images/live-window.png)
 
 With a picture source in delay mode the delayed picture fills the window and the panels lie over
 it; with any other source the right-hand side shows what the platform was asked to do.
@@ -391,7 +392,7 @@ the guess from its name and shape is wrong. Without `--video` the file can be lo
 and tried in the Editor, but not published.
 
 **In the Editor:** *File ▸ Open* a `.5dlive` file. It asks for the video of the session (or *No
-video*), makes the programme next to the session for the platform chosen in the *Programme* tab
+video*), makes the programme next to the session for the platform chosen on the *Motion* page
 and opens it like any `.motion` file, with the video attached for the preview: look at the
 motion, change the effects on the timeline, Check, Export.
 

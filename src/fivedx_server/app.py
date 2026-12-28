@@ -13,10 +13,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
-from .api import auth, devices, playback, programmes, system
+from .api import auth, devices, joining, playback, programmes, system
 from .config import Config
 from .context import ServerContext, build_context
 from .db import User
+from .joining import start_beacon
 from .security import Role, hash_password
 from .ws import router as ws_router
 
@@ -50,6 +51,7 @@ def create_app(cfg: Config, ctx: ServerContext | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         ensure_initial_admin(context)
         supervisor = asyncio.create_task(context.devices.supervise())
+        beacon = await start_beacon(cfg.devices.finder_port if cfg.devices.joining else 0, cfg.server.port, __version__)
         log.info(
             "control server started",
             extra={"version": __version__, "port": cfg.server.port, "data_dir": str(cfg.data_path)},
@@ -58,6 +60,8 @@ def create_app(cfg: Config, ctx: ServerContext | None = None) -> FastAPI:
             yield
         finally:
             supervisor.cancel()
+            if beacon is not None:
+                beacon.close()
             await context.show.shutdown()
             for sess in list(context.devices.sessions.values()):
                 with contextlib.suppress(Exception):
@@ -73,7 +77,7 @@ def create_app(cfg: Config, ctx: ServerContext | None = None) -> FastAPI:
         openapi_url="/api/openapi.json",
     )
     app.state.ctx = context
-    for r in (auth.router, programmes.router, playback.router, devices.router, system.router, ws_router):
+    for r in (auth.router, programmes.router, playback.router, devices.router, joining.router, system.router, ws_router):
         app.include_router(r)
 
     web_dir = resources.files("fivedx_server") / "web"

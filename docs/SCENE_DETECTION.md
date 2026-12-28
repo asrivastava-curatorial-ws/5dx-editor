@@ -40,13 +40,13 @@ bubbling, wind.
 when they are half seen (0.35) and clearly heard (0.25). Short flickers are ignored: a passage
 must last 1 to 5 seconds, depending on the effect, and passages a few seconds apart are joined.
 Passage ends within 0.6 s of a scene cut are moved onto the cut. The table of what is drafted
-from what is in [USER_GUIDE.md](USER_GUIDE.md#effects).
+from what is in [USER_GUIDE.md](USER_GUIDE.md#what-the-analysis-drafts).
 
 Sound alone never drafts an effect. A ride video with loud wind noise "sounds like" sea and
 splashing to the sound model for half a minute; without a picture that agrees, nothing is drafted
 from it.
 
-What was seen and heard is shown in the Editor's *Effects* tab (*Found in the video*), printed by
+What was seen and heard is shown on the Editor's *Effects* page (*Found in the video*), printed by
 `5dx extract generate --effects suggest`, and saved in the project, so effects can be
 suggested again without a new analysis.
 
@@ -154,7 +154,7 @@ The licence texts are in the file `LICENSES.txt` next to the models and in
 Where the Editor looks for the models, in this order: the folder named by the environment variable
 `FIVEDX_MODELS`; the folder `models` inside the installed `fivedx_extractor` package (where the
 AppImage has them); `~/.local/share/5dx-editor/models`. Without models the analysis works
-as before and the *Effects* tab says that scenes cannot be looked for.
+as before and the *Effects* page says that scenes cannot be looked for.
 
 ### Building the models yourself
 

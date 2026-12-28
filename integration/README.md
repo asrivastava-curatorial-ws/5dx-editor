@@ -19,6 +19,7 @@ extras `studio`, `dev` or `server`, and the scripts find it on the PATH (`--serv
 5dx extract generate (two videos, codes 1 and 2, for the servo platform's profile)
    ─►  5dx theatre up: Control Server + this computer's motion controller (two processes)
    ─►  a simulated ESP32 with six servos over UDP (5dx controller esp32-sim --platform)
+   ─►  a DMX node that listens to the sACN packets of the venue patch (5dx theatre effects venue.toml)
    ─►  two simulated headsets (integration/sim_vr_player.py) with the setup files of `5dx theatre players`
 ```
 
@@ -26,11 +27,12 @@ extras `studio`, `dev` or `server`, and the scripts find it on the PATH (`--serv
 python integration/run_theatre_integration.py [--work DIR] [--report result.json]
 ```
 
-About 110 seconds, 23 checks: the profile, `nudge` and `pose` on its board, and the motion made for it; both processes start; the
+About 75 seconds, 29 checks: the profile, `nudge` and `pose` on its board, and the motion made for it; both processes start; the
 servo board is accepted and a board that is not a servo build is refused and never moved; both
 videos are added under their codes; the headsets get in with their setup files; PLAY 1 starts them
 within 40 ms of the server's clock and the servos move inside their range with nothing lost on the
-link; PAUSE, RESUME, PLAY 2, STOP; `5dx theatre down` leaves nothing running; no errors in the logs.
+link; wind and fog leave within 60 ms of their place in the film, earlier than it by what each device needs, and
+`effects --off` darkens them at once while the show goes on; PAUSE, RESUME, PLAY 2, STOP; `5dx theatre down` leaves nothing running; no errors in the logs.
 `sim_vr_player.py` is the simulated headset of the Control Server's own tests: the whole device
 protocol, downloads with checksums, and the playback rules of 5Dx Player.
 

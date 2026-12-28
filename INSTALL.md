@@ -9,12 +9,47 @@ The same program is installed in two places, with different parts of it in use:
 
 Read the safety section of [README.md](README.md) before connecting actuators or effect devices.
 
-## 1. The AppImage (Linux x86_64) — nothing to install
+The packages contain everything - their own Python, Qt, every library, the two scene-detection models - and
+never use the Internet: copy the one file to a computer without any network and it works.
+
+| System | Package | |
+|---|---|---|
+| Ubuntu 24.04 and later, Kubuntu, Linux Mint 22, Debian 13 | `5dx-editor_6.0.0_amd64.deb` | §1 |
+| any other Linux (x86_64) | `5Dx-Editor-6.0.0-x86_64.AppImage` | §2 |
+| Windows 10 and 11 | `5Dx-Editor-6.0.0-windows-x64-setup.exe`, or the ZIP | [docs/WINDOWS.md](docs/WINDOWS.md) |
+| anything with Python 3.12 or newer | this source package | §3 |
+
+They are on the project's *Releases* page: a workflow on GitHub builds them for every version.
+
+## 1. Ubuntu, Kubuntu, Mint, Debian
 
 ```bash
-chmod +x 5Dx-Editor-5.1.0-x86_64.AppImage
-./5Dx-Editor-5.1.0-x86_64.AppImage                 # the Editor
-./5Dx-Editor-5.1.0-x86_64.AppImage --help          # the command line
+sudo apt install ./5dx-editor_6.0.0_amd64.deb      # (the ./ matters: a file, not a name in the archive)
+5dx                                                # the Editor - or "5Dx Editor" in the menu
+5dx --help                                         # the command line
+man 5dx
+```
+
+apt installs what is missing of the system's own libraries (OpenGL, X11). The program is in `/opt/5dx-editor`,
+with the documents, the example configurations and the boards' firmware under `/opt/5dx-editor/share`. The
+package also
+
+* opens `.5dx`, `.motion` and `.5dlive` files with a double-click;
+* lets whoever sits at the computer use **Arduino and ESP32 boards on USB at once** - no `dialout` group, no new
+  login - and keeps ModemManager from talking to them (`/usr/lib/udev/rules.d/70-5dx-editor.rules`).
+
+A newer version is installed over it in the same way. `sudo apt remove 5dx-editor` removes the program; your
+projects, `~/5Dx` and your preferences stay. How the package is made: `packaging/deb/build-deb.sh`.
+
+For the show service from this package, use `/usr/bin/5dx` where §4 says `/opt/fivedx-motion/venv/bin/5dx`, and leave
+out the two lines that make the virtual environment.
+
+## 2. The AppImage (any Linux, x86_64) — nothing to install
+
+```bash
+chmod +x 5Dx-Editor-6.0.0-x86_64.AppImage
+./5Dx-Editor-6.0.0-x86_64.AppImage                 # the Editor
+./5Dx-Editor-6.0.0-x86_64.AppImage --help          # the command line
 ```
 
 It contains its own Python, Qt, every library and the two scene-detection models, and never uses
@@ -27,13 +62,13 @@ show service from it. Details, licences and how to build it: [docs/APPIMAGE.md](
 Optional conveniences:
 
 ```bash
-mkdir -p ~/.local/bin && cp 5Dx-Editor-5.1.0-x86_64.AppImage ~/.local/bin/
-ln -sf 5Dx-Editor-5.1.0-x86_64.AppImage ~/.local/bin/5dx           # `5dx ...` in any terminal
-ln -sf 5Dx-Editor-5.1.0-x86_64.AppImage ~/.local/bin/5dx-extract   # two of its parts as commands of their own
-ln -sf 5Dx-Editor-5.1.0-x86_64.AppImage ~/.local/bin/5dx-motion
+mkdir -p ~/.local/bin && cp 5Dx-Editor-6.0.0-x86_64.AppImage ~/.local/bin/
+ln -sf 5Dx-Editor-6.0.0-x86_64.AppImage ~/.local/bin/5dx           # `5dx ...` in any terminal
+ln -sf 5Dx-Editor-6.0.0-x86_64.AppImage ~/.local/bin/5dx-extract   # two of its parts as commands of their own
+ln -sf 5Dx-Editor-6.0.0-x86_64.AppImage ~/.local/bin/5dx-motion
 ```
 
-## 2. From this package (Linux, Windows; Python 3.12 or newer)
+## 3. From this package (Linux, Windows; Python 3.12 or newer)
 
 Install only what the machine needs:
 
@@ -47,7 +82,7 @@ Install only what the machine needs:
 ### Workstation, Linux
 
 ```bash
-unzip 5Dx-Editor-5.1.0.zip && cd 5Dx-Editor
+unzip 5Dx-Editor-6.0.0.zip && cd 5Dx-Editor
 python3 -m venv ~/venvs/fivedx && . ~/venvs/fivedx/bin/activate
 pip install ".[studio]"
 5dx --version
@@ -55,7 +90,7 @@ pip install ".[studio]"
 ```
 
 **Scene models.** The two model files for finding rain, fog, fire and the other scenes (203 MB)
-are in the AppImage but not in this source package. Without them everything else works and the
+are in the packages for Ubuntu, Linux and Windows but not in this source package. Without them everything else works and the
 Editor says that scenes cannot be looked for. To make them (once; downloads 720 MB from GitHub,
 checked against checksums; no PyTorch needed):
 
@@ -67,7 +102,7 @@ python packaging/models/build_models.py --out ~/.local/share/5dx-editor/models
 Details and the models' origin: [docs/SCENE_DETECTION.md](docs/SCENE_DETECTION.md) §5.
 
 If the window does not open and the message mentions the Qt "xcb" platform plugin, install the
-X11 helper libraries (the AppImage brings its own):
+X11 helper libraries (the packages take care of that themselves):
 
 ```bash
 sudo apt install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libegl1   # Debian/Ubuntu/Kubuntu
@@ -77,7 +112,7 @@ sudo dnf install -y xcb-util-cursor libxkbcommon-x11 xcb-util-wm xcb-util-keysym
 ### Workstation, Windows (PowerShell)
 
 ```powershell
-Expand-Archive 5Dx-Editor-5.1.0.zip -DestinationPath .
+Expand-Archive 5Dx-Editor-6.0.0.zip -DestinationPath .
 cd 5Dx-Editor
 py -3.12 -m venv $env:USERPROFILE\venvs\fivedx
 & $env:USERPROFILE\venvs\fivedx\Scripts\Activate.ps1
@@ -86,9 +121,9 @@ pip install ".[studio]"
 ```
 
 The Editor, extraction, the effects tools and network DMX are written to work on Windows as well,
-but this release was built and tested on Linux only. The show service is developed and tested on
-Linux; run the show PC on Linux. The package can also be built into `.exe` programs and an
-installer - by a workflow on GitHub, not yet run: [docs/WINDOWS.md](docs/WINDOWS.md).
+but this release was tested on Linux only. The show service is developed and tested on Linux; run
+the show PC on Linux. The `.exe` programs and their installer are built by a workflow on GitHub:
+[docs/WINDOWS.md](docs/WINDOWS.md).
 
 ### Offline installation
 
@@ -101,21 +136,21 @@ pip download ".[studio]" -d vendor            # or ".[show]" / "."
 Copy the folder with `vendor/` to the offline machine, then
 `pip install --no-index --find-links vendor ".[studio]"`.
 
-## 3. Show PC
+## 4. Show PC
 
 ### Requirements
 
 | Item | Requirement |
 |---|---|
 | Computer | Linux PC or industrial PC (x86_64 or arm64). One process can run all 20 platforms; at 100 Hz each platform costs roughly 3–5 % of one CPU core. The effects add one thread (40 DMX frames per second, well under 1 % of a core) |
-| Network | static IP; wired Ethernet to the Control Server (TCP 8080) and the ESP32 bridges (UDP 47000). DMX over the network (sACN, Art-Net) on the same or — better — a separate effects network |
+| Network | static IP; wired Ethernet to the Control Server (TCP 8080; 5Dx Player finds it over UDP 47830) and the ESP32 bridges (UDP 47000). DMX over the network (sACN, Art-Net) on the same or — better — a separate effects network |
 | Per platform | an ESP32 actuator bridge and six electric servo actuators with drives (docs/ESP32_PROTOCOL.md) |
 | Effects (optional) | **either** from the PC: a DMX node (sACN or Art-Net) or a USB DMX interface (Enttec DMX USB Pro compatible); for bass shakers a sound card or USB audio interface and an amplifier — **or** through the ESP32 boards: an RS-485 driver for a DMX line and an I2S audio converter with an amplifier on each board that has devices (UDP 47002; docs/ESP32_EFFECTS_LINK.md). Both can be mixed for sound |
 
 ### New installation
 
 ```bash
-unzip 5Dx-Editor-5.1.0.zip && cd 5Dx-Editor
+unzip 5Dx-Editor-6.0.0.zip && cd 5Dx-Editor
 sudo useradd --system --home-dir /var/lib/fivedx-motion --create-home --shell /usr/sbin/nologin fivedx-motion
 sudo python3 -m venv /opt/fivedx-motion/venv
 sudo /opt/fivedx-motion/venv/bin/pip install ".[show]"
@@ -314,7 +349,7 @@ Tests of the protocol and input/output cores on the PC:
 
 Then follow docs/CALIBRATION.md for the platforms and docs/EFFECTS_GUIDE.md §7 for the effect devices.
 
-## 4. Tests
+## 5. Tests
 
 ```bash
 pip install -e ".[dev]"

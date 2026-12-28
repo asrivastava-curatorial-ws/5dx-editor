@@ -7,7 +7,7 @@ the same limits, the same links to an ESP32 - or to an Arduino on a USB cable (�
 
 A platform on servo arms is a demonstration model. It carries a model, never a person.
 
-![The Editor with a servo-arm profile: the 3D view draws the horns and the rods, the check gives horn angles and servo speed](images/editor-servo.png)
+![The Editor with a servo-arm profile: the 3D view draws the horns and the rods; the horns' angles stand below it](images/editor-servo.png)
 
 ## 1. What changes, and what does not
 
@@ -26,8 +26,11 @@ The board says which kind of firmware it runs; a servo profile on a board that i
 
 ## 2. The profile
 
-Start from `config/platforms/example-rotary-6dof.toml`. `[geometry]` and `[actuators]` are printed
-for your platform from five measurements (metres and degrees):
+Start from the example nearest to yours: there are fourteen with servos - micro, standard and strong
+ones, 120, 180 and 270 degrees, two, three or six of them, on an Arduino, a servo shield or an ESP32
+([PLATFORM_PROFILES.md](PLATFORM_PROFILES.md#servo-models-for-the-table); in the Editor *Tools ▸
+Platform examples and test…*, which also moves them). `[geometry]` and `[actuators]` are printed for
+your platform from five measurements (metres and degrees):
 
 ```bash
 5dx controller geometry --rotary --base-radius 0.075 --platform-radius 0.060 \
@@ -76,7 +79,7 @@ prints how far the platform reaches on each axis with these horns, rods and angl
 ```bash
 cd firmware/esp32-actuator-bridge
 pio run -e esp32dev-serial-servo -t upload        # an ESP32 dev board on the USB cable
-pio run -e esp32dev-wifi-servo -t upload          # the same over Wi-Fi (FIVEDX_WIFI_SSID, FIVEDX_IP ... in include/config.h)
+pio run -e esp32dev-wifi-servo -t upload          # the same over Wi-Fi: first write include/config_local.h, below
 pio run -e uno-servo -t upload                    # an Arduino UNO on the USB cable; also nano-servo, nano-old-servo,
                                                   # mega-servo, leonardo-servo, micro-servo
 ```
@@ -128,6 +131,24 @@ pio run -e uno-pca9685-servo -t upload
 
 Everything else - the profile, `board=arduino`, the 2 s after the port is opened - is the same. When
 the Arduino restarts, the shield keeps its last pulses until the firmware has started again.
+
+### Over Wi-Fi
+
+The ESP32 needs the network's name, its password and a fixed address in it. They go into a file of
+your own that git leaves out, so that the password is never published with the repository:
+
+```bash
+cat > include/config_local.h <<'EOF'
+#define FIVEDX_WIFI_SSID "your Wi-Fi"
+#define FIVEDX_WIFI_PASSWORD "your password"
+#define FIVEDX_IP 192, 168, 1, 101
+#define FIVEDX_GATEWAY 192, 168, 1, 1
+EOF
+```
+
+A `"` or `\` in the name or password is written `\"` or `\\`. The network must be a 2.4 GHz one, and the PC in it as well (by cable or Wi-Fi). The profile's
+address is then `udp://192.168.1.101:47000`. Wi-Fi is for tests: its delays vary, and after
+200 ms without a command the servos go to the middle.
 
 ## 4. First power-on
 

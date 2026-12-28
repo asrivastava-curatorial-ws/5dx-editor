@@ -23,7 +23,7 @@ uses its cueing, its limits and its safety rules.
 2. [The parts, and who talks to whom](#2-the-parts-and-who-talks-to-whom)
 3. [The show's file: play.toml](#3-the-shows-file-playtoml)
 4. [The logic: blocks and wires](#4-the-logic-blocks-and-wires)
-5. [The Interaction window](#5-the-interaction-window)
+5. [Blocks and wires](#5-blocks-and-wires)
 6. [The game's side](#6-the-games-side)
 7. [Seats: buttons, phones, headsets](#7-seats-buttons-phones-headsets)
 8. [Running a session](#8-running-a-session)
@@ -162,7 +162,7 @@ points = -5
 ```
 
 A block with several outputs names them: `then = { a = ["canyon"], b = ["ridge"], none = ["ridge"] }`.
-`pos = [x, y]` is where the Interaction window draws the block; it means nothing else.
+`pos = [x, y]` is where the Editor draws the block; it means nothing else.
 
 A signal carries the **seat** it is about (and its team), a **value**, and after a question the
 **choice**. "seat" in a block's `to` setting is that seat; the other targets are `team` (its team),
@@ -210,22 +210,22 @@ counted and shown to the operator. Timers run on the session's clock: they stand
 session is paused.
 
 **The logic in words.** `5dx play check` writes the blocks out as sentences ("when an event
-arrives: event “hit” -> give points: -5 points: seat"), and so does the Interaction window. Read
+arrives: event “hit” -> give points: -5 points: seat"), and so does the Editor. Read
 them once before a show: it is the quickest way to see a wire that leads nowhere.
 
-## 5. The Interaction window
+## 5. Blocks and wires
 
-*Live > Interactive show: blocks and wires…* (`Ctrl+Shift+I`) opens a `play.toml` as a drawing.
+*Edit ▸ Interactive* (`Ctrl+Shift+I`) shows a `play.toml` as a drawing.
 
-![The Interaction window](images/editor-interaction.png)
+![The blocks and wires of a show](images/editor-interaction.png)
 
 * The list on the left holds the block types; double-click one to add it, or right-click an empty
   place in the drawing.
 * Pull a wire from a dot on a block's right side to another block. Choose a wire or a block and
   press `Del` to remove it. Blocks are moved with the mouse; *Tidy* puts them in columns in the
-  order things happen, *Fit* shows them all.
-* The panel on the right has the chosen block's settings and wires, the notes of the check, and
-  the logic in words.
+  order things happen, *Show all* brings them all into the picture.
+* The panel on the right has the chosen block's settings and wires; below the drawing stand the
+  notes of the check and the logic in words.
 * `Ctrl+Z` / `Ctrl+Shift+Z` undo and redo, `Ctrl+D` duplicates, `Ctrl+S` saves, the mouse wheel
   zooms.
 
@@ -234,8 +234,9 @@ cueing - stays as it is, and the window refuses to save if it cannot guarantee t
 themselves are written anew, at the end of the file: comments on and between the
 `[[play.blocks]]` tables are not kept, and every block gets its `pos` line. A file whose
 blocks are written as one inline list (`blocks = [...]`) is not rewritten; use `[[play.blocks]]`
-tables. The window edits the file; it does not talk to a running session - restart `5dx play
-run` to use what you saved.
+tables. The page edits the file; it does not talk to a running session - start the show anew to use
+what you saved: **Run** at the top, which leads to *Show ▸ Interactive*. There the session, the seats
+with their scores and the platforms are shown, with buttons for starting, pausing and holding it.
 
 ## 6. The game's side
 
@@ -418,7 +419,8 @@ server's transition gap and start lead. In the test of §11 the question of a cu
 at film position 6.0-6.1 s, and the film stood at 6.6-6.7 s.
 
 **Seat buttons in a film.** A seat's board talks to one controller, and during a film that is the
-show service. It passes the buttons on if its `controller.toml` says where to:
+show service. It passes the buttons on if it is told where to: on one computer in the theatre's own `theatre.toml`
+(its folder: *Theatre ▸ Folder…*; the page keeps this line), with a show service of its own in `controller.toml`:
 
 ```toml
 [effects]

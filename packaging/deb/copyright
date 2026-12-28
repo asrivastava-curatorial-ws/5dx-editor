@@ -1,0 +1,27 @@
+5Dx Editor for Ubuntu and Debian
+================================
+
+Source: https://github.com/asrivastava-curatorial-ws/5dx-editor
+
+The 5Dx Editor itself is under the MIT licence, below. The package brings what it needs along; each part is
+under its own licence. The whole list, with what each part is for: /opt/5dx-editor/share/THIRD_PARTY_LICENSES.md
+The licence text of every Python package is in its *.dist-info folder (or its own folder) under
+/opt/5dx-editor/lib/python3.12/dist-packages.
+
+* Python (PSF licence): /opt/5dx-editor/share/python3.12-copyright. The interpreter and its library are a copy of
+  Ubuntu's python3.12 packages; their source: "apt source python3.12" on Ubuntu 24.04.
+* Qt and Qt for Python (PySide6): GNU LGPL version 3. The libraries are separate files in
+  /opt/5dx-editor/lib/python3.12/dist-packages/PySide6/Qt/lib and can be replaced. Source: https://download.qt.io/
+* PyAV (BSD) brings FFmpeg libraries in dist-packages/av.libs. That FFmpeg build includes parts under the GNU GPL
+  (x264, x265), so the GPL applies to it when this package is passed on to others: licence texts and the list of
+  the libraries are in dist-packages/av-*.dist-info (licenses/, sboms/); the sources are those of the PyAV project
+  (https://github.com/PyAV-Org/PyAV, https://github.com/PyAV-Org/pyav-ffmpeg). A package without it:
+  WITHOUT_PYAV=1 packaging/deb/build-deb.sh
+* OpenCV (Apache-2.0) brings an FFmpeg build under the GNU LGPL version 2.1 or later, in
+  dist-packages/opencv_python_headless.libs.
+* Fonts: Inter and JetBrains Mono, both under the SIL Open Font License 1.1
+  (dist-packages/fivedx_studio/gui/fonts). Icons: Lucide, ISC licence (dist-packages/fivedx_studio/gui/icons).
+* Scene detection: two neural-network models in dist-packages/fivedx_extractor/models; their origin and licences
+  (MIT and Apache-2.0) are in LICENSES.txt and manifest.json there.
+
+The texts of the GNU licences: /usr/share/common-licenses.

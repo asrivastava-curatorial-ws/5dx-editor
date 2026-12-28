@@ -12,8 +12,11 @@
 5dx version | --version | --help
 ```
 
+Everything here is in the Editor too, with a form for the options: **Tools ▸ All functions…**
+(`Ctrl+Shift+F`, or `Ctrl+K` and a word; USER_GUIDE.md, "All functions"). It shows the command it runs, to be copied from there.
+
 Every part has `--help` (`5dx fx --help`, `5dx fx play --help`, …). The AppImage is the
-`5dx` command: `./5Dx-Editor-5.1.0-x86_64.AppImage fx info ride.motion`.
+`5dx` command: `./5Dx-Editor-6.0.0-x86_64.AppImage fx info ride.motion`.
 
 Commands of their own for three parts: `5dx-extract …` = `5dx extract …`, `5dx-motion …` =
 `5dx controller …` (also `5dx motion …`), `5dx-server …` = `5dx server …`. The desktop
@@ -140,7 +143,7 @@ simulated clock, with the engine of the show service. It lists per fixture the r
 delivered on-time and every place where a limit holds a cue off, effect types without a fixture,
 a bass track without `[audio]`, flash rates above the venue's ceiling. `--strict` returns 1 if
 anything is limited or unpatched. **Without `--patch`** the programme is checked against the
-default limits of each effect type — what the Editor's **3 Check** does while no venue patch is
+default limits of each effect type — what the Editor's *Check* does while no venue patch is
 loaded.
 
 `nodes` asks ESP32 boards on the effects link what they have and prints one line each: node id,
@@ -300,20 +303,33 @@ option or board is refused by `check-platform`.
 
 ## `5dx theatre` — the theatre on this computer
 
-The Control Server and this computer's motion controller as two background processes in one folder
-(default `~/5Dx/theatre`; `-d FOLDER` or `FIVEDX_THEATRE`), and what the Editor's Control
-Server window does, as commands ([CONTROL_SERVER.md](CONTROL_SERVER.md)).
+The Control Server and this computer's motion controller - platforms and effects - as two background
+processes in one folder (default `~/5Dx/theatre`; `-d FOLDER` or `FIVEDX_THEATRE`), and what the
+Editor's Theatre page does, as commands ([CONTROL_SERVER.md](CONTROL_SERVER.md)).
 
 ```bash
-5dx theatre [-d FOLDER] init [--port N] [--players N]
+5dx theatre [-d FOLDER] init [--port N] [--players N] [--platforms-earlier S]
 5dx theatre platform --profile P.toml [--id PLATFORM-01] [--usb PORT [--board esp32|arduino] | --address ADDRESS]
                          [--simulate] | --id ID --remove
+5dx theatre effects [PATCH.toml | --off | --on | --remove]
 5dx theatre up [--no-controller] | down | status | log server|controller
 5dx theatre add VIDEO MOTION [--title T] [--projection 360|180|flat] [--stereo mono|sbs|ou] [--no-loop]
 5dx theatre remove CODE
 5dx theatre play CODE | pause | resume | stop | sync | black on|off
+5dx theatre let-in [CODE] [--as NAME]
 5dx theatre players [--address ADDRESS] [--count N]
 ```
+
+`effects venue.toml` makes the venue's patch part of the theatre: `up` then starts its devices too, and `play` runs them
+with every film that has effects. `effects --off` darkens all of them at once, also during a show, while film and
+platforms go on; `--on` brings them back, and so does the next `up`. Without anything it says what is chosen. A theatre
+that is running takes another patch with the next `up`.
+
+`init --platforms-earlier 0.04` lets the platforms start 40 ms before the picture, to make up for their own delay
+(0 to 0.2 s). `init` changes what is given and keeps the rest.
+
+`let-in` without a code lists the players that wait to join, with the four digits each one shows; with a code it lets
+that player in, under the first free name or the one given with `--as`.
 
 `platform --usb /dev/ttyACM0 --board arduino` says where the platform's board is, in place
 of the profile's own address: on that USB port, an Arduino. `--address` takes any address
@@ -337,7 +353,9 @@ not running, with the server's reason.
 | `QT_QPA_PLATFORM=offscreen` | run the Editor without a display (tests) |
 | `FIVEDX_MODELS=DIR` | use the scene models in this folder instead of the bundled ones (SCENE_DETECTION.md §5) |
 | `APPIMAGE_EXTRACT_AND_RUN=1` | AppImage: run without FUSE (same as `--appimage-extract-and-run`) |
-| `FIVEDX_THEATRE=FOLDER` | the theatre's folder for `5dx theatre` and the Control Server window (default `~/5Dx/theatre`) |
+| `FIVEDX_THEATRE=FOLDER` | the theatre's folder for `5dx theatre` and the Editor's Theatre page (default `~/5Dx/theatre`, or the folder chosen in the preferences); the folder around it is where the Editor's Tools keep your platforms (`platforms/`) and settings |
+| `FIVEDX_WINDOW=1` | set by the Editor for what it starts: single keys, and Ctrl+C as the character 3, come through the standard input |
+| `FIVEDX_PREFERENCES=FILE` | the Editor's preferences (default `~/.config/5dx/editor.json`, on Windows `%APPDATA%\5Dx\editor.json`) |
 
 ---
 

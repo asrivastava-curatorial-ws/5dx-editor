@@ -56,18 +56,99 @@ for f in content/*.motion; do 5dx-extract validate "$f" --profile my-hexapod.tom
 
 and regenerate the files that fail.
 
-## Bundled example
+## The examples
 
-`config/platforms/example-electric-6dof.toml` (also inside the installed package; list with
-`5dx-extract profiles`): a 6-6 electric hexapod with 300 mm stroke, limits surge/sway ±120 mm,
-heave ±100 mm, roll/pitch ±9.7°, yaw ±11.5°. It is an **example** for evaluation and testing, not
-the data of a real platform. The same folder has examples of a hydraulic hexapod (Modbus TCP), a
-pneumatic seat on three proportional valves, one on three plain valves, and an electric seat on two
-drives (UDP); the extractor lists only the first.
+The program contains ready-made profiles to test with: servo models for the table, seats, racing rigs,
+hexapods, hydraulic and pneumatic platforms, valves that are only open or closed, and platforms
+without any hardware. **In the Editor: Show ▸ Platforms** (`Ctrl+Shift+P`) shows
+each one in 3D, moves it — simulated, or on a real board — and takes it into the Editor
+(USER_GUIDE.md, "Platforms: examples and test"). On the command line, `5dx extract profiles` lists
+them; in the source they are in `src/fivedx_extractor/profiles/`.
+
+Every value in them is an **example**, not the data of a real platform: measure yours, change the
+values, check them, and only then let it move. The comment at the top of each file says what it is,
+which board and firmware it needs and how it is wired. Every example has been checked with a
+programme made for it, and moved through its own driver against a simulated board, a simulated
+Modbus or UDP device, or the Arduino firmware compiled for a PC. None of them has been run on the
+real machine it describes.
+
+### Servo models for the table
+
+| Platform | File | Actuators and axes | Board |
+|---|---|---|---|
+| Small servo hexapod | `example-rotary-6dof.toml` | 6 servos: all six axes | ESP32, USB |
+| Two micro servos: roll, pitch | `servo-2dof-micro-arduino.toml` | 2 servos: roll, pitch | Arduino, USB |
+| Three micro servos: up/down, tilt | `servo-3dof-micro-arduino.toml` | 3 servos: heave, roll, pitch | Arduino, USB |
+| Six servos that turn 120 degrees | `servo-6dof-120deg-arduino.toml` | 6 servos: all six axes | Arduino, USB |
+| Six servos that turn 270 degrees | `servo-6dof-270deg-esp32-usb.toml` | 6 servos: all six axes | ESP32, USB |
+| Six RC linear servos, 50 mm | `servo-6dof-linear-arduino.toml` | 6 actuators: all six axes | Arduino, USB |
+| Six servos, long horns | `servo-6dof-long-horns-arduino.toml` | 6 servos: all six axes | Arduino, USB |
+| Six micro servos, Arduino | `servo-6dof-micro-arduino.toml` | 6 servos: all six axes | Arduino, USB |
+| Six micro servos, ESP32 | `servo-6dof-micro-esp32-usb.toml` | 6 servos: all six axes | ESP32, USB |
+| Six micro servos, ESP32 Wi-Fi | `servo-6dof-micro-esp32-wifi.toml` | 6 servos: all six axes | ESP32, network |
+| Six micro servos, servo shield | `servo-6dof-micro-shield.toml` | 6 servos: all six axes | Arduino, USB |
+| Six standard servos, Arduino Mega | `servo-6dof-standard-arduino.toml` | 6 servos: all six axes | Arduino, USB |
+| Six standard servos, Nano copy | `servo-6dof-standard-nano.toml` | 6 servos: all six axes | Arduino, USB |
+| Six strong servos, 25-35 kg cm | `servo-6dof-strong-esp32-usb.toml` | 6 servos: all six axes | ESP32, USB |
+
+### Electric
+
+| Platform | File | Actuators and axes | Board |
+|---|---|---|---|
+| One seat, six motors with cranks | `crank-6dof-one-seat-modbus.toml` | 6 servos: all six axes | Modbus TCP |
+| One seat, six cranks | `crank-6dof-one-seat-udp.toml` | 6 servos: all six axes | UDP controller |
+| One seat, two actuators | `electric-2dof-seat-esp32.toml` | 2 actuators: roll, pitch | ESP32, network |
+| Bench for four, three actuators | `electric-3dof-bench-modbus.toml` | 3 actuators: heave, roll, pitch | Modbus TCP |
+| One seat, three actuators | `electric-3dof-seat-esp32.toml` | 3 actuators: heave, roll, pitch | ESP32, network |
+| Racing rig, four corners | `electric-4corner-rig-esp32.toml` | 4 actuators: heave, roll, pitch | ESP32, network |
+| Racing rig, sliding rear end | `electric-4dof-rig-traction-udp.toml` | 5 actuators: heave, roll, pitch, yaw | UDP controller |
+| Desktop hexapod, 100 mm | `electric-6dof-desktop-esp32.toml` | 6 actuators: all six axes | ESP32, network |
+| Four seats, 400 mm | `electric-6dof-four-seats-modbus.toml` | 6 actuators: all six axes | Modbus TCP |
+| Simulator base, 600 mm | `electric-6dof-long-stroke-udp.toml` | 6 actuators: all six axes | UDP controller |
+| One-seat hexapod, 150 mm | `electric-6dof-one-seat-esp32.toml` | 6 actuators: all six axes | ESP32, network |
+| Bought base that takes a pose | `electric-6dof-pose-udp.toml` | 6 actuators: all six axes | UDP controller |
+| Two seats with buttons, 200 mm | `electric-6dof-two-seats-buttons.toml` | 6 actuators: all six axes | ESP32, network |
+| Example electric 2-DOF seat | `example-electric-2dof.toml` | 2 actuators: roll, pitch | UDP controller |
+| Example electric hexapod | `example-electric-6dof.toml` | 6 actuators: all six axes | ESP32, network |
+
+### Hydraulic
+
+| Platform | File | Actuators and axes | Board |
+|---|---|---|---|
+| Example hydraulic hexapod | `example-hydraulic-6dof.toml` | 6 cylinders: all six axes | Modbus TCP |
+| Rocking floor, two cylinders | `hydraulic-2dof-rocker-modbus.toml` | 2 cylinders: roll, pitch | Modbus TCP |
+| Theatre floor, 12 seats | `hydraulic-3dof-theatre-12-seats.toml` | 3 cylinders: heave, roll, pitch | Modbus TCP |
+| Four seats, six cylinders | `hydraulic-6dof-esp32.toml` | 6 cylinders: all six axes | ESP32, network |
+| Ride capsule, 800 mm | `hydraulic-6dof-ride-udp.toml` | 6 cylinders: all six axes | UDP controller |
+
+### Pneumatic
+
+| Platform | File | Actuators and axes | Board |
+|---|---|---|---|
+| Example pneumatic 3-DOF seat | `example-pneumatic-3dof.toml` | 3 cylinders: heave, roll, pitch | ESP32, network |
+| Example on/off pneumatic seat | `example-pneumatic-onoff-3dof.toml` | 3 cylinders: heave, roll, pitch, on/off valves | ESP32, network |
+| One seat, two cylinders | `pneumatic-2dof-seat-esp32.toml` | 2 cylinders: roll, pitch | ESP32, network |
+| Capsule, six cylinders | `pneumatic-6dof-capsule-modbus.toml` | 6 cylinders: all six axes | Modbus TCP |
+| Cinema seat, two valves | `pneumatic-onoff-2dof-seat-esp32.toml` | 2 cylinders: roll, pitch, on/off valves | ESP32, network |
+| Cinema seat, three valves | `pneumatic-onoff-3dof-seat-udp.toml` | 3 cylinders: heave, roll, pitch, on/off valves | UDP controller |
+| Row of cinema seats, four valves | `pneumatic-onoff-4corner-row-modbus.toml` | 4 cylinders: heave, roll, pitch, on/off valves | Modbus TCP |
+
+### Simulated, no hardware
+
+| Platform | File | Actuators and axes | Board |
+|---|---|---|---|
+| Six micro servos, simulated | `servo-6dof-micro-simulated.toml` | 6 servos: all six axes | simulated |
+| Seat, two actuators, simulated | `simulation-2dof-seat.toml` | 2 actuators: roll, pitch | simulated |
+| Seat, three actuators, simulated | `simulation-3dof-seat.toml` | 3 actuators: heave, roll, pitch | simulated |
+| Simulated hexapod (testing only) | `simulation-6dof.toml` | 6 actuators: all six axes | simulated |
+| Hydraulic hexapod, simulated | `simulation-hydraulic-6dof.toml` | 6 cylinders: all six axes | simulated |
+| Cinema seat on valves, simulated | `simulation-pneumatic-onoff-seat.toml` | 3 cylinders: heave, roll, pitch, on/off valves | simulated |
 
 ## Making a profile for a new platform
 
-The motion technician creates it with the Motion Controller tools:
+Start from the example that is nearest to yours (**Save a copy…** on the Platforms page), or let the
+geometry be worked out from your measurements: **Tools ▸ Motion platform ▸ Work out the geometry from
+your measurements…**, on the command line:
 
 ```bash
 5dx-motion geometry --base-radius 0.75 --platform-radius 0.55 --base-pair-angle 20 \

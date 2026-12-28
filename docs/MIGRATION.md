@@ -1,15 +1,66 @@
 # Coming from an earlier version
 
+* [From 5Dx Editor 5.x to 6.0](#from-5dx-editor-5x-to-60): a new window; install it, nothing else to do
+* [From Extended 4D Editor 3.x to 5Dx Editor](#from-extended-4d-editor-3x-to-5dx-editor): every name is new, so
+  each thing is brought over once
+* [Earlier changes, as they were written](#earlier-changes-as-they-were-written)
+
+## From 5Dx Editor 5.x to 6.0
+
+The window is new. **Everything else stays as it is**: projects, `.motion` files and recorded sessions, venue patches,
+your platforms and the theatre's folder (`~/5Dx`), the commands and their settings files, the Control Server's protocol
+and data, the boards' firmware (2.0.0). 5Dx Player 5.1.0 still works; 6.0.0 plays films of its own, joins a theatre by
+itself and plays 3D films from ordinary MP4 (while players 5.1.0 are in use, keep 3D programmes in `.ogv`). A programme exported by 6.0.0 plays on a show PC that
+still runs 5.1 or 5.2, and the other way round.
+
+### Installing it
+
+* **Ubuntu, Mint, Debian**: there is a package now (INSTALL.md §1). If you had made links to an AppImage or to a Python
+  environment, take them away first - they come before the package's own command:
+  `rm ~/.local/bin/5dx ~/.local/bin/5dx-extract ~/.local/bin/5dx-motion ~/.local/share/applications/5dx-editor.desktop`
+  (the ones you have; `type -a 5dx` shows what is found).
+* **AppImage**: use the new file, delete the earlier one, make the links again (INSTALL.md §2).
+* **Windows**: the installer replaces the earlier version.
+* **Python environment**: `pip install --upgrade ".[studio]"` in the new folder (INSTALL.md §3).
+
+### Where things are now
+
+| 5.x | 6.0 |
+|---|---|
+| **1 Open…** | *Start*, or *Video ▸ Open a video…*; `Ctrl+O` as before |
+| **2 Analyse video** | *Video ▸ Analyse the video* |
+| **3 Check** and the *Validation* tab | the page *Check* |
+| **4 Export .motion…** | *Check ▸ Export .motion…*; `Ctrl+E` as before |
+| *Programme* tab: projection, stereo layout, field of view, programme ID, motion rate, analysis width | the page *Video* |
+| *Programme* tab: platform profile, gains, tilt, washout, vibration, fades | the page *Motion*, in the cards *Platform*, *Strength*, *Character* |
+| *Effects* tab | the page *Effects* |
+| *Live* tab, **● LIVE**, **Blackout** (devices of the venue) | *Effects ▸ Try them on the devices*; **Live** (`Ctrl+L`) stands above the timeline, a red sign at the top while it is on |
+| *Motion plots* | **Curves** (`C`) next to the timeline's buttons |
+| *Server ▸ Control Server: videos by code, devices, the show…* | *Show ▸ Theatre* (`Ctrl+Shift+K` as before) |
+| a `controller.toml` of your own, so that effects run with the theatre's films | no longer needed on one computer: *Show ▸ Theatre ▸ Effects ▸* **Choose…** |
+| *Live ▸ Live show …*: choose the game, watch what it sends, settings | *Show ▸ Live*, with the figures, the platform and the operator's buttons on the page |
+| *Live ▸ Interactive show …*: blocks and wires, run it, plug-in for a Godot game | *Edit ▸ Interactive* draws it (`Ctrl+Shift+I` as before), *Show ▸ Interactive* runs it and has the plug-in |
+| *Live ▸ Stream …* | *Show ▸ Stream* |
+| *Live ▸ Venue: patch, devices and DMX…* | *Show ▸ Venue* (`Ctrl+Shift+D` as before) |
+| *Tools ▸ Platform examples and test…* | *Show ▸ Platforms* (`Ctrl+Shift+P` as before) |
+| *Tools ▸ All functions…*, `Ctrl+K` | the sign `>_` at the top, **`Ctrl+Shift+F`**; `Ctrl+K` now finds anything: pages, menu entries, functions, recent files |
+| the menu bar | the three lines at the top right (☰), with every entry it had; `Ctrl+M` puts the bar back above the window |
+| windows of their own | pages; each can still stand in a window of its own (the sign at the right end of its heading) |
+
+New keys: `Ctrl+1` *Edit*, `Ctrl+2` *Show*, `Ctrl+,` preferences. The look - dark or light, five colours, the size - and
+the files used last are kept in one small file, `~/.config/5dx/editor.json` (Windows:
+`%APPDATA%\5Dx\editor.json`).
+
+For programs of your own that import this one: `fivedx_extractor.gui` (the earlier 3D view) is gone; the window is
+`fivedx_studio.gui.main_window.StudioWindow` as before, the 3D view `fivedx_studio.gui.views`.
+
+## From Extended 4D Editor 3.x to 5Dx Editor
+
 5Dx Editor 5.1.0 is Extended 4D Editor 3.6.0 under new names. It does the same things in the same
 way - but the names are in the commands, the files, the folders and the links to the boards and the
 players, so **nothing of 3.x is used as it is**: each thing is brought over once, as described here.
 (Extended 4D Editor was not in use in a theatre when the names changed; that is why nothing reads
 the earlier names any more.)
-
-* [From Extended 4D Editor 3.x to 5Dx Editor 5.1](#from-extended-4d-editor-3x-to-5dx-editor-51)
-* [Earlier changes, as they were written](#earlier-changes-as-they-were-written)
-
-## From Extended 4D Editor 3.x to 5Dx Editor 5.1
 
 ### The names
 
@@ -43,10 +94,10 @@ the devices' names (`VR-01`, `PLATFORM-01`); the server's web address and its AP
 ### What to do
 
 1. **The program.**
-   * AppImage: use `5Dx-Editor-5.1.0-x86_64.AppImage` and delete the earlier file; make symbolic
-     links and the desktop entry again under the new names (INSTALL.md §1, APPIMAGE.md §1).
+   * AppImage: use `5Dx-Editor-6.0.0-x86_64.AppImage` (or the package for Ubuntu) and delete the earlier
+     file; make symbolic links and the desktop entry again under the new names (INSTALL.md §2, APPIMAGE.md §1).
    * Python environment: `pip uninstall extended-4d-editor`, then install from the unzipped
-     `5Dx-Editor` folder (INSTALL.md §2). The scene models move with
+     `5Dx-Editor` folder (INSTALL.md §3). The scene models move with
      `mv ~/.local/share/extended-4d-editor ~/.local/share/5dx-editor`.
    * Windows: uninstall *Extended 4D Editor* first. The installer of 5Dx Editor is another program
      to Windows and does not replace it.
@@ -62,7 +113,7 @@ the devices' names (`VR-01`, `PLATFORM-01`); the server's web address and its AP
    players' setup files again (`5dx theatre players`). To keep the keys, copy
    `server-data/secret.key` from the old folder into the new `server-data/` before the theatre is
    started for the first time.
-4. **A show PC or a server PC with services.** Install as a new installation (INSTALL.md §3,
+4. **A show PC or a server PC with services.** Install as a new installation (INSTALL.md §4,
    CONTROL_SERVER.md §5): the unit, its user and its folders have new names. Copy
    `controller.toml`, `platforms/`, `effects/` and `keys/` from `/etc/fourdvr-motion` to
    `/etc/fivedx-motion` and change the paths in `controller.toml` that name the old folders
@@ -75,7 +126,7 @@ the devices' names (`VR-01`, `PLATFORM-01`); the server's web address and its AP
    INSTALL.md, "ESP32 and Arduino firmware"). Settings you gave as build flags are renamed:
    `-D FDVR_PLATFORM_ID=2` is `-D FIVEDX_PLATFORM_ID=2`. Values you changed in `include/config.h`
    are entered again in the new file. A board that keeps a firmware 1.x does not answer.
-6. **The players.** Install 5Dx Player 5.1.0 on every headset and PC and give each its
+6. **The players.** Install 5Dx Player 6.0.0 on every headset and PC and give each its
    `config.json` again (its keys are the same; `tools/provision_headset.sh` of the player does
    both on a headset). It is another app to the headset: remove the earlier one with
    `adb uninstall org.theatre4d.vrplayer`. The videos are downloaded once more.
@@ -464,7 +515,7 @@ Existing `.motion` files can be opened in the Editor to add effects without the 
 
 ### Show PC
 
-See INSTALL.md §3 "Updating an installation …": install the new package into
+See INSTALL.md §4 "Updating an installation …": install the new package into
 the same environment, replace the unit file, restart. No configuration change. Effects stay off
 until an `[effects]` section names a venue patch.
 
@@ -492,7 +543,8 @@ websockets — no desktop toolkit, no video libraries.
 
 | This program | Control Server | Player | Firmware | `.motion` |
 |---|---|---|---|---|
-| 5Dx Editor 5.1.0 | inside the Editor | 5Dx Player 5.1.0 | 2.0.0 | 1.0 (`5dx-motion`; effects optional) |
+| 5Dx Editor 6.0.0 | inside the Editor | 5Dx Player 6.0.0, 5.1.0 | 2.0.0 (ESP32, Arduino) | 1.0 (`5dx-motion`; effects optional) |
+| 5Dx Editor 5.2.0, 5.1.0 | inside the Editor | 5Dx Player 6.0.0 (with a setup file), 5.1.0 | 2.0.0 (ESP32, Arduino) | 1.0 (`5dx-motion`; effects optional) |
 | Extended 4D Editor 3.6.0, 3.5.0 | inside the Editor, or 1.0.0 | Extended 4D Player 2.0.0; VR Player 1.0.0, or 1.1.0 for questions in the headsets | as 3.4.0; servo arms: 1.4.0 or later; an Arduino: 1.5.0 | 1.0 (effects optional) |
 | Extended 4D Editor 3.4.0 | 1.0.0 (films; an interactive show follows it only for questions inside a film) | 1.0.0; 1.1.0 for questions in the headsets | motion: 1.0.0 or later; effects through a board: 1.1.0 or later; seat buttons: 1.2.0 or later; analog outputs, valves, sensors, ready input, 2–5 actuators: 1.3.0 | 1.0 (effects optional) |
 | Extended 4D Editor 3.3.0 | 1.0.0 (films; an interactive show follows it only for questions inside a film) | 1.0.0; 1.1.0 for questions in the headsets | motion: 1.0.0 or later; effects through a board: 1.1.0 or later; seat buttons: 1.2.0 | 1.0 (effects optional) |
@@ -505,5 +557,5 @@ A show PC still running Motion Controller 1.0 plays files that contain effects a
 A show PC still running Studio 2.0 plays files made with 3.0, with the note on the four new effect
 names above.
 
-The rows do not mix across the change of names: 5Dx Editor 5.1.0 works with 5Dx Player 5.1.0 and
+The rows do not mix across the change of names: 5Dx Editor (5.1.0 and later) works with 5Dx Player 5.1.0 or later and
 firmware 2.0.0 only, and reads `.motion` files of the rows below after they are converted (above).

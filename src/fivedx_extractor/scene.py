@@ -85,7 +85,7 @@ def find_models() -> tuple[Path | None, str]:
         if missing:
             return None, f"model files missing in {d}: {', '.join(missing)}"
         return d, ""
-    return None, "scene models not installed (the AppImage has them; otherwise run packaging/models/build_models.py)"
+    return None, "the scene models are not installed (the packages for Ubuntu, Linux and Windows have them; for the source: packaging/models/build_models.py)"
 
 
 def _onnxruntime() -> Any:

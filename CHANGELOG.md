@@ -4,7 +4,145 @@ All notable changes are documented here. The project uses semantic versioning. U
 program was called Extended 4D Editor; versions before 2.0.0 are those of the two products that
 one replaced.
 
-## Unreleased
+## 6.0.0 - 2026-12-26 — a new window: Edit and Show; a package for Ubuntu
+
+### Changed
+
+- **The window is new.** **Edit** makes a programme, step by step - Start, Video, Motion, Effects, Check, and
+  Interactive for the blocks and wires of an interactive show. **Show** runs one: Overview, Theatre, Live,
+  Interactive, Stream, Venue, Platforms. What stood in numbered buttons, four tabs and a dozen windows is on these
+  pages. Nothing was left out: every menu entry and every field of 5.2.0 has its place (docs/MIGRATION.md, "Where
+  things are now"). A page can still stand in a window of its own, on a second screen.
+- **Its look**: dark or light, five colours, sizes from 90 to 150 %, also for the live window. The fonts are Inter and
+  JetBrains Mono, both inside; the signs are Lucide's.
+- **Live** runs a live show on its page: what the game sends, the seat's movement in words, the platform in 3D, all six
+  axes, the effects, every platform's state - and hold, strength, record, end. *Demonstration* shows it without a game.
+  **Interactive** does the same for an interactive show: the session, every seat, the questions.
+- `Ctrl+K` finds anything now; *All functions* is on `Ctrl+Shift+F`.
+- The live window reads better from a distance: larger figures, the same colours as the Editor.
+
+### Added
+
+- **Find anything** (`Ctrl+K`): pages, menu entries, all functions of the command line, recent files.
+- **Overview**: what runs at this moment and how it stands, with buttons to start and stop it. The rail shows it too: green
+  - done, orange - look here, red - outside a limit, or live.
+- **Preferences** (`Ctrl+,`): the look, the menu bar, your own folder instead of `~/5Dx`, your platform for every new
+  programme. The Start page lists the files used last. All of it is in one small file on this computer.
+- An analysis can be **stopped**; everything is then as it was before.
+- **Save** is offered before unsaved changes of a programme or a venue patch would be lost (so far: only discard them or
+  not). Questions, messages and, on Linux, the file dialog have the window's look; the file dialog begins where the
+  last file was, and has your folders and other disks beside the list.
+- Files can be **dropped** on the window.
+- **What next** after an export: into the theatre, a dry run on a simulated platform, whether it suits another platform.
+- **A package for Ubuntu** 24.04 and later, Kubuntu, Linux Mint 22 and Debian 13: `5dx-editor_6.0.0_amd64.deb`. It
+  brings its own Python and Qt, a menu entry, a manual page, a double-click for `.5dx`, `.motion` and `.5dlive`, and lets
+  whoever sits at the computer use Arduino and ESP32 boards on USB at once. INSTALL.md §1; made by
+  `packaging/deb/build-deb.sh`.
+- The workflow **Linux build** makes the Ubuntu package and the AppImage on GitHub, tries them and attaches them to the
+  release, as *Windows build* does for the installer. Both start with a tag `v…`.
+- Windows: the installer also offers `.motion` and `.5dlive` files for a double-click.
+- **Film, platform and effects from one button.** The page *Theatre* takes the venue's patch (*Effects ▸* **Choose…**, or *Venue ▸
+  More ▸* **Run these devices with every show of the theatre**). **Start the theatre** and **Play** then run fans, fog, light and shakers
+  with the film; so far that needed a settings file and a second program. The page says which effects are on at this moment
+  and what is wrong with a device. **Effects off** darkens all of them at once, also in the middle of a show, while film and platforms go
+  on. It works without a platform too. *More ▸* **Bring the platforms into step…** lets the platforms start up to 200 ms earlier. In a
+  terminal: `5dx theatre effects`, `5dx theatre init --platforms-earlier`.
+- **Shakers without a text file.** *Venue ▸ Shakers ▸* **Set up…** chooses the sound output that plays the bass and the seat
+  vibration, its sides, levels and tone, and how much earlier it plays; **Try it** lets it sound. For the outputs of the ESP32 boards too.
+- **A manual with pictures**: `docs/5Dx-Editor-Manual.pdf`, in *Help ▸ User manual*. It begins with ten minutes at the
+  screen and goes on to the hardware, a show from start to end, live shows, Godot, 5Dx Player, and every page, button
+  and function. Its source is `docs/manual/`; `tools/build_manual.py` makes it.
+- **Players join by themselves**: 5Dx Player 6.0 finds the theatre in its network and shows four digits; the page Theatre
+  shows the same ones, with **Let it in** (`5dx theatre let-in`). No setup file has to be copied. UDP port 47830.
+- **3D films from MP4** are accepted for the theatre: 5Dx Player 6.0 plays them in a headset too.
+
+### Fixed
+
+- **The window could stand still for ever** when a closed dialog or menu was cleared away by Python in the thread of an
+  analysis or of the Theatre page's questions to the server. Python now clears away in the thread of the windows only.
+- On a small screen the settings of the ESP32 boards on the page *Venue* were squeezed; the column rolls now.
+- A function that is stopped in the window ends properly - a platform goes to rest first - also when a script has started
+  the Editor in the background (`5dx &`). There it was cut off after 12 seconds.
+- The AppImage build no longer stops when upstream has replaced the AppImage runtime: it takes a dated release.
+- The AppImage is smaller: of Qt it carries only what the Editor loads.
+- *Add a video…* took a flat film for a 360° one when only the shape of its picture told what it is.
+- **Go live** on the timeline warns when the theatre already sends to the same devices: two senders make a device flicker.
+- **What next ▸ Into the theatre** says that the theatre has to be started first, instead of failing at the server.
+- When another platform is chosen, the motion is worked out for it at once; so far the lanes stayed empty until the next
+  change of a setting.
+
+### Removed
+
+- `fivedx_extractor.gui`, the 3D view of the earlier window (now `fivedx_studio.gui.views`).
+
+### Not changed
+
+Files, commands and their settings files, the Control Server's protocol, the boards' firmware (2.0.0). Nothing has to be
+converted or flashed. 5Dx Player 5.1.0 still works; 6.0.0 comes with this version (`player/CHANGELOG.md`).
+
+### Tested, and what was not
+
+On Linux: the whole test suite, 1002 tests, also with Python 3.12 and exactly the versions inside the packages - among
+them a live show and an interactive show that really run on their pages, and every function of the command line run
+through its form. Every menu entry and every field of 5.2.0 was looked for in the new window. Every page was looked at,
+dark and light, at 100, 125 and 150 %. The package for Ubuntu: installed with apt on Ubuntu 24.04, used with mouse and
+keyboard on an X server as an ordinary user, tried without a network, removed. The AppImage's build script: run from
+beginning to end, with Ubuntu's Python in the place of the one it downloads (docs/APPIMAGE.md §6). Projects and
+motion files of 5.2.0 opened in 6.0.0 and the other way round; the same video gives the same motion in both, bit for bit.
+The full show from one button: two simulated headsets, a platform whose board is simulated, wind and fog as real sACN
+packets, within 60 ms of their place (`integration/run_theatre_integration.py`); the shakers' sound, recorded at the output of
+a sound server without a sound card, is the programme's bass, 31 ms after its place, and 8 ms with *Play earlier by* 30 ms.
+The standstill of the window: provoked on purpose, it came within seconds; since the change 14 000 dialogs passed.
+
+Not tried: anything on Windows (the build description was run on Linux; the workflow is the test); the window on a
+desktop with a graphics card, or under Wayland; any real board, platform, headset or game; the package on another system
+than Ubuntu 24.04.
+
+## 5.2.0 - 2026-12-25 — every function in the Editor's windows, 47 platform examples
+
+### Added
+
+- **Tools ▸ All functions…** (`Ctrl+K`): every function of the command line (93, with all their
+  options) has a form in the Editor. What is open is filled in, the same thing as a command stands
+  beside it, what it says is shown in colour, several run at once, **Stop** ends them as Ctrl+C does
+  (a platform goes to rest first), and the keys of a running show are buttons. The forms are made
+  from the command line's own parsers, so a function added there is in the window at once.
+  docs/USER_GUIDE.md, "Tools".
+- **Tools ▸ Platform examples and test…** (`Ctrl+Shift+P`): the examples in 3D with sliders for the
+  pose; a bench that moves one actuator after the other or the whole platform, on a simulated board or
+  a real one (USB, network), checks the profile and dry-runs a programme; **Use in the Editor** and
+  **Add to the theatre…**, with the chosen board. Your own profiles are kept in `5Dx/platforms`.
+- **40 new platform profiles**, 47 in all: servo models on Arduino, a servo shield and ESP32 (micro,
+  standard and strong servos, 120 / 180 / 270 degrees, two, three and six of them), cranks, seats,
+  benches and racing rigs on two to five electric actuators, hexapods from 100 to 600 mm of stroke,
+  hydraulic and pneumatic platforms, plain valves, and simulated ones. docs/PLATFORM_PROFILES.md.
+- **Settings files as text** (*Tools ▸ Settings files*): live show, interactive show, venue patch,
+  platform profile, analysis, show service and Control Server - with the complete example to begin with
+  and beside it, mistakes shown with their line, a check, and what the file is for one click away.
+- The functions that only the command line had are in the menus where the work is: the live show from a
+  game's telemetry with its choice of game, platform and strength, its monitor and settings; running an
+  interactive show, simulated players, messages and the plug-in for a Godot game (also *Interaction ▸
+  Run*); accounts, device keys, backup and logs (*Server*, *Control Server ▸ More*); DMX address list,
+  arriving DMX, boards, blackout and example patches (*Venue ▸ More*); all settings of the analysis
+  (*Programme ▸ All settings…*).
+- Every option of every command has an explanation in `--help`.
+
+### Changed
+
+- A running show writes its state over the last one in the window too, not a new line every half second.
+- Ctrl+C at any moment ends `5dx` without a list of program lines (code 130).
+- *Platform profile…*: an example chosen there is copied to your own folder. An AppImage has a new place at
+  every start, so a project that pointed into it lost its platform.
+- A setting that is finer than its field on the Programme tab shows is no longer rounded to it.
+
+### Tested, and what was not
+
+On Linux, without a screen: all 93 functions run through their forms, servers, shows, streams and
+simulated boards included; every example checked, moved through its own driver against a simulated board
+or device or the Arduino firmware compiled for a PC, and given a programme that passed its validation.
+Not yet run: the new windows on Windows; any of the new examples on a real platform.
+
+### Firmware
 
 - Firmware: the Arduino firmware drives the servos through a PCA9685 servo shield as well
   (environment `uno-pca9685-servo`, `FIVEDX_PCA9685` in `include/config_arduino.h`): servo 1-6 on
@@ -12,6 +150,13 @@ one replaced.
   docs/SERVO_ARMS.md §3. Tested on a PC with the firmware's own code and a modelled chip
   (`integration/run_arduino_integration.py --pca9685`: 20 of 20); not yet built with the AVR tool
   chain or run on a board.
+- Firmware: the ESP32 environments that move a platform did not compile with the ESP32's Arduino core
+  2.x, which compiles as C++11 ("body of constexpr function ... not a return-statement"): the checks
+  of the pin numbers are written for C++11 now, and the PC tests compile the firmware as C++11 too.
+  All 13 ESP32 environments checked with clang against the headers of core 2.0.17; not yet built with
+  the ESP32 tool chain or run on a board.
+- Firmware: an ESP32's Wi-Fi name, password and address can live in `include/config_local.h`, which
+  git leaves out. docs/SERVO_ARMS.md §3.
 
 ## 5.1.0 - 2026-12-01 — 5Dx Editor: every name is new, nothing else is
 

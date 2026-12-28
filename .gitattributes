@@ -2,3 +2,7 @@
 # shell scripts run on Linux (and in the build workflows), batch files on Windows.
 *.sh   text eol=lf
 *.bat  text eol=crlf
+# not text, whatever Git may think of their first bytes
+*.pdf  binary
+*.jpg  binary
+*.ttf  binary

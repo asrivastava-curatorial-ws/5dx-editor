@@ -1,0 +1,103 @@
+# The crank platform for one person behind a motion controller that takes angles as UDP datagrams.
+# Device:    a motion controller that holds the angles, answers with the measured ones, and parks when the datagrams stop.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform crank-6dof-one-seat-udp.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "One seat, six cranks"
+actuator = "electric"
+control = "position"
+driver = "udp"
+address = "udp://192.168.10.70:7408"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [0.53989, 0.10494, 0.00000],
+  [-0.17906, 0.52004, 0.00000],
+  [-0.36083, 0.41509, 0.00000],
+  [-0.36083, -0.41509, 0.00000],
+  [-0.17906, -0.52004, 0.00000],
+  [0.53989, -0.10494, 0.00000],
+]
+platform_joints = [
+  [0.29523, 0.33962, 0.00000],
+  [0.14651, 0.42548, 0.00000],
+  [-0.44173, 0.08586, 0.00000],
+  [-0.44173, -0.08586, 0.00000],
+  [0.14651, -0.42548, 0.00000],
+  [0.29523, -0.33962, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.44819]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.5500]   # the point rotations are made about
+
+[actuators]
+type = "rotary"                  # servo arms: a horn on each servo, a rod to the platform
+horn_length = 0.1000             # m, shaft to the rod joint on the horn
+rod_length = 0.5200              # m, between the rod's two joints
+horn_direction_deg = [101.0, 19.0, 221.0, 139.0, 341.0, 259.0]
+reversed = [false, true, false, true, false, true]   # true: a mirrored servo
+servo_travel_deg = 180           # between the shortest and the longest pulse
+min_angle_deg = -50
+max_angle_deg = 50
+trim_deg = [0, 0, 0, 0, 0, 0]      # per servo, until all horns are level at neutral
+max_velocity_deg_s = 130
+max_acceleration_deg_s2 = 700
+soft_margin_deg = 2
+
+[udp]
+send = "positions"
+type = "f32"
+byte_order = "little"
+range = [-90.0, 90.0]    # degrees from level
+header = "35 44"
+counter = "u32"
+state = true
+feedback = true
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.043, 0.043]
+sway  = [-0.041, 0.041]
+heave = [-0.032, 0.032]
+roll  = [-0.053, 0.053]
+pitch = [-0.059, 0.059]
+yaw   = [-0.091, 0.091]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.26
+sway  = 0.23
+heave = 0.13
+roll  = 0.26
+pitch = 0.3
+yaw   = 0.52
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 1.4
+sway  = 1.2
+heave = 0.73
+roll  = 1.4
+pitch = 1.6
+yaw   = 2.8
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 14
+sway  = 12
+heave = 7.3
+roll  = 14
+pitch = 16
+yaw   = 28
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.022, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

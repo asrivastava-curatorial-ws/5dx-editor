@@ -1,0 +1,73 @@
+# A racing rig with an actuator under each corner, as many home-built rigs have it: up and down, roll and pitch.
+# Board:     WT32-ETH01 with 0-10 V outputs.  Firmware: -e wt32-eth01-analog with -D FIVEDX_AXES=4 and your FIVEDX_STROKE_UM (100000)
+# Actuators: 1 front left, 2 rear left, 3 rear right, 4 front right.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform electric-4corner-rig-esp32.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Racing rig, four corners"
+actuator = "electric"
+control = "position"
+driver = "esp32"
+address = "udp://192.168.10.101:47000"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+dof = ["heave", "roll", "pitch"]   # the axes it moves; the rest of a programme is left out
+base_joints = [
+  [0.60000, 0.35000, 0.00000],
+  [-0.60000, 0.35000, 0.00000],
+  [-0.60000, -0.35000, 0.00000],
+  [0.60000, -0.35000, 0.00000],
+]
+platform_joints = [
+  [0.60000, 0.35000, 0.00000],
+  [-0.60000, 0.35000, 0.00000],
+  [-0.60000, -0.35000, 0.00000],
+  [0.60000, -0.35000, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.50000]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.2500]   # the point rotations are made about
+
+[actuators]
+min_length = 0.450               # pin to pin, fully retracted (m)
+max_length = 0.550               # fully extended: 100 mm stroke
+max_velocity = 0.35
+max_acceleration = 6
+soft_margin = 0.003
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+heave = [-0.03, 0.03]
+roll  = [-0.082, 0.082]
+pitch = [-0.049, 0.049]
+
+[limits.velocity]                # m/s, rad/s
+heave = 0.21
+roll  = 0.6
+pitch = 0.34
+
+[limits.acceleration]            # m/s^2, rad/s^2
+heave = 1.8
+roll  = 4.9
+pitch = 2.9
+
+[limits.jerk]                    # m/s^3, rad/s^3
+heave = 18
+roll  = 49
+pitch = 29
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.027, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

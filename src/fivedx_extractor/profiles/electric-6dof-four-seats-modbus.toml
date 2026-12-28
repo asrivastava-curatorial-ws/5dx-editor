@@ -1,0 +1,100 @@
+# Four people (about 1000 kg moving) on six electric actuators with 400 mm stroke.
+# Device:    servo drives behind a motion controller with Modbus TCP.  Values: micrometres in 32 bits.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform electric-6dof-four-seats-modbus.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Four seats, 400 mm"
+actuator = "electric"
+control = "position"
+driver = "modbus_tcp"
+address = "tcp://192.168.10.60:502"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [1.08646, 0.17208, 0.00000],
+  [-0.39420, 1.02694, 0.00000],
+  [-0.69225, 0.85486, 0.00000],
+  [-0.69225, -0.85486, 0.00000],
+  [-0.39420, -1.02694, 0.00000],
+  [1.08646, -0.17208, 0.00000],
+]
+platform_joints = [
+  [0.53492, 0.66057, 0.00000],
+  [0.30461, 0.79354, 0.00000],
+  [-0.83954, 0.13297, 0.00000],
+  [-0.83954, -0.13297, 0.00000],
+  [0.30461, -0.79354, 0.00000],
+  [0.53492, -0.66057, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.81681]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.9000]   # the point rotations are made about
+
+[actuators]
+min_length = 0.900               # pin to pin, fully retracted (m)
+max_length = 1.300               # fully extended: 400 mm stroke
+max_velocity = 0.45
+max_acceleration = 5
+soft_margin = 0.008
+
+[modbus]
+setpoints = 0            # holding registers 0-11: two registers each
+type = "i32"
+word_order = "big"
+range = [0, 400000]      # micrometres
+positions = 0
+command = 20
+heartbeat = 21
+status = 20
+ready_bit = 0
+fault_bit = 1
+enable_coil = 0
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.15, 0.15]
+sway  = [-0.14, 0.14]
+heave = [-0.13, 0.13]
+roll  = [-0.11, 0.11]
+pitch = [-0.12, 0.12]
+yaw   = [-0.17, 0.17]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.42
+sway  = 0.41
+heave = 0.36
+roll  = 0.3
+pitch = 0.33
+yaw   = 0.47
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 4.7
+sway  = 4.5
+heave = 4
+roll  = 3.3
+pitch = 3.7
+yaw   = 5.2
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 47
+sway  = 45
+heave = 40
+roll  = 33
+pitch = 37
+yaw   = 52
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.091, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" font-family="Inter, 'Segoe UI', sans-serif" role="img" aria-label="One clock: the Control Server sends only times; every player has the film, the show service has the motion file and drives the platform, the effect devices and the shakers">
+<defs><marker id="together-a0b7b8a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0b7b8a"/></marker><marker id="together-a1f2328" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f2328"/></marker></defs>
+<rect x="330" y="10" width="340" height="104" rx="12" fill="#1f2328" stroke="#1f2328" stroke-width="1"/>
+<text x="500" y="42" font-size="17" font-weight="700" fill="#fff" text-anchor="middle" font-family="'JetBrains Mono', monospace">Control Server</text>
+<text x="500" y="66" font-size="14" font-weight="400" fill="#c9d1d9" text-anchor="middle">keeps the films and the clock</text>
+<text x="500" y="90" font-size="14" font-weight="600" fill="#ffb224" text-anchor="middle">“number 1 starts at 20:15:03.000”</text>
+<path d="M400 114 L400 142 L170 142 L170 176" fill="none" stroke="#0b7b8a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#together-a0b7b8a)"/>
+<path d="M600 114 L600 142 L670 142 L670 176" fill="none" stroke="#0b7b8a" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#together-a0b7b8a)"/>
+<text x="285" y="135" font-size="13.4" font-weight="400" fill="#0b7b8a" text-anchor="middle">only times and commands</text>
+<text x="680" y="135" font-size="13.4" font-weight="400" fill="#0b7b8a" text-anchor="start">the same times</text>
+<rect x="10" y="178" width="320" height="146" rx="10" fill="#eef8f9" stroke="#9fd0d7" stroke-width="1.4"/>
+<text x="170" y="203" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">5Dx Player, one for each picture</text>
+<text x="170" y="222" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">has its own copy of the film</text>
+<rect x="24" y="240" width="140" height="70" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="94" y="263.225" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">Headsets</text>
+<text x="94" y="280.225" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">Quest, Pico,</text>
+<text x="94" y="297.425" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">PC headsets</text>
+<rect x="176" y="240" width="140" height="70" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="246" y="263.225" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">Screens</text>
+<text x="246" y="280.225" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">television, projector,</text>
+<text x="246" y="297.425" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">dome</text>
+<rect x="350" y="178" width="640" height="146" rx="10" fill="#fff8ea" stroke="#eccb8a" stroke-width="1.4"/>
+<text x="670" y="203" font-size="14" font-weight="600" fill="#1f2328" text-anchor="middle">Show service</text>
+<text x="670" y="222" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">has its own copy of the .motion file; reads it for “now” again and again</text>
+<rect x="364" y="240" width="196" height="70" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="462" y="263.225" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">Motion</text>
+<text x="462" y="280.225" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">100 times a second,</text>
+<text x="462" y="297.425" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">inside the limits</text>
+<rect x="572" y="240" width="196" height="70" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="670" y="263.225" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">Effects</text>
+<text x="670" y="280.225" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">40 times a second, each</text>
+<text x="670" y="297.425" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">device a little earlier</text>
+<rect x="780" y="240" width="196" height="70" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="878" y="263.225" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">Bass and vibration</text>
+<text x="878" y="280.225" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">a sound of its own,</text>
+<text x="878" y="297.425" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">in step with the film</text>
+<path d="M462 310 L462 360" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#together-a1f2328)"/>
+<rect x="364" y="362" width="196" height="54" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="462" y="385.825" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">Platform</text>
+<text x="462" y="402.825" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">through its board</text>
+<path d="M670 310 L670 360" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#together-a1f2328)"/>
+<rect x="572" y="362" width="196" height="54" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="670" y="385.825" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">Fans, fog, light …</text>
+<text x="670" y="402.825" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">DMX, or ESP32 boards</text>
+<path d="M878 310 L878 360" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#together-a1f2328)"/>
+<rect x="780" y="362" width="196" height="54" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="878" y="385.825" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">Shakers</text>
+<text x="878" y="402.825" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">amplifier, sound card</text>
+<rect x="24" y="362" width="292" height="54" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="170" y="385.825" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">The audience sees and hears the film</text>
+<text x="170" y="402.825" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">the sound comes from the player</text>
+<path d="M94 310 L94 360" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#together-a1f2328)"/>
+<path d="M246 310 L246 360" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#together-a1f2328)"/>
+<text x="500" y="450" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">No film and no motion travels over the network during a show. If the network fails, the picture goes on.</text>
+</svg>

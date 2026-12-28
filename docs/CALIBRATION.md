@@ -42,7 +42,7 @@ laser distance meter, a digital inclinometer, the drive manufacturer's commissio
 
 Drives **disabled** (or actuators mechanically decoupled):
 
-1. Flash the bridge (INSTALL.md §5) with the right `FIVEDX_PLATFORM_ID`, IP, stroke and park values.
+1. Flash the bridge (INSTALL.md §4, *ESP32 firmware*) with the right `FIVEDX_PLATFORM_ID`, IP, stroke and park values.
 2. Run the controller with this platform; the dashboard shows the platform READY.
 3. Check the platform details: `link.connected = true`, RTT a few ms, `lost/duplicate/invalid/stale`
    stay 0 (a few `lost` after start-up are normal).

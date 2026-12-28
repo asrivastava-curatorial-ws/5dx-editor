@@ -1,0 +1,93 @@
+# The table test's platform without any hardware: for trying programmes, the Control Server and shows on a PC.
+# Board:     none, the servos are simulated inside the show service.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform servo-6dof-micro-simulated.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Six micro servos, simulated"
+actuator = "electric"
+control = "position"
+driver = "simulation"
+address = ""
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [0.05706, 0.01854, 0.00000],
+  [-0.01247, 0.05869, 0.00000],
+  [-0.04459, 0.04015, 0.00000],
+  [-0.04459, -0.04015, 0.00000],
+  [-0.01247, -0.05869, 0.00000],
+  [0.05706, -0.01854, 0.00000],
+]
+platform_joints = [
+  [0.03011, 0.03344, 0.00000],
+  [0.01391, 0.04280, 0.00000],
+  [-0.04402, 0.00936, 0.00000],
+  [-0.04402, -0.00936, 0.00000],
+  [0.01391, -0.04280, 0.00000],
+  [0.03011, -0.03344, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.08202]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0150]   # the point rotations are made about
+
+[actuators]
+type = "rotary"                  # servo arms: a horn on each servo, a rod to the platform
+horn_length = 0.0150             # m, shaft to the rod joint on the horn
+rod_length = 0.0850              # m, between the rod's two joints
+horn_direction_deg = [108.0, 12.0, 228.0, 132.0, 348.0, 252.0]
+reversed = [false, true, false, true, false, true]   # true: a mirrored servo
+servo_travel_deg = 180           # between the shortest and the longest pulse
+min_angle_deg = -45
+max_angle_deg = 45
+trim_deg = [0, 0, 0, 0, 0, 0]      # per servo, until all horns are level at neutral
+max_velocity_deg_s = 350
+max_acceleration_deg_s2 = 3500
+soft_margin_deg = 2
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.011, 0.011]
+sway  = [-0.012, 0.012]
+heave = [-0.0053, 0.0053]
+roll  = [-0.12, 0.12]
+pitch = [-0.12, 0.12]
+yaw   = [-0.26, 0.26]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.088
+sway  = 0.096
+heave = 0.042
+roll  = 0.96
+pitch = 0.96
+yaw   = 2
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 1.3
+sway  = 1.4
+heave = 0.54
+roll  = 13
+pitch = 13
+yaw   = 31
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 18
+sway  = 19
+heave = 7.5
+roll  = 180
+pitch = 180
+yaw   = 430
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, 0, 0.0, 0.0, 0.0]
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "auto"

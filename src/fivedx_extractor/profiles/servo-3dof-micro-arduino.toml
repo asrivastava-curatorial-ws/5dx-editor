@@ -1,0 +1,78 @@
+# Three micro servos around a guided centre post: up and down, roll and pitch.
+# A model or a small camera, never a person.
+# Board:     Arduino UNO.  Firmware: -e uno-servo with build_flags = ${arduino.build_flags} -D FIVEDX_AXES=3
+# Signal wires on pins 2, 3, 4: front, rear left, rear right.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform servo-3dof-micro-arduino.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Three micro servos: up/down, tilt"
+actuator = "electric"
+control = "position"
+driver = "esp32"
+address = "serial:///dev/ttyACM0?board=arduino"   # Windows: "serial://COM3?board=arduino"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+dof = ["heave", "roll", "pitch"]   # the axes it moves; the rest of a programme is left out
+base_joints = [
+  [0.06000, 0.00000, 0.00000],
+  [-0.03000, 0.05196, 0.00000],
+  [-0.03000, -0.05196, 0.00000],
+]
+platform_joints = [
+  [0.06000, 0.01500, 0.00000],
+  [-0.04299, 0.04446, 0.00000],
+  [-0.01701, -0.05946, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.08000]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0000]   # the point rotations are made about
+
+[actuators]
+type = "rotary"                  # servo arms: a horn on each servo, a rod to the platform
+horn_length = 0.0150             # m, shaft to the rod joint on the horn
+rod_length = 0.0800              # m, between the rod's two joints
+horn_direction_deg = [90.0, 210.0, 330.0]
+reversed = [false, false, false]   # true: a mirrored servo
+servo_travel_deg = 180           # between the shortest and the longest pulse
+min_angle_deg = -45
+max_angle_deg = 45
+trim_deg = [0, 0, 0]      # per servo, until all horns are level at neutral
+max_velocity_deg_s = 350
+max_acceleration_deg_s2 = 3500
+soft_margin_deg = 2
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+heave = [-0.006, 0.006]
+roll  = [-0.1, 0.1]
+pitch = [-0.1, 0.1]
+
+[limits.velocity]                # m/s, rad/s
+heave = 0.048
+roll  = 0.8
+pitch = 0.8
+
+[limits.acceleration]            # m/s^2, rad/s^2
+heave = 0.54
+roll  = 9.2
+pitch = 9.1
+
+[limits.jerk]                    # m/s^3, rad/s^3
+heave = 7.5
+roll  = 120
+pitch = 120
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, 0, 0.0, 0.0, 0.0]
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "auto"

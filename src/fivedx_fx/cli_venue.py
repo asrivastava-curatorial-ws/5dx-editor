@@ -209,7 +209,7 @@ def add_commands(sub: Any) -> None:
                        help="strobe: the venue's flash-rate limit in flashes per second (default %(default)g)")
 
     p = fx.add_parser("search", help="find fixtures by words of their maker and name, or list a category")
-    p.add_argument("words", nargs="*")
+    p.add_argument("words", nargs="*", help="words of the maker's or the device's name; none: the whole list")
     p.add_argument("--category", default="", help="Smoke, Hazer, Fan, Strobe, Dimmer, Color Changer, …")
     p.set_defaults(func=cmd_search)
 
@@ -220,7 +220,7 @@ def add_commands(sub: Any) -> None:
     p = fx.add_parser("entry", help="a fixture as a [[fixtures]] entry of a venue patch: printed, or added to a patch file")
     planned(p)
     p.add_argument("--id", help="the fixture's id in the patch (default: the effect and a number)")
-    p.add_argument("--universe", type=int, default=1)
+    p.add_argument("--universe", type=int, default=1, help="its DMX universe (default %(default)s)")
     p.add_argument("--address", type=int, default=0, help="its DMX start address (default with --patch: the first free one)")
     p.add_argument("--scope", choices=("theatre", "platform"), default="theatre",
                    help="platform: one such device on every platform (set address_step or addresses in the patch)")
@@ -243,7 +243,7 @@ def add_commands(sub: Any) -> None:
     s.add_argument("--programme", help="a .motion or .fx.json file: what this venue does with its effects")
     s.add_argument("--no-signal-loss", action="store_true", help="leave out the signal-loss test of the ESP32 boards")
     s.add_argument("--strict", action="store_true", help="exit with 1 also when there are only warnings")
-    s.add_argument("--json", action="store_true")
+    s.add_argument("--json", action="store_true", help="print it as JSON (for scripts)")
     s.add_argument("-q", "--quiet", action="store_true", help="no progress lines")
     s.add_argument("-o", "--output", help="also write the report to this file")
     s.set_defaults(func=cmd_ready)

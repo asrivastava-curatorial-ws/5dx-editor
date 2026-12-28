@@ -34,7 +34,7 @@ class HardwareSerial {
   int read() { return -1; }
   size_t write(const uint8_t*, size_t n) { return n; }
 };
-inline HardwareSerial Serial;
+extern HardwareSerial Serial;
 
 class IPAddress {
  public:

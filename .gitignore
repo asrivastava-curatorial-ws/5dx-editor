@@ -15,8 +15,14 @@ venv/
 /build/
 /dist/
 /packaging/appimage/cache/
+/packaging/appimage/build/
+/packaging/deb/cache/
+/packaging/deb/build/
 /packaging/models/cache/
 /src/fivedx_extractor/models/
+
+# firmware: your own Wi-Fi name, password and address
+/firmware/esp32-actuator-bridge/include/config_local.h
 
 # firmware: PlatformIO, and the host tests' programs (make -C firmware/esp32-actuator-bridge/test/host)
 .pio/

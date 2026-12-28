@@ -1,7 +1,9 @@
 """5Dx Editor: one program for authoring (motion extraction, scene detection, the timeline for
 motion, vibration and effects) and for the show-time controller (synchronised motion and effects playback)."""
 
-__version__ = "5.1.0"
+from typing import Any
+
+__version__ = "6.0.0"
 PRODUCT_NAME = "5Dx-Editor"         # in file names and in the files this program writes
 PRODUCT_TITLE = "5Dx Editor"        # as people read it
 
@@ -37,6 +39,76 @@ def child_flags() -> int:
     return 0
 
 
+WINDOW_ENV = "FIVEDX_WINDOW"        # "1" for a process whose keys and end come from the Editor's Tools window
+_typed: Any = None                  # the keys that window sent, not yet read
+
+
+def typed_keys() -> Any:
+    """In a process that the Tools window started: the queue of the keys its buttons send (None elsewhere)."""
+    return _typed
+
+
+STATE_MARK = "\x1e"                 # begins a line that is not text but the state of a show, as JSON
+
+
+def tell_window(state: Any) -> None:
+    """In a process that the window started: the state of the show as data, for the page that shows it."""
+    if _typed is not None:
+        import json
+        import sys
+
+        sys.stdout.write(STATE_MARK + json.dumps(state, default=str) + "\n")
+        sys.stdout.flush()
+
+
+def rewrites_line(stream: Any) -> bool:
+    """Whether a status line may be written over the one before it ("\\r"): in a terminal, and in the Tools
+    window, which shows such a line in a place of its own. Elsewhere (a file, a pipe) each one is a new line."""
+    return _typed is not None or bool(stream.isatty())
+
+
+def _listen_to_window() -> None:
+    """The standard input of such a process carries single keys, as a terminal would, and the wish to end:
+    the character of Ctrl+C, or the end of the input - then the window is gone. Both do what Ctrl+C does
+    in a terminal, so that a platform goes to rest and files are closed properly."""
+    import _thread
+    import os
+    import queue
+    import signal
+    import sys
+    import threading
+
+    global _typed
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8", errors="replace", line_buffering=True)     # a window reads as it is written
+    if sys.stdin is None:
+        return
+    if signal.getsignal(signal.SIGINT) is signal.SIG_IGN:    # (inherited, when a script started the Editor in the background)
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+    keys: queue.SimpleQueue[str] = queue.SimpleQueue()
+    _typed = keys
+    fd = sys.stdin.fileno()
+
+    def listen() -> None:
+        while True:
+            try:
+                got = os.read(fd, 64)
+            except OSError:
+                got = b""
+            if not got or b"\x03" in got:
+                if sys.platform == "win32":
+                    _thread.interrupt_main()
+                else:                                # a real signal also wakes a program that waits
+                    os.kill(os.getpid(), signal.SIGINT)
+                return
+            for char in got.decode("ascii", "ignore"):
+                keys.put(char)
+
+    threading.Thread(target=listen, name="window input", daemon=True).start()
+
+
 def setup_console() -> None:
     """Make writing to the terminal safe everywhere. A program without a console (the window's program
     on Windows) has no output streams at all: it gets ones that go nowhere. On Windows, text goes out as
@@ -48,6 +120,8 @@ def setup_console() -> None:
     for name in ("stdout", "stderr"):
         if getattr(sys, name) is None:
             setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+    if os.environ.pop(WINDOW_ENV, "") == "1":       # (not handed on to processes this one starts)
+        _listen_to_window()
     if sys.platform != "win32":
         return
     for stream in (sys.stdout, sys.stderr):

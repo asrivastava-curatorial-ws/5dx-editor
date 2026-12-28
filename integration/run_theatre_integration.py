@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """End-to-end test of the theatre on one computer: the built-in Control Server, videos by code, a
-Stewart platform on servo arms, simulated headsets.
+Stewart platform on servo arms, the venue's effects on real DMX packets, simulated headsets.
 
     python integration/run_theatre_integration.py
 
@@ -11,6 +11,7 @@ What runs, as the processes a real theatre has:
                                   over UDP - it counts in micro-radians of servo travel and says so
     a second esp32-sim            an ESP32 whose firmware is NOT a servo build, behind PLATFORM-02's servo profile
     integration/sim_vr_player.py  two headsets (VR-01, VR-02): the whole device protocol, downloads, playback
+    a DMX node                    this script: it listens to the sACN packets for the venue of the example patch
 
 Two programmes are made the way a user makes them: a test video, `5dx extract generate` against
 the servo platform's profile with codes 1 and 2, `5dx theatre add`.
@@ -18,7 +19,9 @@ the servo platform's profile with codes 1 and 2, `5dx theatre add`.
 Checked: the profile of the servo platform is accepted and the motion made for it stays inside its
 horn angles; the server takes both videos under their codes and the headsets fetch them; PLAY 1
 starts the headsets together (their pictures within 40 ms of the server's clock) and the servo
-platform moves (its servos use their range, no fault, nothing lost on the link); PAUSE holds, RESUME
+platform moves (its servos use their range, no fault, nothing lost on the link); from the same start the
+fans and the fog get their DMX, each earlier than the film by what its device needs, within 60 ms; "off"
+darkens them in the middle of the show, which goes on; PAUSE holds, RESUME
 goes on; PLAY 2 changes the video on every device; STOP ends the show; the board that is not a servo
 build is reported as such and never moves; `5dx theatre down` leaves no process behind; no
 errors in the logs.
@@ -37,6 +40,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -46,11 +50,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 from run_effects_integration import ROOT, free_port, log, make_video, wait_for
 
+from fivedx_fx import Cue, EffectsDocument
+from fivedx_fx.dmx import parse_sacn
+from fivedx_fx.embed import embed_into_motion
+from fivedx_fx.patch import load_patch
 from fivedx_motion import motionfile
 from fivedx_motion.platform_config import load_platform_config
 from fivedx_studio.theatre import Theatre
 
 EXAMPLE = ROOT / "config" / "platforms" / "example-rotary-6dof.toml"
+VENUE = ROOT / "config" / "effects" / "patch.example.toml"
+WIND_AT, FOG_AT = 4.0, 9.0           # seconds of the film
 HERE = Path(__file__).resolve().parent
 
 
@@ -64,6 +74,41 @@ def test_pattern(duration: float, rate: float, reach: np.ndarray) -> np.ndarray:
     for k, hz in enumerate((0.31, 0.23, 0.5, 0.37, 0.27, 0.19)):
         s[:, k] = 0.6 * reach[k] * env * np.sin(2 * np.pi * hz * t)
     return s
+
+
+class DmxNode:
+    """The venue's DMX node: every sACN frame that arrives, with its time."""
+
+    def __init__(self) -> None:
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.sock.bind(("127.0.0.1", 0))
+        self.sock.settimeout(0.2)
+        self.port = int(self.sock.getsockname()[1])
+        self.frames: list[tuple[float, int, bytes]] = []
+        self.running = True
+        threading.Thread(target=self._listen, daemon=True).start()
+
+    def _listen(self) -> None:
+        while self.running:
+            try:
+                frame = parse_sacn(self.sock.recv(2000))
+            except TimeoutError:
+                continue
+            except OSError:
+                return
+            if frame is not None:
+                self.frames.append((time.time(), frame.universe, frame.data))
+
+    def first(self, universe: int, channel: int, after: float) -> float | None:
+        """When this channel went on."""
+        return next((t for t, u, data in list(self.frames) if t >= after and u == universe and data[channel - 1] > 0), None)
+
+    def lit(self, since: float) -> set[int]:
+        return {u for t, u, data in list(self.frames) if t >= since and any(data)}
+
+    def close(self) -> None:
+        self.running = False
+        self.sock.close()
 
 
 def main() -> int:
@@ -100,6 +145,7 @@ def main() -> int:
         return proc
 
     th: Theatre | None = None
+    node = DmxNode()
     try:
         log("1/7 the servo platform's profile and its board")
         ports = {"PLATFORM-01": free_port(socket.SOCK_DGRAM), "PLATFORM-02": free_port(socket.SOCK_DGRAM)}
@@ -140,8 +186,12 @@ def main() -> int:
         limits = load_platform_config(profiles["PLATFORM-01"]).limits
         for _video, motion in files.values():
             mf = motionfile.read_motion(motion)
-            motionfile.write_motion(motion, mf.header, test_pattern(float(mf.header["duration_s"]),
-                                                                    float(mf.header["sample_rate_hz"]), limits.position_max))
+            seconds = float(mf.header["duration_s"])
+            motionfile.write_motion(motion, mf.header, test_pattern(seconds, float(mf.header["sample_rate_hz"]), limits.position_max))
+            doc = EffectsDocument(seconds)                 # ... and two effects at known moments of the film
+            doc.new_track("wind").points = [(0.0, 0.0), (WIND_AT, 0.0), (WIND_AT + 0.01, 1.0), (seconds - 0.5, 1.0), (seconds, 0.0)]
+            doc.new_track("fog").cues = [Cue(FOG_AT, 1.0)]
+            embed_into_motion(motion, doc)
         info = tool("controller", "motion-info", str(files[1][1]), "--platform", str(profiles["PLATFORM-01"]))
         check("a test pattern at 60 % of every axis limit fits the servos too",
               "0 samples outside position limits, 0 outside the horns' range" in info, info.strip().splitlines()[-1].strip())
@@ -151,6 +201,11 @@ def main() -> int:
         theatre("init", "--port", str(port), "--players", "2")
         theatre("platform", "--id", "PLATFORM-01", "--profile", str(profiles["PLATFORM-01"]))
         theatre("platform", "--id", "PLATFORM-02", "--profile", str(profiles["PLATFORM-02"]))
+        venue = work / "venue.toml"
+        venue.write_text(VENUE.read_text().replace("multicast = true", "multicast = false").replace("unicast = []", 'unicast = ["127.0.0.1"]')
+                         .replace("[output.sacn]", f"[output.sacn]\nport = {node.port}"))
+        said = theatre("effects", str(venue))
+        check("`5dx theatre effects` takes the venue's patch", "venue.toml: 10 devices, sACN (E1.31)" in said, said.strip())
         said = theatre("up")
         th = Theatre(folder)
         client = th.client()
@@ -193,6 +248,9 @@ def main() -> int:
         check("the player setup files let the headsets in", True, ", ".join(p.name for p in players))
 
         log("6/7 the show: play 1, pause, resume, play 2, stop")
+        dark = not node.lit(time.time() - 1.0) and len(node.frames) > 40
+        check("before the show the node gets frames, and every device is off", dark, f"{len(node.frames)} frames")
+        asked = time.time()
         said = theatre("play", "1")
         check("`5dx theatre play 1` is accepted", "PLAY: accepted" in said, said.strip())
         wait_for(lambda: client.state()["timeline"]["state"] == "PLAYING" and (client.state()["position_s"] or 0) > 2.0, 60,
@@ -217,6 +275,42 @@ def main() -> int:
               f"{counters.get('device_lost', '?')} lost")
         check("the board that is not a servo build was never moved", device("PLATFORM-02")["state"] != "PLAYING",
               device("PLATFORM-02")["state"])
+
+        # when was each second of the film? The server's position, asked with the shortest way there and back
+        def begun() -> float:
+            tries = []
+            for _ in range(15):
+                t0 = time.time()
+                position = float(client.state()["position_s"])
+                t1 = time.time()
+                tries.append((t1 - t0, (t0 + t1) / 2 - position))
+            return min(tries)[1]
+
+        start = begun()
+        wait_for(lambda: time.time() - start > FOG_AT + 1.0, 30, "the fog's place in the film")
+        patch = load_patch(venue)
+        late = {}
+        for name, at in (("wind", WIND_AT), ("fog", FOG_AT)):
+            inst = next(i for i in patch.instances(["PLATFORM-01"]) if i.fixture.effect == name)
+            on = node.first(inst.universe, min(inst.channels()), asked)
+            late[name] = 9.0 if on is None else on - start - (at - inst.fixture.lead_s)
+        check("from the same start the fans and the fog get their DMX, earlier than the film by what each needs",
+              all(abs(v) < 0.060 for v in late.values()), ", ".join(f"{k} {v * 1000:+.0f} ms off its place" for k, v in late.items()))
+        said = theatre("status")
+        check("... and `5dx theatre status` says what is on", "They run with the film. Now: " in said and "wind" in said,
+              next((x.strip() for x in said.splitlines() if x.startswith("  effects")), ""))
+        switched = time.time()
+        theatre("effects", "--off")
+        off_at = time.time()
+        time.sleep(0.6)
+        lit = [t for t, _u, data in list(node.frames) if t > switched and any(data)]
+        check("`5dx theatre effects --off` darkens the devices at once, and the show goes on",
+              not node.lit(off_at + 0.15) and client.state()["timeline"]["state"] == "PLAYING" and device("VR-01")["state"] == "PLAYING"
+              and device("PLATFORM-01")["state"] == "RUNNING",
+              f"last light {max(0.0, max(lit, default=switched) - off_at) * 1000:.0f} ms after the command had ended")
+        theatre("effects", "--on")
+        wait_for(lambda: bool(node.lit(time.time() - 0.1)), 5, "the effects are on again")
+        check("`--on` brings them back", True)
         theatre("pause")
         wait_for(lambda: client.state()["timeline"]["state"] == "PAUSED", 10, "pause")
         time.sleep(1.5)
@@ -238,7 +332,8 @@ def main() -> int:
         theatre("stop")
         wait_for(lambda: client.state()["timeline"]["state"] == "STOPPED" and device("VR-01")["state"] in ("READY", "STOPPED", "IDLE"),
                  20, "stop")
-        check("STOP ends the show", True, device("PLATFORM-01")["state"])
+        time.sleep(0.5)
+        check("STOP ends the show, and the devices are off", not node.lit(time.time() - 0.2), device("PLATFORM-01")["state"])
 
         log("7/7 switching off")
         headsets.send_signal(signal.SIGINT)
@@ -265,6 +360,7 @@ def main() -> int:
                 proc.kill()
         if th is not None:
             th.down()
+        node.close()
     failed = [c for c in checks if not c["ok"]]
     log(f"\n{len(checks) - len(failed)} of {len(checks)} checks passed" + (f" - logs in {work}" if failed or args.work else ""))
     if args.report:

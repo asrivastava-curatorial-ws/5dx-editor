@@ -1,0 +1,66 @@
+.TH 5DX 1 "" "5Dx Editor" "User Commands"
+.SH NAME
+5dx \- motion and effects for motion platforms: the Editor and every function of it as a command
+.SH SYNOPSIS
+.B 5dx
+.RI [ FILE ]
+.br
+.B 5dx
+.I PART COMMAND
+.RI [ OPTIONS ]
+.SH DESCRIPTION
+Without a part,
+.B 5dx
+opens the Editor;
+.I FILE
+is a project (.5dx), a video, a .motion file or a recorded live session (.5dlive).
+.PP
+The parts:
+.TP
+.B extract
+a video to a .motion file
+.TP
+.B controller
+the show service: platforms and effects on the clock of the Control Server; checks and simulations
+.TP
+.B fx
+effects: files, the venue's patch, devices
+.TP
+.B live
+a live show from a game's telemetry, a picture or sound
+.TP
+.B stream
+videos to phones, headsets and browsers on the network
+.TP
+.B play
+interactive shows
+.TP
+.B server
+the Control Server
+.TP
+.B theatre
+the Control Server and the show service together, on this computer
+.PP
+.B 5dx --help
+lists the parts,
+.BI "5dx " PART " --help"
+the commands of one,
+.BI "5dx " "PART COMMAND" " --help"
+the options.
+.BR 5dx-editor ", " 5dx-extract ", " 5dx-motion " and " 5dx-server
+are the Editor, and the parts extract, controller and server, as commands of their own.
+.SH FILES
+.TP
+.I ~/5Dx
+the folder for everything of yours (another one: Preferences in the Editor, or the variable FIVEDX_THEATRE)
+.TP
+.I ~/.config/5dx/editor.json
+the Editor's preferences
+.TP
+.I ~/.local/share/5dx-editor
+scene models and device files you have added
+.TP
+.I /opt/5dx-editor/share/doc
+the documents
+.SH SEE ALSO
+https://github.com/asrivastava-curatorial-ws/5dx-editor

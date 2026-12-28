@@ -17,7 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -32,7 +32,6 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
-    QFileDialog,
     QFormLayout,
     QGraphicsItem,
     QGraphicsPathItem,
@@ -45,14 +44,11 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMenu,
-    QMessageBox,
     QPlainTextEdit,
-    QPushButton,
     QScrollArea,
     QSpinBox,
     QSplitter,
     QStyleOptionGraphicsItem,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -60,17 +56,24 @@ from PySide6.QtWidgets import (
 from fivedx_play.config import PlayConfigError, load_play_config, save_blocks
 from fivedx_play.logic import GROUPS, SLOW, TYPES, Block, Graph, LogicError, Param, chains, clean
 
-from . import theme
+from . import icons, theme
+from .boxes import Box
+from .files import open_file, save_file
+from .tools import MenuButton
+from .widgets import Card, Header, Sign, button, counted, hrow, icon_button, label
 
-WIDTH = 204.0
-HEAD = 24.0
+WIDTH = 212.0
+HEAD = 30.0
 BODY = 32.0
 ROW = 20.0
 PORT = 6.0
 STEP_X, STEP_Y = 260.0, 104.0
-GROUP_COLOUR = {"when": theme.ACCENT, "if": theme.ATTENTION, "do": theme.SUCCESS}
-OUTPUT_COLOUR = {"then": theme.FG_MUTED, "else": theme.DANGER, "a": theme.DANGER, "b": theme.ACCENT, "c": theme.SUCCESS,
-                 "d": theme.ATTENTION, "none": theme.FG_SUBTLE}
+GROUP_ROLE = {"when": "AXIS_1", "if": "ATTENTION", "do": "SUCCESS"}          # colours of the theme, by name
+OUTPUT_ROLE = {"then": "FG_MUTED", "else": "DANGER", "a": "DANGER", "b": "AXIS_1", "c": "SUCCESS", "d": "ATTENTION", "none": "FG_SUBTLE"}
+SIGNS = {"on_event": "zap", "on_input": "circle-dot", "on_phase": "flame", "on_time": "timer", "every": "repeat-2", "on_score": "trophy",
+         "on_state": "activity", "filter": "sliders-horizontal", "chance": "shuffle", "cooldown": "moon", "count": "list", "delay": "circle-pause",
+         "together": "users", "score": "star", "react": "move-3d", "set_state": "pencil", "send": "send", "prompt": "message-square",
+         "film": "clapperboard", "phase": "circle-play"}
 EMPTY = "[play]\ntitle = \"Interactive show\"\n"
 
 
@@ -123,25 +126,26 @@ class BlockItem(QGraphicsItem):
 
     def paint(self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = None) -> None:
         block, kind, h = self.block, self.block.kind, self.height
-        colour = QColor(GROUP_COLOUR[kind.group])
+        role = GROUP_ROLE[kind.group]
+        colour = QColor(theme.of(role))
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         body = QPainterPath()
-        body.addRoundedRect(QRectF(0.0, 0.0, WIDTH, h), 6.0, 6.0)
+        body.addRoundedRect(QRectF(0.0, 0.0, WIDTH, h), 10.0, 10.0)
         painter.fillPath(body, QColor(theme.SUBTLE))
         painter.save()
         painter.setClipPath(body)
         head = QColor(colour)
-        head.setAlpha(70)
+        head.setAlpha(38)
         painter.fillRect(QRectF(0.0, 0.0, WIDTH, HEAD), head)
-        painter.fillRect(QRectF(0.0, 0.0, 4.0, h), colour)
         painter.restore()
         painter.setPen(QPen(QColor(theme.ACCENT if self.isSelected() else theme.BORDER), 2.0 if self.isSelected() else 1.0))
         painter.drawPath(body)
+        icons.paint(painter, SIGNS.get(kind.name, "blocks"), QRectF(12.0, (HEAD - 15.0) / 2, 15.0, 15.0), colour.name(), 2.0)
         painter.setFont(theme.font(9.0, bold=True))
         painter.setPen(QColor(theme.FG))
         metrics = painter.fontMetrics()
-        painter.drawText(QRectF(12.0, 0.0, WIDTH - 20.0, HEAD), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
-                         metrics.elidedText(kind.title, Qt.TextElideMode.ElideRight, int(WIDTH - 20.0)))
+        painter.drawText(QRectF(34.0, 0.0, WIDTH - 44.0, HEAD), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
+                         metrics.elidedText(kind.title, Qt.TextElideMode.ElideRight, int(WIDTH - 44.0)))
         painter.setFont(theme.font(8.5))
         metrics = painter.fontMetrics()
         many = len(kind.outputs) > 1
@@ -163,7 +167,7 @@ class BlockItem(QGraphicsItem):
             painter.drawEllipse(QPointF(0.0, HEAD + BODY / 2.0), PORT, PORT)
         for k, output in enumerate(kind.outputs):
             y = HEAD + BODY / 2.0 + ROW * k
-            dot = QColor(OUTPUT_COLOUR.get(output, theme.FG_MUTED))
+            dot = QColor(theme.of(OUTPUT_ROLE.get(output, "FG_MUTED")))
             if many:
                 painter.setPen(dot)
                 painter.drawText(QRectF(WIDTH - 52.0, y - ROW / 2.0, 40.0, ROW),
@@ -202,8 +206,8 @@ class WireItem(QGraphicsPathItem):
 
     def paint(self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = None) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        colour = QColor(theme.ACCENT if self.isSelected() else OUTPUT_COLOUR.get(self.output, theme.FG_MUTED))
-        painter.setPen(QPen(colour, 3.0 if self.isSelected() else 2.0))
+        colour = QColor(theme.ACCENT if self.isSelected() else theme.of(OUTPUT_ROLE.get(self.output, "FG_MUTED")))
+        painter.setPen(QPen(colour, 3.0 if self.isSelected() else 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(self.path())
 
@@ -219,7 +223,6 @@ class GraphScene(QGraphicsScene):
         self._pull: tuple[str, str] | None = None            # a wire is being pulled from (block, output)
         self._rubber: QGraphicsPathItem | None = None
         self._moved = False
-        self.setBackgroundBrush(QBrush(QColor(theme.CANVAS)))
 
     # ------------------------------------------------------------------ drawing the graph
     def rebuild(self, graph: Graph) -> None:
@@ -315,9 +318,9 @@ class GraphView(QGraphicsView):
 
     def drawBackground(self, painter: QPainter, area: Any) -> None:
         rect = QRectF(area)
-        painter.fillRect(rect, QColor(theme.CANVAS))
+        painter.fillRect(rect, QColor(theme.INSET))
         step = 26.0
-        painter.setPen(QPen(QColor(theme.BORDER_MUTED), 1.5))
+        painter.setPen(QPen(QColor(theme.BORDER), 1.5))
         x0, y0 = int(rect.left() // step) * step, int(rect.top() // step) * step
         y = y0
         while y < rect.bottom():
@@ -464,126 +467,122 @@ class InteractionWindow(QWidget):
         self._building = False
         self.ask_save_name: Callable[[], str] = self._ask_save_name
         self.ask_discard: Callable[[], str] = self._ask_discard
-        self.setWindowTitle("Interaction")
+        self.setObjectName("window")
+        self.setWindowTitle("Interactive show")
         self._build()
         theme.adopt(self)
         self.resize(1360, 820)
         self._status_timer = QTimer(self)
         self._status_timer.setSingleShot(True)
-        self._status_timer.timeout.connect(lambda: self.status.setText(""))
+        self._status_timer.timeout.connect(self._quiet)
+        self._quiet()
         self.scene.selectionChanged.connect(self._selection_changed)
         self.refresh()
 
     # ------------------------------------------------------------------ building the window
     def _build(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(10, 10, 10, 10)
-        bar = QHBoxLayout()
-        for text, slot, tip in (("New", self.new, "An empty set of blocks"),
-                                ("Open…", self.open_dialog, "The blocks of a play.toml")):
-            button = QPushButton(text, self)
-            button.setToolTip(tip)
-            button.clicked.connect(slot)
-            bar.addWidget(button)
-        self.btn_save = QPushButton("Save", self)
-        self.btn_save.setObjectName("primary")
-        self.btn_save.setToolTip("Write the blocks into the play.toml; nothing else of the file is changed (Ctrl+S)")
-        self.btn_save.clicked.connect(self.save)
-        bar.addWidget(self.btn_save)
-        save_as = QPushButton("Save as…", self)
-        save_as.clicked.connect(self.save_as)
-        bar.addWidget(save_as)
-        bar.addSpacing(14)
-        self.btn_undo = QPushButton("Undo", self)
-        self.btn_undo.clicked.connect(self.undo)
-        bar.addWidget(self.btn_undo)
-        self.btn_redo = QPushButton("Redo", self)
-        self.btn_redo.clicked.connect(self.redo)
-        bar.addWidget(self.btn_redo)
-        bar.addSpacing(14)
-        self.btn_delete = QPushButton("Delete", self)
-        self.btn_delete.setToolTip("Remove the chosen blocks and wires (Del)")
-        self.btn_delete.clicked.connect(self.delete_selection)
-        bar.addWidget(self.btn_delete)
-        tidy_button = QPushButton("Tidy", self)
-        tidy_button.setToolTip("Put the blocks in columns, in the order things happen")
-        tidy_button.clicked.connect(self.tidy)
-        bar.addWidget(tidy_button)
-        fit_button = QPushButton("Fit", self)
-        fit_button.setToolTip("Show all blocks (Ctrl+0)")
-        fit_button.clicked.connect(lambda: self.view.fit())
-        bar.addWidget(fit_button)
-        bar.addStretch(1)
-        self.file_label = QLabel("", self)
-        self.file_label.setObjectName("muted")
-        bar.addWidget(self.file_label)
-        outer.addLayout(bar)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        self.head = Header("Interactive show")
+        self.file_label = self.head.subtitle
+        self.btn_undo = icon_button("undo-2", self.undo, "Undo  [Ctrl+Z]")
+        self.btn_redo = icon_button("redo-2", self.redo, "Redo  [Ctrl+Shift+Z]")
+        self.btn_save = button("Save", self.save, "save", "primary", "Write the blocks into the play.toml; nothing else of the file is changed  [Ctrl+S]")
+        self.head.add(self.btn_undo, self.btn_redo, icon_button("file-plus", self.new, "New: an empty set of blocks"),
+                      icon_button("folder-open", self.open_dialog, "Open the blocks of a play.toml…"), icon_button("copy", self.save_as, "Save as…"))
+        if self.main is not None:
+            self.btn_run = MenuButton("Run", self._fill_run, "Check this show, run it, try it with simulated players, connect a game", self)
+            self.head.add(self.btn_run)
+        self.head.add(self.btn_save)
+        outer.addWidget(self.head)
 
         split = QSplitter(Qt.Orientation.Horizontal, self)
-        left = QWidget(split)
-        left_box = QVBoxLayout(left)
-        left_box.setContentsMargins(0, 0, 0, 0)
-        heading = QLabel("BLOCKS  (double-click to add)", left)
-        heading.setObjectName("muted")
-        left_box.addWidget(heading)
+        split.setContentsMargins(theme.px(14), 0, theme.px(14), theme.px(8))
+        split.setChildrenCollapsible(False)
+        left = Card("Blocks", "Double-click to add", spacing=6)
         self.kinds = QListWidget(left)
         self.kinds.setAccessibleName("Kinds of blocks")
         self.kinds.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.kinds.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.kinds.setIconSize(QSize(theme.px(16), theme.px(16)))
         for group, title in GROUPS.items():
-            head = QListWidgetItem(title.upper())
+            head = QListWidgetItem(title)
             head.setFlags(Qt.ItemFlag.NoItemFlags)
-            head.setForeground(QColor(GROUP_COLOUR[group]))
+            head.setFont(theme.font(8.5, medium=True))
+            head.setForeground(QColor(theme.FG_SUBTLE))
             self.kinds.addItem(head)
             for kind in TYPES.values():
                 if kind.group == group:
-                    entry = QListWidgetItem("  " + kind.title)
+                    entry = QListWidgetItem(icons.icon(SIGNS.get(kind.name, "blocks"), GROUP_ROLE[group]), kind.title)
                     entry.setData(Qt.ItemDataRole.UserRole, kind.name)
                     entry.setToolTip(kind.summary)
                     self.kinds.addItem(entry)
         self.kinds.itemActivated.connect(self._palette_activated)
         self.kinds.itemDoubleClicked.connect(self._palette_activated)
-        left_box.addWidget(self.kinds, 1)
+        left.body.addWidget(self.kinds, 1)
+        left.setMinimumWidth(theme.px(220))
         split.addWidget(left)
 
         middle = QSplitter(Qt.Orientation.Vertical, split)
+        middle.setChildrenCollapsible(False)
+        sheet = Card(spacing=8)
+        sheet.body.setContentsMargins(theme.px(12), theme.px(10), theme.px(12), theme.px(12))
+        self.btn_delete = icon_button("trash-2", self.delete_selection, "Remove the chosen blocks and wires  [Del]", size=16)
+        sheet.add(hrow(button("Tidy", self.tidy, "wand-sparkles", "plain", "Put the blocks in columns, in the order things happen"),
+                       button("Show all", lambda: self.view.fit(), "scan", "plain", "All blocks in the picture  [Ctrl+0]"), None,
+                       label("Pull a wire from a dot on the right of a block to the next one", "hint"), 8, self.btn_delete))
         self.scene = GraphScene(self)
         self.view = GraphView(self.scene, self)
-        middle.addWidget(self.view)
+        self.view.setObjectName("graph")
+        self.view.setMinimumHeight(theme.px(200))
+        sheet.body.addWidget(self.view, 1)
+        middle.addWidget(sheet)
         below = QSplitter(Qt.Orientation.Horizontal, middle)
-        self.notes = QListWidget(below)
+        below.setChildrenCollapsible(False)
+        notes = Card("Notes", spacing=4)
+        self.notes = QListWidget(notes)
         self.notes.setAccessibleName("Notes about the blocks")
+        self.notes.setWordWrap(True)
+        self.notes.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.notes.itemActivated.connect(self._note_activated)
         self.notes.itemClicked.connect(self._note_activated)
-        below.addWidget(self.notes)
-        self.words = QPlainTextEdit(below)
+        notes.body.addWidget(self.notes, 1)
+        below.addWidget(notes)
+        words = Card("In words", spacing=4)
+        self.words = QPlainTextEdit(words)
+        self.words.setObjectName("bare")
         self.words.setReadOnly(True)
         self.words.setAccessibleName("The logic in words")
         self.words.setPlaceholderText("The logic in words appears here.")
-        below.addWidget(self.words)
-        below.setSizes([420, 520])
+        words.body.addWidget(self.words, 1)
+        below.addWidget(words)
+        below.setSizes([theme.px(360), theme.px(480)])
         middle.addWidget(below)
         middle.setStretchFactor(0, 1)
         middle.setStretchFactor(1, 0)
-        middle.setSizes([600, 170])
+        middle.setSizes([theme.px(560), theme.px(170)])
         split.addWidget(middle)
 
+        right = Card(spacing=0)
+        right.body.setContentsMargins(theme.px(6), theme.px(6), theme.px(6), theme.px(6))
         scroll = QScrollArea(split)
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setMinimumWidth(300)
+        right.setMinimumWidth(theme.px(290))
         self.props = QWidget(scroll)
         self.props_box = QVBoxLayout(self.props)
-        self.props_box.setContentsMargins(8, 4, 8, 8)
+        self.props_box.setContentsMargins(theme.px(10), theme.px(8), theme.px(10), theme.px(8))
         scroll.setWidget(self.props)
-        split.addWidget(scroll)
+        right.body.addWidget(scroll, 1)
+        split.addWidget(right)
         split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
         split.setStretchFactor(2, 0)
-        split.setSizes([250, 760, 350])
+        split.setSizes([theme.px(240), theme.px(790), theme.px(320)])
         outer.addWidget(split, 1)
-        self.status = QLabel("", self)
-        self.status.setObjectName("muted")
+        self.status = label("", "small")
+        self.status.setContentsMargins(theme.px(18), 0, theme.px(18), theme.px(8))
         outer.addWidget(self.status)
         keys_and_slots: tuple[tuple[str, Callable[[], Any]], ...] = (
             ("Ctrl+S", self.save), ("Ctrl+Z", self.undo), ("Ctrl+Shift+Z", self.redo), ("Ctrl+Y", self.redo),
@@ -594,15 +593,51 @@ class InteractionWindow(QWidget):
             shortcut.setContext(Qt.ShortcutContext.WindowShortcut)
             shortcut.activated.connect(slot)
 
+    # ------------------------------------------------------------------ running it: the functions of `5dx play`
+    def _fill_run(self, menu: QMenu) -> None:
+        for text, name, needs_file, at_once in (
+                ("Check this show", "check", True, True), ("Run it…", "run", True, False),
+                ("Simulated players…", "bots", True, False), ("", "", False, False),
+                ("What the session is doing…", "status", False, False), ("Send a message to the session…", "send", False, False),
+                ("", "", False, False), ("Plug-in for a Godot game…", "addon", False, False)):
+            if not name:
+                menu.addSeparator()
+                continue
+            menu.addAction(text).triggered.connect(lambda _=False, n=name, f=needs_file, now=at_once: self.run_function(n, f, now))
+        menu.addAction("Sender for another game or program…").triggered.connect(lambda: self.main.show_function("live", "sender"))
+        menu.addSeparator()
+        menu.addAction("All settings of the file, as text…").triggered.connect(self.edit_text)
+        menu.addAction("New show from the example…").triggered.connect(lambda: self.main.show_config("play"))
+
+    def run_function(self, name: str, needs_file: bool = True, at_once: bool = False) -> None:
+        """Open a function of ``5dx play`` for this file (saved first), or run it."""
+        if needs_file and (self.dirty or not self.path) and not self.save():
+            return
+        values = {"config": self.path} if needs_file else {}
+        self.main.show_function("play", name, **values)
+        if at_once:
+            self.main.frames["interactive"].widget.run_form()
+
+    def edit_text(self) -> None:
+        if (self.dirty or not self.path) and not self.save():
+            return
+        window = self.main.show_config("play", self.path)
+        window.on_saved = lambda path: self.main._guarded(lambda: self.open_path(path)) if path == self.path and not self.dirty else None
+
     # ------------------------------------------------------------------ messages
+    def _quiet(self) -> None:
+        self.status.setText("")
+        self.status.hide()
+
     def say(self, text: str, seconds: float = 6.0) -> None:
         self.status.setText(text)
+        self.status.show()
         self._status_timer.start(int(seconds * 1000))
 
     def _title(self) -> None:
         name = Path(self.path).name if self.path else "not saved yet"
-        self.setWindowTitle(f"Interaction - {name}{' *' if self.dirty else ''}")
-        self.file_label.setText((self.path or "no file") + ("   (changed)" if self.dirty else ""))
+        self.setWindowTitle(f"Interactive show - {name}{' *' if self.dirty else ''}")
+        self.file_label.setText((self.path or "Its logic as blocks and wires; not in a file yet") + (", changed" if self.dirty else ""))
         self.btn_undo.setEnabled(bool(self._undo))
         self.btn_redo.setEnabled(bool(self._redo))
 
@@ -687,7 +722,7 @@ class InteractionWindow(QWidget):
         for block_id in blocks:
             self.graph.remove(block_id)
         self._commit(before)
-        self.say(f"removed {len(blocks)} block(s) and {len(wires)} wire(s)" if blocks else f"removed {len(wires)} wire(s)")
+        self.say(f"removed {counted(len(blocks), 'block')} and {counted(len(wires), 'wire')}" if blocks else f"removed {counted(len(wires), 'wire')}")
 
     def duplicate_selection(self) -> None:
         chosen = self.selected_blocks()
@@ -796,13 +831,13 @@ class InteractionWindow(QWidget):
     def open_dialog(self) -> None:
         if not self._may_discard():
             return
-        name, _f = QFileDialog.getOpenFileName(self, "Open an interactive show", str(Path(self.path).parent) if self.path else "",
+        name = open_file(self, "Open an interactive show", str(Path(self.path).parent) if self.path else "",
                                                "Interactive show (*.toml);;All files (*)")
         if name:
             try:
                 self.open_path(name)
             except PlayConfigError as exc:
-                QMessageBox.warning(self, "Interaction", str(exc))
+                Box.tell(self, "This show cannot be read", str(exc))
 
     def open_path(self, path: str | Path) -> None:
         """Read the blocks of a play.toml. Raises PlayConfigError if they cannot be read."""
@@ -828,7 +863,7 @@ class InteractionWindow(QWidget):
         self._redo.clear()
         self.refresh()
         self.view.fit()
-        self.say(f"{len(graph.blocks)} block(s) from {p.name}")
+        self.say(f"{counted(len(graph.blocks), 'block')} from {p.name}")
 
     def save(self) -> bool:
         if not self.path:
@@ -862,21 +897,18 @@ class InteractionWindow(QWidget):
         note = ""
         try:
             cfg = load_play_config(p)
-            note = f"; {len(cfg.notes)} note(s) - '5dx play check' lists them" if cfg.notes else ""
+            note = f"; {counted(len(cfg.notes), 'note')} - Run ▸ Check this show lists them" if cfg.notes else ""
         except PlayConfigError as exc:                    # e.g. a film block without [play.film]: saved, but it cannot run
             note = f"; this show cannot run yet: {str(exc).split(': ', 1)[-1]}"
         self.say(f"saved {p.name}{note}", 12.0)
         return True
 
     def _ask_save_name(self) -> str:
-        name, _f = QFileDialog.getSaveFileName(self, "Save the blocks into", self.path or "play.toml", "Interactive show (*.toml)")
+        name = save_file(self, "Save the blocks into", self.path or "play.toml", "Interactive show (*.toml)")
         return name
 
     def _ask_discard(self) -> str:
-        box = QMessageBox(QMessageBox.Icon.Question, "Interaction", "The blocks have changes that are not saved.",
-                          QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel, self)
-        choice = box.exec()
-        return {int(QMessageBox.StandardButton.Save): "save", int(QMessageBox.StandardButton.Discard): "discard"}.get(int(choice), "cancel")
+        return Box.unsaved(self, "This interactive show")
 
     def _may_discard(self) -> bool:
         if not self.dirty:
@@ -902,18 +934,18 @@ class InteractionWindow(QWidget):
             self._show_props()
         self.notes.clear()
         for block_id, text in self.graph.incomplete():
-            entry = QListWidgetItem("! " + text)
+            entry = QListWidgetItem(icons.icon("circle-alert", "DANGER"), text)
             entry.setData(Qt.ItemDataRole.UserRole, block_id)
             entry.setForeground(QColor(theme.DANGER))
             self.notes.addItem(entry)
         for text in self.graph.notes():
-            entry = QListWidgetItem(text)
+            entry = QListWidgetItem(icons.icon("info", "ATTENTION"), text)
             parts = text.split()
             entry.setData(Qt.ItemDataRole.UserRole, parts[1].rstrip(":") if len(parts) > 1 and parts[0] == "block" else "")
             entry.setForeground(QColor(theme.ATTENTION))
             self.notes.addItem(entry)
         if self.notes.count() == 0:
-            entry = QListWidgetItem("no notes" if self.graph.blocks else "Add a 'When' block from the list on the left, then say what follows it.")
+            entry = QListWidgetItem("Nothing to note" if self.graph.blocks else "Add a 'When' block from the list on the left, then say what follows it.")
             entry.setForeground(QColor(theme.FG_SUBTLE))
             self.notes.addItem(entry)
         self.words.setPlainText("\n".join(chains(self.graph, 200)))
@@ -950,7 +982,7 @@ class InteractionWindow(QWidget):
             if len(chosen) != 1 or chosen[0] not in self.graph.blocks:
                 hint = QLabel("Choose one block to set it up." if self.graph.blocks else
                               "No blocks yet.\n\nDouble-click a kind of block on the left.", self.props)
-                hint.setObjectName("muted")
+                hint.setObjectName("small")
                 hint.setWordWrap(True)
                 self.props_box.addWidget(hint)
                 self.props_box.addStretch(1)
@@ -963,32 +995,25 @@ class InteractionWindow(QWidget):
 
     def _fill_props(self, block: Block) -> None:
         kind = block.kind
-        title = QLabel(kind.title, self.props)
-        title.setFont(theme.font(11.0, bold=True))
-        self.props_box.addWidget(title)
-        summary = QLabel(kind.summary, self.props)
-        summary.setObjectName("muted")
-        summary.setWordWrap(True)
-        self.props_box.addWidget(summary)
+        self.props_box.addLayout(hrow(Sign(SIGNS.get(kind.name, "blocks"), GROUP_ROLE[kind.group]), label(kind.title, "heading"), None))
+        self.props_box.addWidget(label(kind.summary[:1].upper() + kind.summary[1:], "small", wrap=True))
         holder = QWidget(self.props)
         form = QFormLayout(holder)
         form.setContentsMargins(0, 8, 0, 8)
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)      # the name of a setting above its field: room for both
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        form.setVerticalSpacing(4)
+        form.setVerticalSpacing(theme.px(6))
         name = QLineEdit(block.id, holder)
         name.setToolTip("The block's name: what 'then' refers to in the file")
         name.setAccessibleName("Name of the block")
         name.editingFinished.connect(lambda: self.rename(block.id, name.text()))
-        form.addRow("name", name)
+        form.addRow("Name", name)
         for param in kind.params:
-            form.addRow(param.label + (f"  ({param.unit})" if param.unit and param.kind == "vector" else ""),
+            form.addRow(param.label[:1].upper() + param.label[1:] + (f"  ({param.unit})" if param.unit and param.kind == "vector" else ""),
                         self._editor(holder, block, param))
         self.props_box.addWidget(holder)
 
-        wires = QLabel("THEN" if kind.outputs == ("then",) else "WHAT FOLLOWS", self.props)
-        wires.setObjectName("muted")
-        self.props_box.addWidget(wires)
+        self.props_box.addWidget(label("Then" if kind.outputs == ("then",) else "What follows", "heading"))
         for output in kind.outputs:
             for target in block.then.get(output, []):
                 row = QWidget(self.props)
@@ -996,20 +1021,14 @@ class InteractionWindow(QWidget):
                 line.setContentsMargins(0, 0, 0, 0)
                 other = self.graph.blocks.get(target)
                 text = f"{'' if kind.outputs == ('then',) else output + ':  '}{target}" + (f"  ({other.kind.title.lower()})" if other else "")
-                label = QLabel(text, row)
-                label.setWordWrap(True)
-                line.addWidget(label, 1)
-                remove = QToolButton(row)
-                remove.setText("×")
-                remove.setFixedWidth(30)
-                remove.setToolTip(f"Remove the wire to {target}")
+                line.addWidget(label(text, wrap=True), 1)
+                remove = icon_button("x", lambda o=output, t=target: self.disconnect_blocks(block.id, o, t), f"Remove the wire to {target}", size=13)
                 remove.setAccessibleName(f"Remove the wire from {output} to {target}")
-                remove.clicked.connect(lambda _=False, o=output, t=target: self.disconnect_blocks(block.id, o, t))
                 line.addWidget(remove)
                 self.props_box.addWidget(row)
             choose = QComboBox(self.props)
             choose.setAccessibleName(f"Connect {output} to a block")
-            choose.addItem(f"connect {'' if kind.outputs == ('then',) else output + ' '}to …", "")
+            choose.addItem(f"Connect {'' if kind.outputs == ('then',) else output + ' '}to …", "")
             for other in self.graph.blocks.values():
                 if other.kind.has_input and other.id not in block.then.get(output, []) and (other.id != block.id or block.type in SLOW):
                     choose.addItem(f"{other.id}  ({other.kind.title.lower()})", other.id)

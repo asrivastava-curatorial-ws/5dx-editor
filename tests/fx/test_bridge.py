@@ -196,7 +196,8 @@ def test_sound_is_streamed_in_step_with_the_show(nodes, port: int) -> None:  # t
     k = np.arange(len(got))
     # channel 1: the bass track where the show will be when it is heard: position 1.0 s + 100 ms of buffer ahead
     expected = 0.5 * np.sin(2 * np.pi * 40.0 * (1.1 + k / 4000.0))
-    lag = np.argmax(np.correlate(got[400:3400, 0], expected[300:3500], "valid")) - 100
+    # (looked for within half a period of the 40 Hz: one period away, 100 samples, fits just as well)
+    lag = np.argmax(np.correlate(got[400:3400, 0], expected[360:3440], "valid")) - 40
     assert abs(lag) <= 20, lag                                               # within 5 ms
     assert np.max(np.abs(got[500:3000, 0])) == pytest.approx(0.5, abs=0.06)
     spectrum = np.abs(np.fft.rfft(got[1000:3000, 1] * np.hanning(2000)))

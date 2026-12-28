@@ -108,7 +108,7 @@ is playing. Content files no longer referenced by any programme are deleted auto
 | `video_exists`, `video_checksum` | no video, file missing, or its SHA-256 no longer matches (disk corruption) |
 | `duration` | the video cannot be probed or is too short |
 | `projection_metadata`, `stereo_metadata` | invalid projection/stereo value |
-| `player_support` | 5Dx Player on a headset cannot play this container for this layout: stereo layouts need Ogg Theora `.ogv`, mono layouts accept `.mp4` or `.ogv` (`content.mono_containers`, `content.stereo_containers`; see 5Dx Player's VIDEO_FORMATS.md) |
+| `player_support` | 5Dx Player cannot play this container for this layout: `.mp4` and `.ogv` are accepted (`content.mono_containers`, `content.stereo_containers`; 5Dx Player's VIDEO_FORMATS.md). While headsets with a player older than 6.0 are in use, set `stereo_containers = ["ogv"]` |
 | `frame_layout` (warn only) | the frame aspect ratio is unusual for the layout (e.g. 360 mono not 2:1) |
 | `motion_exists` | no `.motion` file (warn only if `content.require_motion = false`) |
 | `motion_checksum`, `motion_format` | file missing/corrupted, or not a valid `.motion` 1.x file (header, sample block checksum) |
@@ -123,9 +123,8 @@ which enforces them at run time regardless of the file.
 
 ### 4.3 Video formats
 
-Mono layouts (2D, 180 mono, 360 mono) in `.mp4` play on the headsets' hardware decoder; every
-layout including stereo (3D SBS/OU, 180/360 SBS/OU) plays as Ogg Theora `.ogv` on the CPU. Details,
-resolutions and ffmpeg commands: VIDEO_FORMATS.md of 5Dx Player.
+Every layout - 2D, 3D SBS/OU, 180 and 360 - plays from `.mp4` (H.264 or H.265) on headsets and computers; `.ogv` (Ogg
+Theora) plays too, on the processor. Details, resolutions and ffmpeg commands: `player/VIDEO_FORMATS.md`.
 
 ## 5. Show behaviour settings (`[playback]`)
 
@@ -149,7 +148,7 @@ File: `/etc/fivedx/server.toml` (path from `-c` or `FIVEDX_CONFIG`). All keys ar
 |---|---|
 | `[server]` | `host` (0.0.0.0), `port` (8080), `data_dir`, `log_level` (INFO), `log_format` (json \| text), `log_file` (optional rotating file, 20 MB × 5), `public_base_url` |
 | `[security]` | `session_ttl_hours`, `login_max_failures`, `login_lockout_seconds`, `initial_admin_password` |
-| `[devices]` | `heartbeat_interval_s`, `offline_timeout_s`, `expected_vr_players` (20), `expected_platforms` (20), `vr_prefix`, `platform_prefix`, `auto_register` |
+| `[devices]` | `heartbeat_interval_s`, `offline_timeout_s`, `expected_vr_players` (20), `expected_platforms` (20), `vr_prefix`, `platform_prefix`, `auto_register`, `joining` (players may ask to be let in), `finder_port` (UDP 47830) |
 | `[playback]` | see §5, plus `default_loop` |
 | `[content]` | `max_upload_mb` (8192), `duration_tolerance_s`, `require_motion`, `motion_max_translation_m`, `motion_max_rotation_rad`, `mono_containers`, `stereo_containers` |
 

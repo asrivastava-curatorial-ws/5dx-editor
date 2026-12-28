@@ -123,6 +123,7 @@ how often) are applied by the show service on the PC, not here.
 
 | Path | Content |
 |---|---|
+| `include/config_local.h` | not in the package: your own Wi-Fi name, password and address, left out by git; `config.h` reads it when it is there |
 | `include/config.h` | per-board settings of an ESP32: what the board has, platform id, network, stroke, park position, speeds, time-outs, pins |
 | `src/main.cpp` | ESP32: Arduino glue - Ethernet / Wi-Fi / serial, PWM, DAC or valve outputs, sensors, ready, enable and emergency-stop pins, 1 kHz motion update; the effects task (UDP, DMX through UART1) and the audio task (I2S) on the other processor core |
 | `include/config_arduino.h`, `src/main_arduino.cpp` | an Arduino (ATmega): platform id, servo pins and pulses; USB serial, six servo pulses, 250 Hz motion update |
@@ -133,7 +134,7 @@ how often) are applied by the show service on the PC, not here.
 | `test/host/` | tests on the PC: `make` runs the unit tests of the three cores (1027 checks of the link core, twice: with each size of CRC table; 182 and 48 checks), compile checks of `main.cpp` in 27 build variants and of `main_arduino.cpp` in 6, 15 + 9 builds that must fail (a pin used twice, two output kinds, too many buttons or actuators, a servo on the USB link's pins), and builds `fxnode_sim`, the effects node behind a UDP socket on the PC. `make arduino_sim` builds the Arduino firmware as a program whose USB port is a pseudo-terminal (Linux): it restarts when its port is opened, as the boards do |
 | `platformio.ini` | build environments (table in `../../docs/ESP32_EFFECTS_LINK.md` §3) |
 
-Build, flash and test: `../../INSTALL.md` §3, *ESP32 firmware*. Wiring of the actuator outputs and
+Build, flash and test: `../../INSTALL.md` §4, *ESP32 firmware*. Wiring of the actuator outputs and
 the emergency-stop input: `../../docs/ESP32_PROTOCOL.md` §5; of the DAC, sensor and valve boards and
 the ready input: `../../docs/ACTUATORS.md` §4. Wiring of the DMX line and the audio
 converter, pins, settings: `../../docs/ESP32_EFFECTS_LINK.md` §2 and §3.

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 462" font-family="Inter, 'Segoe UI', sans-serif" role="img" aria-label="How it fits together: a film, a game or people go in; Edit makes a .motion file, Show runs it; platforms, effect devices, shakers, headsets and browsers follow">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f2328"/></marker></defs>
+<rect x="232" y="8" width="474" height="446" rx="14" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.6"/>
+<text x="469" y="36" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle" font-family="'JetBrains Mono', monospace">5Dx Editor</text>
+<rect x="250" y="50" width="438" height="148" rx="10" fill="#eef8f9" stroke="#9fd0d7" stroke-width="1.4"/>
+<text x="266" y="74" font-size="13" font-weight="700" fill="#0b7b8a" text-anchor="start" font-family="'JetBrains Mono', monospace">EDIT</text>
+<text x="310" y="74" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">makes a programme</text>
+<rect x="264" y="90" width="92" height="52" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="310.0" y="113.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Video</text>
+<text x="310.0" y="130.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">opens the film</text>
+<rect x="370" y="90" width="92" height="52" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="416.0" y="113.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Motion</text>
+<text x="416.0" y="130.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">six axes</text>
+<path d="M356 116 L368 116" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="476" y="90" width="92" height="52" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="522.0" y="113.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Effects</text>
+<text x="522.0" y="130.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">wind, fog …</text>
+<path d="M462 116 L474 116" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="582" y="90" width="92" height="52" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="628.0" y="113.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Check</text>
+<text x="628.0" y="130.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">limits, export</text>
+<path d="M568 116 L580 116" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="250" y="270" width="438" height="172" rx="10" fill="#fff8ea" stroke="#eccb8a" stroke-width="1.4"/>
+<text x="266" y="412" font-size="13" font-weight="700" fill="#b26a00" text-anchor="start" font-family="'JetBrains Mono', monospace">SHOW</text>
+<text x="310" y="412" font-size="12.5" font-weight="400" fill="#59636e" text-anchor="start">runs one</text>
+<rect x="264" y="296" width="92" height="66" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="310.0" y="318.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Theatre</text>
+<text x="310.0" y="335.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">films by code,</text>
+<text x="310.0" y="351.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">one clock</text>
+<rect x="370" y="296" width="92" height="66" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="416.0" y="318.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Live</text>
+<text x="416.0" y="335.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">from a game&#x27;s</text>
+<text x="416.0" y="351.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">telemetry</text>
+<rect x="476" y="296" width="92" height="66" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="522.0" y="318.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Interactive</text>
+<text x="522.0" y="335.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">scores, votes,</text>
+<text x="522.0" y="351.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">reactions</text>
+<rect x="582" y="296" width="92" height="66" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="628.0" y="318.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Stream</text>
+<text x="628.0" y="335.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">a film for</text>
+<text x="628.0" y="351.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">browsers</text>
+<text x="674" y="398" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">Platforms: the motion platforms and their test</text>
+<text x="674" y="415" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">Venue: the effect devices</text>
+<text x="674" y="432" font-size="12" font-weight="400" fill="#59636e" text-anchor="end">Overview: what is running</text>
+<rect x="392" y="214" width="154" height="32" rx="7" fill="#1f2328" stroke="#1f2328" stroke-width="1"/>
+<text x="469" y="235" font-size="13" font-weight="700" fill="#fff" text-anchor="middle" font-family="'JetBrains Mono', monospace">programme.motion</text>
+<path d="M628 142 L628 178 L469 178 L469 212" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M392 230 L310 230 L310 294" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="100" y="30" font-size="13" font-weight="700" fill="#59636e" text-anchor="middle" font-family="'JetBrains Mono', monospace">goes in</text>
+<rect x="10" y="82" width="180" height="68" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="100.0" y="105.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">A film</text>
+<text x="100.0" y="122.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">flat, 180° or 360°,</text>
+<text x="100.0" y="138.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">with or without sound</text>
+<path d="M190 116 L262 116" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="10" y="224" width="180" height="68" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="100.0" y="247.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">A game or simulator</text>
+<text x="100.0" y="264.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">racing, flight; or just</text>
+<text x="100.0" y="280.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">its picture or sound</text>
+<path d="M190 258 L416 258 L416 294" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="10" y="344" width="180" height="68" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="100.0" y="367.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">People and games</text>
+<text x="100.0" y="384.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">seat buttons, phones,</text>
+<text x="100.0" y="400.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">a Godot game</text>
+<path d="M190 380 L522 380 L522 364" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="868" y="30" font-size="13" font-weight="700" fill="#59636e" text-anchor="middle" font-family="'JetBrains Mono', monospace">comes out</text>
+<rect x="752" y="44" width="238" height="68" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="871.0" y="67.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Motion platform</text>
+<text x="871.0" y="84.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">2 to 6 actuators, on an ESP32,</text>
+<text x="871.0" y="100.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">Arduino, Modbus or UDP</text>
+<path d="M729 78.0 L750 78.0" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="752" y="124" width="238" height="54" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="871.0" y="148.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Fans, fog, water, light, scent</text>
+<text x="871.0" y="165.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">DMX, or through ESP32 boards</text>
+<path d="M729 151.0 L750 151.0" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="752" y="190" width="238" height="54" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="871.0" y="214.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Bass shakers, subwoofers</text>
+<text x="871.0" y="231.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">a sound card or ESP32 boards</text>
+<path d="M729 217.0 L750 217.0" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="752" y="256" width="238" height="54" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="871.0" y="280.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Headsets, screens, domes</text>
+<text x="871.0" y="297.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">with 5Dx Player</text>
+<path d="M729 283.0 L750 283.0" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="752" y="322" width="238" height="54" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="871.0" y="346.0" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Phones, tablets, televisions</text>
+<text x="871.0" y="363.0" font-size="12" font-weight="400" fill="#59636e" text-anchor="middle">any browser on the network</text>
+<path d="M729 349.0 L750 349.0" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M688 334 L729 334 L729 78" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M729 334 L729 349" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>

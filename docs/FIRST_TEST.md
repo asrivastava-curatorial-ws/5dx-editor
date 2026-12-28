@@ -1,11 +1,11 @@
 # First test: one ESP32 or Arduino and one small Stewart platform
 
 Flash the board, describe the platform in one file, make a motion file for one video, and press
-**Play** in the Control Server window: the platform moves with the video. A headset is optional and
+**Play** on the Editor's Theatre page: the platform moves with the video. A headset is optional and
 comes last.
 
 This guide is for a small platform on **six RC servos with horns and rods** (servo arms). A platform
-on linear actuators is section 9. Software: 5Dx Editor 5.1.0 on Linux or Windows.
+on linear actuators is section 9. Software: 5Dx Editor 6.0.0 on Linux or Windows.
 
 The board is an **ESP32** or an **Arduino** (UNO, Nano, Mega 2560, Leonardo, Micro).
 Both work over the USB cable; only the ESP32 can also do networks, effects and other actuators.
@@ -24,20 +24,32 @@ Both work over the USB cable; only the ESP32 can also do networks, effects and o
   Nano, Mega 2560, Leonardo or Micro; and a USB *data* cable.
 - **Power for the servos:** 5–6 V, 10 A or more, with a switch you can reach: that switch is your
   emergency stop. Never power the servos from the board.
-- **The PC** with 5Dx Editor 5.1.0 (the ZIP: it holds the firmware and the examples).
+- **The PC** with 5Dx Editor 6.0.0 (the package for Ubuntu and the source ZIP hold the firmware and the examples).
 - **A video:** an MP4 file. Use the final file: a re-encoded copy counts as another video.
 
 ## 2. Install the Editor
 
+On Ubuntu 24.04 or later:
+
 ```bash
-unzip 5Dx-Editor-5.1.0.zip && cd 5Dx-Editor
-python3 -m venv ~/venvs/fivedx && . ~/venvs/fivedx/bin/activate
-pip install ".[studio]"
-5dx --version                      # 5.1.0
+sudo apt install ./5dx-editor_6.0.0_amd64.deb
+5dx --version                                  # 6.0.0
+cp -r /opt/5dx-editor/share/firmware ~/        # the boards' firmware, to work with
 ```
 
-With the AppImage instead, `./5Dx-Editor-5.1.0-x86_64.AppImage` stands for `5dx` in
-every command below (INSTALL.md §1 makes `5dx` a link to it); the firmware is in the ZIP only.
+The package also lets you use the board's USB port at once. From the source instead:
+
+```bash
+unzip 5Dx-Editor-6.0.0.zip && cd 5Dx-Editor
+python3 -m venv ~/venvs/fivedx && . ~/venvs/fivedx/bin/activate
+pip install ".[studio]"
+```
+
+With the AppImage, `./5Dx-Editor-6.0.0-x86_64.AppImage` stands for `5dx` in every command below (INSTALL.md
+§2 makes `5dx` a link to it); the firmware is in the source and in Ubuntu's package.
+
+Everything below that is written as a command is also in the window: *Platforms* has the steps 4 and 5 as
+buttons (move one actuator, all of them, a pose), and `Ctrl+K` finds the rest.
 
 ## 3. Flash the board
 
@@ -80,6 +92,12 @@ the servos' supply on: every servo goes to the middle of its travel. Now push ea
 servo as level as it will go. Leave the rods off for step 5.
 
 ## 5. Describe the platform and try each servo
+
+> **In the Editor, without a terminal:** *Tools ▸ Platform examples and test…*. Choose the example
+> nearest to yours (*Six micro servos, Arduino*, *Six micro servos, ESP32* …), **Edit…** and enter your
+> measurements, choose the board under **Test** (*A board on a USB cable*: its port and kind), then press
+> **1** to **6**: each servo goes up and back. With the rods on: set the sliders, **Move to the pose
+> above**. **Use in the Editor** makes programmes for it. What each step should show is in the tables below.
 
 Measure five values (metres and degrees) and let the Editor write the platform's shape:
 
@@ -134,9 +152,10 @@ Fit the rods, then try whole poses (metres and radians; each is held for 3 s and
 
 ## 6. Make the motion file
 
-In the Editor (`5dx`): **1 Open…** the MP4 → *Programme* tab: Programme ID `1`, the projection
-(`flat`, `180`, `360`), **Platform profile…** = `my-platform.toml` → **2 Analyse video** →
-**3 Check** → **4 Export .motion…**. The 3D view shows your platform with its horns and rods.
+In the Editor: *Motion ▸ Platform ▸* **Choose a file…** = `my-platform.toml`, so that the motion is made for it →
+*Start ▸* **Open a video…**: the MP4 → on the *Video* page look whether the format is right (flat, 180°, 360°) and
+set *Programme number* `1` → **Analyse the video** → **Next** until *Check* → **Export .motion…**. The 3D view shows
+your platform with its horns and rods.
 
 ![The Editor with the servo platform's profile: horns and rods in the 3D view](images/editor-servo.png)
 
@@ -149,16 +168,16 @@ as wide as high is taken for 360; `--projection flat` (or `180`, `360`) says it.
 
 ## 7. Play it
 
-In the Editor, **5 Control Server…**:
+In the Editor, *Show ▸ Theatre*:
 
-1. *This computer's motion platforms* ▸ **Add…**: the profile `my-platform.toml`. Leave *Board* at
+1. *Motion platforms* ▸ **Add…**: the profile `my-platform.toml`. Leave *Board* at
    *As the profile says* - or choose *On a USB cable*, the port and the kind of board there.
-2. **Start the theatre.** Both badges turn green and `PLATFORM-01` shows *Connected*.
+2. **Start the theatre.** The signs *Server* and *Motion* turn green and `PLATFORM-01` shows *Connected*.
 3. **Add a video…**: the MP4 and `my-video.motion`. Its code is 1.
-4. **▶ Play.** After a 3 s countdown the platform moves with the video's clock; the status line says
+4. **Play.** After a 3 s countdown the platform moves with the video's clock; the status line says
    how many devices were ready. **Pause**, **Resume**, **Stop**; **Switch off** when you are done.
 
-![The Control Server window while video 1 plays on PLATFORM-01](images/editor-server.png)
+![The Theatre page while video 1 plays on PLATFORM-01](images/editor-server.png)
 
 The same in a terminal:
 
@@ -173,27 +192,20 @@ The same in a terminal:
 
 ## 8. Add a headset or a screen (optional)
 
-The picture comes from **5Dx Player 5.1.0** (`5Dx-Player-5.1.0.zip`): on a Meta
-Quest or Pico headset, or on a Windows or Linux PC for a screen, a projector, a dome or a PC VR
-headset. Its GitHub workflow builds the APKs and the PC programs (its BUILDING.md).
+The picture comes from **5Dx Player 6.0.0**: on a Meta Quest or Pico headset, or on a Windows or
+Linux PC for a screen, a projector, a dome or a PC VR headset. The repository's workflow *5Dx Player build* makes
+the APKs and the PC programs (`player/BUILDING.md`).
 
-1. In the Control Server window, **Player setup files…** asks for this PC's address on the players'
-   network and writes `players/VR-01.json`, `VR-02.json` … into the theatre's folder
-   (`~/5Dx/theatre`), one for each player.
-2. A headset: on the same network as the PC, connected by USB, from the player's folder:
+1. Install it. A headset, connected by USB: `adb install -r 5Dx-Player-6.0.0-quest.apk`. A PC: unpack the Windows
+   zip or the Linux tar.gz.
+2. Start it, in the same network as this PC, open its page **Theatre** and press **Join** beside this theatre. It
+   shows four digits.
+3. The Editor's Theatre page shows the same digits: press **Let it in**.
 
-   ```bash
-   tools/provision_headset.sh -f ~/5Dx/theatre/players/VR-01.json -a 5Dx-Player-5.1.0-quest.apk
-   ```
-
-3. A PC: unpack the Windows zip or the Linux tar.gz, copy `players/VR-02.json` next to the program
-   as `config.json`, and start `5Dx Player.exe` - or `5Dx Player - PC VR.bat` for
-   a PC VR headset.
-
-Each player shows as *Connected* and fetches every video by itself; you never copy videos onto
-it. **Play** then starts the players and the platform together. A headset plays mono MP4 (H.264
-or H.265) and every layout as Ogg Theora; a PC plays every layout from MP4 (H.264 only), WebM/MKV
-and Ogg Theora (the player's VIDEO_FORMATS.md).
+Each player then shows as *Connected* and fetches every video by itself; you never copy videos onto
+it. **Play** starts the players and the platform together. Flat, 180° and 360° films play in 2D and 3D from MP4
+(H.264 or H.265) on all of them (`player/VIDEO_FORMATS.md`). For many players at once, or if a player cannot find
+the theatre: **Setup files for the players…** (`player/INSTALL.md`, section 2).
 
 ## 9. A platform on linear actuators
 

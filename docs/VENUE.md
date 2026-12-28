@@ -7,18 +7,19 @@ window, and one thing is new altogether:
 |---|---|---|
 | Make and change the **venue patch** | *Live ▸ Venue…* (Ctrl+Shift+D) | a text editor; `5dx fx fixtures entry … --patch` |
 | Take a **real device** from a library instead of typing its channels | *Add… ▸ A device from the fixture library* | `5dx fx fixtures search / show / entry` |
-| See the **devices and the DMX** with the film, without hardware | the right half of the window | `5dx fx monitor` (DMX that arrives on a PC) |
+| See the **devices and the DMX** with the film, without hardware | the right half of the page | `5dx fx monitor` (DMX that arrives on a PC) |
 | **Is the venue ready?** | the button of that name | `5dx fx ready` |
 
 Nothing changes for a venue that keeps its patch as it is: the file format only gained three
 optional keys (§3.4), and the show service plays a patch exactly as before.
 
-![The venue window: the patch on the left; on the right its devices as generic stand-ins and the 512 channels of a universe, following the playhead - here simulated](images/editor-venue.png)
+![The Venue page: the patch on the left; on the right its devices as generic stand-ins and the 512 channels of a universe, following the playhead - here simulated](images/editor-venue.png)
 
-## 1. The window
+## 1. The page
 
-**Live ▸ Venue…** (or the *Venue…* button on the Live tab) opens it beside the Editor. It starts
-with the patch the Editor has loaded, or with an empty one.
+*Show ▸ Venue* (`Ctrl+Shift+D`, or *Venue…* on the Effects page). It can stand in a window of its own beside
+the timeline: the sign at the right end of its heading. It starts with the patch the Editor has loaded, or with an
+empty one.
 
 ### 1.1 Output
 
@@ -26,7 +27,7 @@ with the patch the Editor has loaded, or with an empty one.
 USB DMX interface, or through the ESP32 boards. Only what you set is written to the file; every
 other key keeps its default, and what the file already said for another kind of output is kept.
 
-**Through the ESP32 boards.** The table lists the Editor's platforms (Live tab, *Platforms*); each
+**Through the ESP32 boards.** The table lists the Editor's platforms (*Effects ▸ Try them on the devices ▸ Platforms*); each
 gets the address of its board. *Find boards on the network* asks every board on this network
 segment what it has (the same question as `5dx fx nodes --find`) and lists those that answer:
 double-click one to give it to the platform selected in the table - or, with no platform selected,
@@ -36,6 +37,12 @@ platform's board.
 
 Finding boards changes nothing on them. A board's own settings - its network address, pins, what
 is wired to it - are in its firmware (`firmware/esp32-actuator-bridge/include/config.h`).
+
+**Shakers.** They need no DMX. **Set up…** beside *Shakers* (or *Add ▸ Shakers on a sound output…*) chooses the sound output
+of this computer that plays the programme's bass and the lane *Seat vibration*, on which of its sides, how loud, with which
+tone, and how much earlier - the table `[audio]` of the patch ([EFFECTS_GUIDE.md](EFFECTS_GUIDE.md) §6). **Try it** plays
+bass and vibration together on that tone for three seconds; it begins softly and grows to the strongest a show can make. Through the ESP32 boards a second form
+stands beside it, for the boards' outputs (`[output.esp32.audio]`); these are on unless they are switched off.
 
 ### 1.2 Devices
 
@@ -55,6 +62,11 @@ rate (two channels). A new device is put on the first free address of its univer
 | Only cues with | e.g. `slot=2`: a scent dispenser's second cartridge |
 | Channels | for each DMX channel of the device: *level* follows the effect (Off / Min / Max), *switch* is On or Off, *rate* is a strobe's flash rate, *static* keeps a Value - while the effect is on, or always |
 | Limits | what the venue allows this device: empty fields keep the default of its effect type, shown in grey (docs/EFFECTS_GUIDE.md §5) |
+
+**With every show.** *More ▸ Run these devices with every show of the theatre* saves the patch and makes it the one of the
+page *Theatre*: its **Start the theatre** and **Play** then run these devices with the film
+([CONTROL_SERVER.md](CONTROL_SERVER.md) §2). When the patch is changed here and saved, a running theatre takes the new one -
+at once, or after the show that is on.
 
 The line under the table says at once what is wrong - an address used twice, a channel beyond 512,
 a strobe that cannot keep to its limit - and what a person should have read (the warnings of
@@ -81,16 +93,16 @@ The right half shows what the patch does with the open programme.
   channel is. Through ESP32 boards a "universe" is a board's DMX line, and is called that.
 
 Both follow the playhead - while playing, and also while paused: the levels under the playhead
-are held, as with *Hold levels while paused* on the Live tab, and a device that is held on for
+are held, as with *Hold the levels while paused* on the Effects page, and a device that is held on for
 longer than its limit allows is cut off here as it would be in the room.
 
-**Simulation** (the green line at the top) is the default: the patch as it stands in the window,
+**Simulation** (the green sign at the top) is the default: the patch as it stands on the page,
 saved or not, is played by the same effects service that runs the show - the same limits, lead
 times and software flashes - into nothing. No DMX leaves the PC and no sound is played. Click a
 tile to switch that device on for a second, in the simulation.
 
 **LIVE** (red): while the Editor is live, the same tiles and channels show what goes to the real
-devices of the Editor's patch. Real devices are fired from the Live tab, not from the tiles.
+devices of the Editor's patch. Real devices are fired from the Effects page, not from the tiles.
 
 ## 3. The fixture library
 

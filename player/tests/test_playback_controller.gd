@@ -16,6 +16,7 @@ var cache := MediaCache.new()
 var fake: FakeBackend = null
 var ctrl: PlaybackController
 var sent: Array[Dictionary] = []
+var made: Array[String] = []  # the kinds of backend that were asked for
 var now := 10.0
 
 
@@ -31,8 +32,17 @@ func _setup() -> void:
 		f.close()
 		cache.entries[sha] = {"sha256": sha, "size": 64, "path": path, "fingerprint": Downloader.fingerprint(path)}
 	fake = FakeBackend.new()
-	ctrl = PlaybackController.new(cfg, clock, cache, func(_kind: String) -> VideoBackend: return fake)
+	ctrl = PlaybackController.new(cfg, clock, cache, _make)
+	ctrl.device = {"ffmpeg": false, "android": false, "layers": false}
 	ctrl.outgoing.connect(_capture)
+
+
+func _make(kind: String) -> VideoBackend:
+	made.append(kind)
+	for link: Dictionary in fake.failed.get_connections():
+		fake.failed.disconnect(link["callable"])  # the same one again, where a real player makes a new one
+	fake.kind_name = kind
+	return fake
 
 
 func _capture(type: String, payload: Dictionary, rid: Variant) -> void:
@@ -242,11 +252,33 @@ func test_prepare_failure_is_reported() -> void:
 	var ready := _last("READY")
 	check(not ready.is_empty() and not bool(ready["payload"]["ok"]), "READY ok=false after the deadline")
 	check(str(ready["payload"]["detail"]).contains("deadline"), "explains why")
-	var stereo_mp4 := _asset(10, SHA1, 10.0, true)
-	stereo_mp4["video"]["container"] = "mp4"
-	_send("PREPARE", {"programme": stereo_mp4, "timeline_id": 2, "deadline_s": 10}, "req-10")
+	var mp4 := _asset(10, SHA1, 10.0, true)
+	mp4["video"]["container"] = "mp4"
+	_send("PREPARE", {"programme": mp4, "timeline_id": 2, "deadline_s": 10}, "req-10")
 	_run(0.1)
 	ready = _last("READY")
-	check(not bool(ready["payload"]["ok"]), "stereo mp4 refused")
-	check(str(ready["payload"]["detail"]).contains(".ogv"), "tells the operator to use .ogv")
+	check(not bool(ready["payload"]["ok"]), "mp4 refused by a PC without FFmpeg")
+	check(str(ready["payload"]["detail"]).contains("FFmpeg program"), "tells the operator what is missing")
+	cleanup()
+
+
+func test_the_next_way_to_play_is_tried() -> void:
+	_setup()
+	fake.now = now
+	ctrl.device = {"ffmpeg": false, "android": true, "layers": true}
+	fake.refuses = ["texture"]
+	var mono := _asset(1, SHA1, 30.0, true)
+	mono["stereo"] = "mono"
+	mono["video"]["container"] = "mp4"
+	_send("PREPARE", {"programme": mono, "timeline_id": 1, "deadline_s": 10}, "req-1")
+	_run(0.1)
+	check_eq(made, ["texture", "compositor"], "the headset's second way after the first one failed")
+	check(bool(_last("READY")["payload"]["ok"]), "and that one is ready")
+	made.clear()
+	var stereo := _asset(2, SHA2, 30.0, true)
+	stereo["video"]["container"] = "mp4"
+	_send("PREPARE", {"programme": stereo, "timeline_id": 2, "deadline_s": 10}, "req-2")
+	_run(0.1)
+	check(not bool(_last("READY")["payload"]["ok"]), "a 3D film has only the first way")
+	check(str(_last("READY")["payload"]["detail"]).contains("does not like"), "the reason is passed on")
 	cleanup()

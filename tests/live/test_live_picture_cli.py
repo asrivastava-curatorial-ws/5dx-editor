@@ -211,7 +211,7 @@ def test_live_window_shows_the_show_and_takes_the_operators_keys(qapp, drive) ->
         win._refresh()
         win._poll_status()
     image = win.grab().toImage()
-    assert image.width() == 1200 and len({image.pixel(x, 30) for x in range(20, 500, 7)}) > 3      # the overlay is painted
+    assert image.width() == 1200 and len({image.pixel(x, y) for x in range(20, 340, 3) for y in (40, 62)}) > 3      # the overlay is painted
     assert len(win._trace) >= 20 and win._status["state"] == "running" and len(win._status["ranges"]) == 6
     QTest.keyClick(win, Qt.Key.Key_Space)
     assert engine.guard.hold

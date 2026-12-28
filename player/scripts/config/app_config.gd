@@ -21,11 +21,15 @@ extends RefCounted
 ## Every key is documented in CONFIGURATION.md.
 
 const APP_NAME := "5Dx Player"
-const APP_VERSION := "5.1.0"
+const APP_VERSION := "6.0.0"
 const PACKAGE_NAME := "org.fivedx.player"
 const CLIENT_ID_PATTERN := "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
-const INTERNAL_KEYS := ["source_path", "storage_dir", "errors", "warnings", "no_xr", "searched"]
-const BACKENDS := ["auto", "compositor", "builtin"]
+const INTERNAL_KEYS := [
+	"source_path", "config_dir", "storage_dir", "errors", "warnings", "no_xr", "searched", "given", "film",
+]
+const MENUS := ["auto", "on", "off"]
+const BACKENDS := ["auto", "ffmpeg", "texture", "compositor", "builtin"]
+const HARDWARE_DECODING := ["auto", "on", "off"]
 const MODES := ["headset", "pcvr", "flat", "dome"]
 const FLIP_MODES := ["auto", "on", "off"]
 const DOME_PROJECTIONS := ["fisheye", "view"]
@@ -54,6 +58,12 @@ var library_dir := ""
 # --- video
 var video_backend := "auto"
 var compositor_vertical_flip := "auto"
+# a PC: the FFmpeg program ("" = the one beside the player, else the computer's own), the widest picture
+# it is asked for (0 = as wide as the film; made smaller by itself on a computer that cannot keep up),
+# and whether the graphics card decodes (auto: large H.265, VP9 and AV1 films)
+var ffmpeg_program := ""
+var max_picture_width := 0
+var hardware_decoding := "auto"
 var display_refresh_rate := 0.0
 var yaw_offset_deg := 0.0
 var flat_screen_distance_m := 3.0
@@ -102,8 +112,22 @@ var prompt_result_s := 4.0
 # --- a scene of your own, added to the player when it starts (it can use the plug-in: FiveDx)
 var extra_scene := ""
 
+# --- the player's own pages (films of this device, settings): auto = there at once, but in a theatre only
+# after the menu button (Esc on a PC) is held; on = always; off = never
+var menu := "auto"
+# --- a film of this device to show as soon as the player starts, and again and again if "start_film_loop"
+var start_film := ""
+var start_film_loop := true
+# --- a headset: how much finer than its maker recommends the picture is drawn (1.0 .. 2.0)
+var headset_sharpness := 1.3
+# --- a window: how large the player's pages are drawn (1.0 .. 4.0; 0 = as fits the screen)
+var ui_scale := 0.0
+
 var no_xr := false
+var given := {}  # the keys that config.json or the command line set
+var film := ""  # a film named on the command line
 var source_path := ""
+var config_dir := ""  # where config.json is written when there is none yet
 var storage_dir := ""
 var searched: PackedStringArray = []
 var errors: PackedStringArray = []
@@ -130,7 +154,7 @@ static func _android_external_files_dir() -> String:
 	if activity == null:
 		return ""
 	var dir: Variant = activity.call("getExternalFilesDir", "")
-	if not CompositorBackend.java_exception().is_empty() or dir == null:
+	if not AndroidPlayer.complaint().is_empty() or dir == null:
 		return ""
 	return str(dir.call("getAbsolutePath"))
 
@@ -151,7 +175,8 @@ static func load_default() -> AppConfig:
 	var candidates: PackedStringArray = []
 	if args.has("config"):
 		candidates.append(str(args["config"]))
-	cfg.storage_dir = external_dir()
+	cfg.config_dir = external_dir()
+	cfg.storage_dir = cfg.config_dir
 	if OS.get_name() in ["Windows", "Linux", "macOS", "FreeBSD"] and not OS.has_feature("editor"):
 		candidates.append(OS.get_executable_path().get_base_dir().path_join("config.json"))
 	candidates.append(cfg.storage_dir.path_join("config.json"))
@@ -161,9 +186,10 @@ static func load_default() -> AppConfig:
 			cfg.load_file(path)
 			break
 	cfg.searched = candidates
-	if cfg.source_path.is_empty():
-		cfg.warnings.append("no config.json found (looked in: %s); using defaults" % ", ".join(candidates))
 	cfg.apply_args(args)
+	for arg in OS.get_cmdline_user_args():
+		if not arg.begins_with("-") and FileAccess.file_exists(arg):
+			cfg.film = arg
 	if not cfg.library_dir.is_empty():
 		cfg.storage_dir = cfg.library_dir
 	if args.has("storage"):
@@ -246,6 +272,7 @@ func apply(values: Dictionary) -> void:
 		if not key_name in known_keys():
 			errors.append("unknown configuration key '%s'" % key_name)
 			continue
+		given[key_name] = true
 		var value: Variant = values[key]
 		var current: Variant = get(key_name)
 		var kind := typeof(value)
@@ -290,9 +317,13 @@ func validate() -> bool:
 	if not (server_url.begins_with("ws://") or server_url.begins_with("wss://")):
 		errors.append("server_url must start with ws:// or wss://")
 		ok = false
-	if device_key.is_empty():
+	if device_key.is_empty() and (is_given("server_url") or is_given("client_id")):
 		errors.append("device_key is empty (the Editor writes each player's config.json: 5dx theatre players)")
 		ok = false
+	if not menu in MENUS:
+		errors.append("menu must be one of %s" % ", ".join(MENUS))
+		menu = "auto"
+	headset_sharpness = clampf(headset_sharpness, 0.5, 2.0)
 	if mode.is_empty():
 		mode = default_mode()
 	if not mode in MODES:
@@ -302,6 +333,11 @@ func validate() -> bool:
 	if not video_backend in BACKENDS:
 		errors.append("video_backend must be one of %s" % ", ".join(BACKENDS))
 		video_backend = "auto"
+	if not hardware_decoding in HARDWARE_DECODING:
+		errors.append("hardware_decoding must be one of %s" % ", ".join(HARDWARE_DECODING))
+		hardware_decoding = "auto"
+	if max_picture_width > 0:
+		max_picture_width = clampi(max_picture_width, 640, 16384)
 	if not compositor_vertical_flip in FLIP_MODES:
 		errors.append("compositor_vertical_flip must be one of %s" % ", ".join(FLIP_MODES))
 		compositor_vertical_flip = "auto"
@@ -341,10 +377,57 @@ func play_seat() -> String:
 	return seat if not seat.is_empty() else client_id
 
 
+## True for a key that config.json or the command line set.
+func is_given(key: String) -> bool:
+	return given.has(key)
+
+
+## This player belongs to a theatre: it knows a Control Server and has a key for it.
+func has_theatre() -> bool:
+	return not device_key.is_empty()
+
+
+## Where a player that joins a theatre from its own pages writes it down: the config.json it was started
+## with, else the one in its folder.
+func join_path() -> String:
+	return source_path if not source_path.is_empty() else config_dir.path_join("config.json")
+
+
+## Joins a theatre (or leaves it, with an empty key): takes the values and writes them into config.json,
+## beside whatever else stands there. Returns "" or what went wrong.
+func save_theatre(name: String, url: String, key: String) -> String:
+	client_id = name
+	server_url = url
+	device_key = key
+	var data := {}
+	var path := join_path()
+	if FileAccess.file_exists(path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if typeof(parsed) == TYPE_DICTIONARY:
+			data = parsed
+	for pair: Array in [["client_id", name], ["server_url", url], ["device_key", key]]:
+		if key.is_empty():
+			data.erase(pair[0])
+			given.erase(pair[0])
+		else:
+			data[pair[0]] = pair[1]
+			given[pair[0]] = true
+	errors.clear()
+	if data.is_empty():  # nothing else was set there
+		source_path = ""
+		DirAccess.remove_absolute(path)
+		return ""
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return "cannot write %s (error %d)" % [path, FileAccess.get_open_error()]
+	file.store_string(JSON.stringify(data, "  "))
+	source_path = path
+	return ""
+
+
 ## What the idle screen says when the player cannot work as it is configured ("" = all is well).
 func problem() -> String:
-	if source_path.is_empty() and device_key.is_empty():
-		return "No config.json found. Looked in:\n%s" % "\n".join(searched)
 	if not errors.is_empty():
 		return "Not configured: %s" % errors[0]
 	return ""

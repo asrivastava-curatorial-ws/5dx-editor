@@ -56,3 +56,5 @@ device_key_file = "keys/PLATFORM-02.key"
 #                                       # platform's timeline; if it is not playing, the first that is
 # buttons_to = "ws://192.168.10.2:47020/ws"   # questions in a film (docs/PLAY.md): the seat buttons of the
 # buttons_key = ""                      # ESP32 boards go to the interactive show's hub (and its game_key, if any)
+# off_file = "effects-off"              # while this file exists all effects are off, also during a show; film and
+#                                       # motion go on (the theatre page's button "Effects off")

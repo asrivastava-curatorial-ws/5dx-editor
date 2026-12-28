@@ -15,6 +15,10 @@ var volume := 1.0
 var opened := 0
 var seeks := 0
 var rig := Transform3D.IDENTITY
+var kind_name := "builtin"
+var refuses: Array[String] = []  # kinds that cannot open anything
+var keeps_layout := true  # false: another layout or loop needs a new start, like an OpenXR layer
+var disposed := 0
 var _state := "closed"
 var _base_pos := 0.0
 var _base_time := 0.0
@@ -22,13 +26,16 @@ var _seek_ready := -1e9
 
 
 func kind() -> String:
-	return "builtin"
+	return kind_name
 
 
 func open(_path: String, new_asset: Dictionary) -> String:
 	opened += 1
+	if kind_name in refuses:
+		return "%s does not like this film" % kind_name
 	asset = new_asset
-	duration = float(new_asset["duration_s"])
+	if float(new_asset.get("duration_s", 0.0)) > 0.0:
+		duration = float(new_asset["duration_s"])
 	loop = bool(new_asset.get("loop", true))
 	_state = "ready"
 	playing = false
@@ -92,6 +99,22 @@ func set_rate(new_rate: float) -> void:
 
 func get_rate() -> float:
 	return rate
+
+
+func set_layout(_projection: String, _stereo: String, _swap_eyes: bool) -> bool:
+	return keeps_layout
+
+
+func set_loop(on: bool) -> bool:
+	if keeps_layout:
+		loop = on
+	return keeps_layout
+
+
+## The tests keep the one they made.
+func dispose() -> void:
+	disposed += 1
+	close()
 
 
 func set_video_visible(value: bool) -> void:

@@ -39,6 +39,7 @@ from PySide6.QtGui import (
     QColor,
     QCursor,
     QKeyEvent,
+    QLinearGradient,
     QMouseEvent,
     QPainter,
     QPainterPath,
@@ -54,13 +55,14 @@ from PySide6.QtWidgets import QGridLayout, QScrollBar, QWidget
 from fivedx_extractor.manual import ease
 from fivedx_fx import Cue, Track, effect_type
 
-from . import theme
+from . import icons, theme
+from .widgets import axis_text, signed
 
 Point = tuple[float, float]
 
-HEADER_W = 184
+HEADER_W = 184                 # at the usual size; a canvas uses its own (hw, rh, gh), scaled with everything else
 RULER_H = 26
-GROUP_H = 18
+GROUP_H = 22
 PAD = 5
 HANDLE = 4.0
 GRAB = 7.0                     # pixels within which a handle / edge is hit
@@ -128,7 +130,7 @@ class Lane:
             return f"{v * 100:.0f} %"
         if self.key == "motion:gain":
             return f"×{v:.2f}"
-        return f"{v * 100:+.0f} %"
+        return f"{signed(v * 100)} %"
 
 
 @dataclass
@@ -159,7 +161,8 @@ class TimelineCanvas(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setMinimumHeight(160)
+        self.hw, self.rh, self.gh = theme.px(HEADER_W), theme.px(RULER_H), theme.px(GROUP_H)
+        self.setMinimumHeight(theme.px(120))
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMouseTracking(True)
         self.lanes: list[Lane] = []
@@ -199,7 +202,7 @@ class TimelineCanvas(QWidget):
             keys = {ln.key: len(ln.pts()) for ln in lanes}
             self.sel_points = {k: [i for i in v if i < keys.get(k, 0)] for k, v in self.sel_points.items() if k in keys}
         if self.current_lane not in {ln.key for ln in lanes}:
-            self.current_lane = next((ln.key for ln in lanes if ln.editable), "")
+            self.current_lane = ""
         self.y0 = max(0, min(self.y0, self._max_scroll()))
         self.refresh()
         self.viewChanged.emit()
@@ -234,7 +237,7 @@ class TimelineCanvas(QWidget):
         self.playhead = t
         if follow and self.duration > 0:
             x = self.x_of(t)
-            if x > self.width() - 40 or x < HEADER_W:
+            if x > self.width() - 40 or x < self.hw:
                 self.t0 = max(0.0, min(t - 40 / self.pps, self._max_t0()))
                 self._cache = None
                 self.viewChanged.emit()
@@ -249,13 +252,13 @@ class TimelineCanvas(QWidget):
 
     # ================================================================== geometry
     def x_of(self, t: float) -> float:
-        return HEADER_W + (t - self.t0) * self.pps
+        return self.hw + (t - self.t0) * self.pps
 
     def t_of(self, x: float) -> float:
-        return self.t0 + (x - HEADER_W) / self.pps
+        return self.t0 + (x - self.hw) / self.pps
 
     def _span(self) -> float:
-        return max(1.0, self.width() - HEADER_W)
+        return max(1.0, self.width() - self.hw)
 
     def _max_t0(self) -> float:
         return max(0.0, self.duration - (self._span() - 24) / self.pps)
@@ -264,12 +267,12 @@ class TimelineCanvas(QWidget):
         """From top to bottom: ("group", name, top) for every group heading and ("lane", Lane, top) for
         every lane that is shown. The lanes of a folded group are left out; its heading stays."""
         out: list[tuple[str, Any, float]] = []
-        y = float(RULER_H - self.y0)
+        y = float(self.rh - self.y0)
         group = None
         for ln in self.lanes:
             if ln.group and ln.group != group:
                 out.append(("group", ln.group, y))
-                y += GROUP_H
+                y += self.gh
             group = ln.group or group
             if ln.group in self.collapsed:
                 continue
@@ -285,12 +288,12 @@ class TimelineCanvas(QWidget):
         if not rows:
             return 0
         kind, item, top = rows[-1]
-        return int(top + (GROUP_H if kind == "group" else item.height) - (RULER_H - self.y0))
+        return int(top + (self.gh if kind == "group" else item.height) - (self.rh - self.y0))
 
     def _group_at(self, y: float) -> str | None:
-        if y < RULER_H:
+        if y < self.rh:
             return None
-        return next((item for kind, item, top in self._rows() if kind == "group" and top <= y < top + GROUP_H), None)
+        return next((item for kind, item, top in self._rows() if kind == "group" and top <= y < top + self.gh), None)
 
     def toggle_group(self, name: str) -> None:
         """Fold a group of lanes away, or show it again (what is on the lanes is not touched)."""
@@ -299,11 +302,19 @@ class TimelineCanvas(QWidget):
         self.refresh()
         self.viewChanged.emit()
 
+    def fold(self, groups: set[str]) -> None:
+        """Exactly these groups are folded away."""
+        if groups != self.collapsed:
+            self.collapsed = set(groups)
+            self.y0 = max(0, min(self.y0, self._max_scroll()))
+            self.refresh()
+            self.viewChanged.emit()
+
     def _max_scroll(self) -> int:
-        return max(0, self.content_height() - max(0, self.height() - RULER_H))
+        return max(0, self.content_height() - max(0, self.height() - self.rh))
 
     def _lane_at(self, y: float) -> tuple[Lane | None, float]:
-        if y < RULER_H:
+        if y < self.rh:
             return None, 0.0
         for ln, top in self._layout():
             if top <= y < top + ln.height:
@@ -326,7 +337,7 @@ class TimelineCanvas(QWidget):
 
     # ================================================================== zoom / scroll
     def zoom_fit(self) -> None:
-        if self.duration > 0 and self.width() > HEADER_W + 50:
+        if self.duration > 0 and self.width() > self.hw + 50:
             self.pps = min(MAX_PPS, (self._span() - 24) / self.duration)
             self.t0 = 0.0
             self._fitted = True
@@ -340,11 +351,11 @@ class TimelineCanvas(QWidget):
         if self.duration <= 0:
             return
         x = anchor_x if anchor_x is not None else self.x_of(self.playhead)
-        if not HEADER_W <= x <= self.width():
-            x = HEADER_W + self._span() / 2
+        if not self.hw <= x <= self.width():
+            x = self.hw + self._span() / 2
         t = self.t_of(x)
         self.pps = min(MAX_PPS, max(self.min_pps(), self.pps * factor))
-        self.t0 = max(0.0, min(t - (x - HEADER_W) / self.pps, self._max_t0()))
+        self.t0 = max(0.0, min(t - (x - self.hw) / self.pps, self._max_t0()))
         self.refresh()
         self.viewChanged.emit()
 
@@ -669,7 +680,7 @@ class TimelineCanvas(QWidget):
         additive = bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         lane, top = self._lane_at(y)
         if event.button() == Qt.MouseButton.RightButton:
-            if lane is not None and x >= HEADER_W:
+            if lane is not None and x >= self.hw:
                 hit = self._hit(lane, top, x, y)
                 if hit and hit[0] == "cue":
                     self.select_cue(hit[1])
@@ -677,12 +688,12 @@ class TimelineCanvas(QWidget):
                     self.select_point(lane, hit[1])
                 self.current_lane = lane.key
             if lane is not None:
-                self.menuRequested.emit(lane.key, self.t_of(max(x, HEADER_W)), self._v_of(lane, top, y), event.globalPosition().toPoint())
+                self.menuRequested.emit(lane.key, self.t_of(max(x, self.hw)), self._v_of(lane, top, y), event.globalPosition().toPoint())
             return
         if event.button() != Qt.MouseButton.LeftButton:
             return
-        if y < RULER_H:
-            if x >= HEADER_W:
+        if y < self.rh:
+            if x >= self.hw:
                 self._drag = _Drag("scrub")
                 self.seekRequested.emit(min(self.duration, max(0.0, self.t_of(x))))
             return
@@ -697,8 +708,8 @@ class TimelineCanvas(QWidget):
             self.current_lane = lane.key                        # shows the options of the lane that was clicked
             self.refresh()
             self.selectionChanged.emit()
-        if x < HEADER_W:
-            if lane.track is not None and x < 30:
+        if x < self.hw:
+            if lane.track is not None and x < theme.px(30):
                 self._begin()
                 lane.track.enabled = not lane.track.enabled
                 self._done()
@@ -744,7 +755,7 @@ class TimelineCanvas(QWidget):
             return
         if d.kind == "band":
             d.moved = True
-            d.band = QRectF(QPointF(max(HEADER_W, min(d.x, x)), min(d.y, y)), QPointF(max(d.x, x), max(d.y, y)))
+            d.band = QRectF(QPointF(max(self.hw, min(d.x, x)), min(d.y, y)), QPointF(max(d.x, x), max(d.y, y)))
             self.update()
             return
         if not d.moved:
@@ -857,7 +868,7 @@ class TimelineCanvas(QWidget):
         pos = event.position()
         x, y = pos.x(), pos.y()
         lane, top = self._lane_at(y)
-        if lane is None or x < HEADER_W or event.button() != Qt.MouseButton.LeftButton:
+        if lane is None or x < self.hw or event.button() != Qt.MouseButton.LeftButton:
             return
         self._drag = None
         if not lane.editable:
@@ -875,7 +886,7 @@ class TimelineCanvas(QWidget):
     def _hover(self, x: float, y: float) -> None:
         shape = Qt.CursorShape.ArrowCursor
         lane, top = self._lane_at(y)
-        if lane is not None and lane.editable and x >= HEADER_W:
+        if lane is not None and lane.editable and x >= self.hw:
             hit = self._hit(lane, top, x, y)
             if hit is not None:
                 part = hit[2]
@@ -884,7 +895,7 @@ class TimelineCanvas(QWidget):
                     "fade_in": Qt.CursorShape.SizeHorCursor, "fade_out": Qt.CursorShape.SizeHorCursor,
                     "level": Qt.CursorShape.SizeVerCursor,
                 }.get(part, Qt.CursorShape.PointingHandCursor if hit[0] == "point" else Qt.CursorShape.OpenHandCursor)
-        elif lane is not None and lane.track is not None and x < 30:
+        elif lane is not None and lane.track is not None and x < theme.px(30):
             shape = Qt.CursorShape.PointingHandCursor
         elif lane is None and self._group_at(y) is not None:
             shape = Qt.CursorShape.PointingHandCursor
@@ -953,14 +964,17 @@ class TimelineCanvas(QWidget):
         if self._cache is None or self._cache.width() != round(self.width() * dpr) or self._cache.height() != round(self.height() * dpr):
             self._cache = QPixmap(max(1, round(self.width() * dpr)), max(1, round(self.height() * dpr)))
             self._cache.setDevicePixelRatio(dpr)
-            self._cache.fill(QColor(theme.CANVAS))
+            self._cache.fill(QColor(theme.SUBTLE))
             painter = QPainter(self._cache)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
             self._paint_static(painter)
             painter.end()
         p = QPainter(self)
-        p.drawPixmap(0, 0, self._cache)
         p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        frame = QPainterPath()
+        frame.addRoundedRect(QRectF(self.rect()), theme.px(10), theme.px(10))
+        p.setClipPath(frame)
+        p.drawPixmap(0, 0, self._cache)
         self._paint_overlay(p)
         p.end()
 
@@ -989,46 +1003,45 @@ class TimelineCanvas(QWidget):
         first = math.floor(self.t0 / step) * step
         ticks = [first + k * step for k in range(int(self._span() / (step * self.pps)) + 3)]
         ticks = [t for t in ticks if -1e-9 <= t <= self.duration + 1e-9]
-        font_small = theme.font(8.0)
-        font_label = theme.font(9.0, medium=True)
+        font_small, font_label = theme.font(8.0), theme.font(9.0, medium=True)
+        px = theme.px
 
         # ---- group headings (click: fold / unfold) and lanes
         for kind, item, top in self._rows():
             if kind != "group":
                 continue
-            if RULER_H - GROUP_H < top < h:
+            if self.rh - self.gh < top < h:
                 folded = item in self.collapsed
-                p.fillRect(QRectF(0, top, w, GROUP_H), QColor(theme.INSET))
-                p.setPen(QPen(QColor(theme.BORDER_MUTED), 1))
-                p.drawLine(QPointF(0, round(top + GROUP_H) - 0.5), QPointF(w, round(top + GROUP_H) - 0.5))
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor(theme.FG_SUBTLE))
-                cy = top + GROUP_H / 2
-                p.drawPolygon(QPolygonF([QPointF(9, cy - 4), QPointF(15, cy), QPointF(9, cy + 4)] if folded
-                                        else [QPointF(8, cy - 3), QPointF(16, cy - 3), QPointF(12, cy + 3)]))
-                p.setBrush(Qt.BrushStyle.NoBrush)
-                p.setPen(QColor(theme.FG_MUTED if folded else theme.FG_SUBTLE))
-                p.setFont(theme.font(7.5, bold=True))
-                hidden = sum(1 for ln in self.lanes if ln.group == item) if folded else 0
-                text = item.upper() + (f"   ·   {hidden} lane{'s' if hidden != 1 else ''} folded away - click to show" if folded else "")
-                p.drawText(QRectF(24, top, w - 34, GROUP_H), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, text)
+                p.fillRect(QRectF(0, top, w, self.gh), QColor(theme.INSET))
+                size = px(13)
+                icons.paint(p, "chevron-right" if folded else "chevron-down", QRectF(px(9), top + (self.gh - size) / 2, size, size), theme.FG_SUBTLE, 2.4)
+                p.setPen(QColor(theme.FG_MUTED))
+                p.setFont(theme.font(8.25, medium=True))
+                p.drawText(QRectF(px(28), top, w - px(34), self.gh), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, item)
+                if folded:
+                    hidden = sum(1 for ln in self.lanes if ln.group == item)
+                    p.setPen(QColor(theme.FG_SUBTLE))
+                    p.setFont(font_small)
+                    p.drawText(QRectF(self.hw + px(8), top, w - self.hw - px(12), self.gh), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                               f"{hidden} lane{'s' if hidden != 1 else ''}, folded away: click to show")
         for ln, top in self._layout():
-            if top + ln.height < RULER_H or top > h:
+            if top + ln.height < self.rh or top > h:
                 continue
-            area = QRectF(HEADER_W, top, w - HEADER_W, ln.height)
+            area = QRectF(self.hw, top, w - self.hw, ln.height)
+            colour = theme.ink(ln.colour)
             p.save()
             p.setClipRect(area)
-            p.fillRect(area, QColor(theme.INSET if ln.kind == "view" else theme.CANVAS))
-            if ln.key == self.current_lane and ln.editable:
-                p.fillRect(area, theme.colour(theme.ACCENT, 10))
-            p.setPen(QPen(theme.colour(theme.BORDER_MUTED, 150), 1))
+            p.fillRect(area, QColor(theme.CANVAS))
+            if ln.key == self.current_lane:
+                p.fillRect(area, theme.colour(theme.ACCENT, 14))
+            p.setPen(QPen(QColor(theme.BORDER_MUTED), 1))
             for t in ticks:
                 x = round(self.x_of(t)) + 0.5
                 p.drawLine(QPointF(x, top), QPointF(x, top + ln.height))
             if self.duration > 0:                                  # beyond the end of the programme
                 x_end = self.x_of(self.duration)
                 if x_end < w:
-                    p.fillRect(QRectF(x_end, top, w - x_end, ln.height), theme.colour(theme.INSET, 200))
+                    p.fillRect(QRectF(x_end, top, w - x_end, ln.height), QColor(theme.INSET))
             if ln.kind == "view":
                 self._paint_view(p, ln, top)
             else:
@@ -1042,58 +1055,67 @@ class TimelineCanvas(QWidget):
                     p.fillRect(area, theme.colour(theme.CANVAS, 170))
             p.restore()
             p.setPen(QPen(QColor(theme.BORDER_MUTED), 1))
-            p.drawLine(QPointF(0, round(top + ln.height) - 0.5), QPointF(w, round(top + ln.height) - 0.5))
+            p.drawLine(QPointF(self.hw, round(top + ln.height) - 0.5), QPointF(w, round(top + ln.height) - 0.5))
             # header
-            head = QRectF(0, top, HEADER_W, ln.height - 1)
+            head = QRectF(0, top, self.hw, ln.height)
             p.fillRect(head, QColor(theme.SUBTLE))
             if ln.key == self.current_lane:
-                p.fillRect(head, theme.colour(theme.ACCENT, 22))
-            chip = QColor(ln.colour)
-            if not ln.enabled:
-                chip.setAlpha(70)
-            p.fillRect(QRectF(0, top, 3, ln.height - 1), chip)
-            if ln.track is not None:                               # enable switch
-                p.setPen(QPen(chip, 1.5))
-                p.setBrush(chip if ln.enabled else Qt.BrushStyle.NoBrush)
-                p.drawEllipse(QPointF(17, top + ln.height / 2), 4.5, 4.5)
+                p.fillRect(head, theme.colour(theme.ACCENT, 26))
+                p.fillRect(QRectF(0, top, px(3), ln.height), QColor(theme.ACCENT))
+            p.setPen(QPen(QColor(theme.BORDER_MUTED), 1))
+            p.drawLine(QPointF(0, round(top + ln.height) - 0.5), QPointF(self.hw, round(top + ln.height) - 0.5))
+            mid = top + ln.height / 2
+            if ln.track is not None:                               # the effect's icon: click to switch the lane on or off
+                size = px(16)
+                box = QRectF(px(10), mid - size / 2, size, size)
+                icons.paint(p, icons.EFFECTS.get(ln.track.type, "puzzle"), box, colour if ln.enabled else theme.FG_SUBTLE, 1.9)
+                if not ln.enabled:
+                    p.setPen(QPen(QColor(theme.FG_SUBTLE), 1.6))
+                    p.drawLine(box.bottomLeft() + QPointF(1, -1), box.topRight() + QPointF(-1, 1))
+            elif ln.kind == "view" and ln.axis < 0:
+                size = px(16)
+                icons.paint(p, "audio-lines", QRectF(px(10), mid - size / 2, size, size), theme.FG_MUTED, 1.9)
+            else:
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor(colour))
+                p.drawEllipse(QPointF(px(18), mid), px(4), px(4))
                 p.setBrush(Qt.BrushStyle.NoBrush)
             p.setFont(font_label)
             p.setPen(QColor(theme.FG if ln.enabled else theme.FG_SUBTLE))
-            text_x = 30 if ln.track is not None else 12
-            label = p.fontMetrics().elidedText(ln.label, Qt.TextElideMode.ElideRight, HEADER_W - text_x - 52)
+            text_x = px(34)
+            label = p.fontMetrics().elidedText(ln.label, Qt.TextElideMode.ElideRight, self.hw - text_x - px(52))
             hint_text = self._hint(ln)
-            two_lines = ln.height >= 40 and bool(hint_text)
-            p.drawText(QRectF(text_x, top + (5 if two_lines else 0), HEADER_W - text_x - 50, (ln.height - 1) / (2 if two_lines else 1)),
+            two_lines = ln.height >= px(40) and bool(hint_text)
+            p.drawText(QRectF(text_x, mid - px(17) if two_lines else top, self.hw - text_x - px(50), px(17) if two_lines else ln.height),
                        Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, label)
             if two_lines:
                 p.setFont(font_small)
                 p.setPen(QColor(theme.FG_SUBTLE))
-                hint = p.fontMetrics().elidedText(hint_text, Qt.TextElideMode.ElideRight, HEADER_W - text_x - 8)
-                p.drawText(QRectF(text_x, top + ln.height / 2 - 2, HEADER_W - text_x - 6, ln.height / 2 - 3),
-                           Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, hint)
-        p.setPen(QPen(QColor(theme.BORDER), 1))
-        p.drawLine(QPointF(HEADER_W - 0.5, 0), QPointF(HEADER_W - 0.5, h))
+                hint = p.fontMetrics().elidedText(hint_text, Qt.TextElideMode.ElideRight, self.hw - text_x - px(8))
+                p.drawText(QRectF(text_x, mid, self.hw - text_x - px(6), px(15)), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, hint)
+        p.setPen(QPen(QColor(theme.BORDER_MUTED), 1))
+        p.drawLine(QPointF(self.hw - 0.5, 0), QPointF(self.hw - 0.5, h))
 
         # ---- ruler (drawn last: lanes scroll underneath it)
-        p.fillRect(QRectF(0, 0, w, RULER_H), QColor(theme.INSET))
-        p.setPen(QPen(QColor(theme.BORDER), 1))
-        p.drawLine(QPointF(0, RULER_H - 0.5), QPointF(w, RULER_H - 0.5))
+        p.fillRect(QRectF(0, 0, w, self.rh), QColor(theme.SUBTLE))
+        p.setPen(QPen(QColor(theme.BORDER_MUTED), 1))
+        p.drawLine(QPointF(0, self.rh - 0.5), QPointF(w, self.rh - 0.5))
         p.setFont(font_small)
         p.save()
-        p.setClipRect(QRectF(HEADER_W, 0, w - HEADER_W, RULER_H))
+        p.setClipRect(QRectF(self.hw, 0, w - self.hw, self.rh))
         for t in ticks:
             x = round(self.x_of(t)) + 0.5
             p.setPen(QPen(QColor(theme.FG_SUBTLE), 1))
-            p.drawLine(QPointF(x, RULER_H - 7), QPointF(x, RULER_H - 1))
+            p.drawLine(QPointF(x, self.rh - px(7)), QPointF(x, self.rh - 1))
             p.setPen(QColor(theme.FG_MUTED))
-            p.drawText(QPointF(x + 4, RULER_H - 9), _clock(t, step < 1))
+            p.drawText(QPointF(x + px(5), self.rh - px(8)), _clock(t, step < 1))
         minor = step / 5
         if minor * self.pps >= 8:
             p.setPen(QPen(QColor(theme.BORDER), 1))
             t = math.floor(self.t0 / minor) * minor
             while t <= min(self.duration, self.t_of(w)):
                 x = round(self.x_of(t)) + 0.5
-                p.drawLine(QPointF(x, RULER_H - 4), QPointF(x, RULER_H - 1))
+                p.drawLine(QPointF(x, self.rh - px(4)), QPointF(x, self.rh - 1))
                 t += minor
         p.setPen(Qt.PenStyle.NoPen)
         for t in self.cuts:                                        # scene cuts
@@ -1105,17 +1127,17 @@ class TimelineCanvas(QWidget):
             p.setBrush(QColor(theme.ATTENTION))
             p.drawPolygon(QPolygonF([QPointF(x, 1), QPointF(x + 3, 4), QPointF(x, 7), QPointF(x - 3, 4)]))
         p.restore()
-        p.fillRect(QRectF(0, 0, HEADER_W - 1, RULER_H - 1), QColor(theme.INSET))
+        p.fillRect(QRectF(0, 0, self.hw - 1, self.rh - 1), QColor(theme.SUBTLE))
         p.setPen(QColor(theme.FG_SUBTLE))
-        p.setFont(theme.font(7.5, bold=True))
-        p.drawText(QRectF(10, 0, HEADER_W - 20, RULER_H), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                   "SNAP ON" if self.snap else "SNAP OFF")
+        marks = " · ".join(x for x in (f"{len(self.cuts)} cut{'s' if len(self.cuts) != 1 else ''}" if self.cuts else "",
+                                       f"{len(self.impacts)} knock{'s' if len(self.impacts) != 1 else ''}" if self.impacts else "") if x)
+        p.drawText(QRectF(px(12), 0, self.hw - px(18), self.rh), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, marks)
 
     def _paint_axis(self, p: QPainter, ln: Lane, top: float, faint: bool = False) -> None:
         """The motion of one axis over time, full lane height = the axis' travel in the platform profile."""
         if self.motion is None or not len(self.motion) or not 0 <= ln.axis < self.motion.shape[1]:
             return
-        cols = int(self.width() - HEADER_W)
+        cols = int(self.width() - self.hw)
         if cols <= 0:
             return
         times = self.t0 + np.arange(cols) / self.pps
@@ -1127,7 +1149,7 @@ class TimelineCanvas(QWidget):
         full = float(self.motion_limits[ln.axis]) if self.motion_limits is not None else float(np.abs(self.motion[:, ln.axis]).max())
         mid = top + ln.height / 2
         half = ln.height / 2 - PAD
-        xs = HEADER_W + np.nonzero(visible)[0] + 0.5
+        xs = self.hw + np.nonzero(visible)[0] + 0.5
         ys = mid - np.clip(data / max(full, 1e-9), -1.0, 1.0) * half
         line = QPolygonF([QPointF(float(x), float(y)) for x, y in zip(xs, ys, strict=True)])
         if faint:
@@ -1135,10 +1157,10 @@ class TimelineCanvas(QWidget):
             area.append(QPointF(float(xs[-1]), mid))
             area.append(QPointF(float(xs[0]), mid))
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(theme.colour(ln.colour, 26 if self.motion_final else 12))
+            p.setBrush(theme.colour(theme.ink(ln.colour), 34 if self.motion_final else 14))
             p.drawPolygon(area)
             p.setBrush(Qt.BrushStyle.NoBrush)
-        pen = QPen(theme.colour(ln.colour, (120 if faint else 230) if self.motion_final else 70), 1.0 if faint else 1.2)
+        pen = QPen(theme.colour(theme.ink(ln.colour), (170 if faint else 235) if self.motion_final else 90), 1.2 if faint else 1.4)
         if not self.motion_final:
             pen.setStyle(Qt.PenStyle.DashLine)
         p.setPen(pen)
@@ -1148,12 +1170,12 @@ class TimelineCanvas(QWidget):
         w = self.width()
         mid = top + ln.height / 2
         half = ln.height / 2 - 3
-        cols = int(w - HEADER_W)
+        cols = int(w - self.hw)
         if cols <= 0:
             return
         edges = self.t0 + np.arange(cols + 1) / self.pps
         p.setPen(QPen(theme.colour(theme.BORDER, 200), 1))
-        p.drawLine(QPointF(HEADER_W, mid), QPointF(w, mid))
+        p.drawLine(QPointF(self.hw, mid), QPointF(w, mid))
         if ln.view == "axis":
             self._paint_axis(p, ln, top)
             return
@@ -1172,14 +1194,14 @@ class TimelineCanvas(QWidget):
             scale = max(1e-6, float(max(np.abs(hi).max(), np.abs(lo).max())))
             p.setPen(QPen(theme.colour(theme.FG_SUBTLE, 200), 1))
             for c, tv, bv in zip(cs, top_v, bot_v, strict=True):
-                x = HEADER_W + c + 0.5
+                x = self.hw + c + 0.5
                 p.drawLine(QPointF(x, mid - tv / scale * half), QPointF(x, mid - bv / scale * half + 0.5))
             if len(bass):
                 env = np.array([bass[a[c]:b[c]].max() if a[c] < len(bass) else 0.0 for c in cs])
-                path = QPainterPath(QPointF(HEADER_W + cs[0], top + ln.height - 2))
+                path = QPainterPath(QPointF(self.hw + cs[0], top + ln.height - 2))
                 for c, e in zip(cs, env, strict=True):
-                    path.lineTo(QPointF(HEADER_W + c + 0.5, top + ln.height - 2 - e * (ln.height - 5)))
-                path.lineTo(QPointF(HEADER_W + cs[-1], top + ln.height - 2))
+                    path.lineTo(QPointF(self.hw + c + 0.5, top + ln.height - 2 - e * (ln.height - 5)))
+                path.lineTo(QPointF(self.hw + cs[-1], top + ln.height - 2))
                 p.fillPath(path, theme.colour(theme.PINK, 40))
                 p.setPen(QPen(theme.colour(theme.PINK, 220), 1.2))
                 p.drawPath(path)
@@ -1196,7 +1218,7 @@ class TimelineCanvas(QWidget):
             full = np.maximum(self.motion_limits[first : first + 3], 1e-9)
         else:
             full = np.full(3, max(1e-9, float(np.abs(self.motion[:, first : first + 3]).max())))
-        xs = HEADER_W + np.nonzero(visible)[0] + 0.5
+        xs = self.hw + np.nonzero(visible)[0] + 0.5
         for k in range(3):
             pen = QPen(theme.colour(theme.AXIS_COLOURS[k], 230 if self.motion_final else 120), 1.2)
             if not self.motion_final:
@@ -1210,13 +1232,13 @@ class TimelineCanvas(QWidget):
         if not pts:
             return None
         w = self.width()
-        lo_t, hi_t = self.t_of(HEADER_W), self.t_of(w)
+        lo_t, hi_t = self.t_of(self.hw), self.t_of(w)
         i0 = max(0, bisect.bisect_left(pts, (lo_t, -math.inf)) - 1)
         i1 = min(len(pts), bisect.bisect_right(pts, (hi_t, math.inf)) + 1)
         first = pts[i0]
         x_first, y_first = self.x_of(first[0]), self._y_of(ln, top, first[1])
-        if i0 == 0 and x_first > HEADER_W - 2:                    # before the first point its value is held
-            path = QPainterPath(QPointF(HEADER_W - 2, y_first))
+        if i0 == 0 and x_first > self.hw - 2:                    # before the first point its value is held
+            path = QPainterPath(QPointF(self.hw - 2, y_first))
             path.lineTo(QPointF(x_first, y_first))
         else:
             path = QPainterPath(QPointF(x_first, y_first))
@@ -1235,11 +1257,11 @@ class TimelineCanvas(QWidget):
 
     def _paint_curve(self, p: QPainter, ln: Lane, top: float) -> None:
         w = self.width()
-        colour = QColor(ln.colour)
+        colour = QColor(theme.ink(ln.colour))
         base_y = self._y_of(ln, top, ln.default if ln.kind == "curve" else 0.0)
         if ln.kind == "curve":
             p.setPen(QPen(theme.colour(theme.BORDER, 230), 1, Qt.PenStyle.DashLine))
-            p.drawLine(QPointF(HEADER_W, base_y), QPointF(w, base_y))
+            p.drawLine(QPointF(self.hw, base_y), QPointF(w, base_y))
         path = self._curve_path(ln, top)
         if path is None:
             return
@@ -1247,8 +1269,11 @@ class TimelineCanvas(QWidget):
         fill.lineTo(QPointF(path.currentPosition().x(), base_y))
         fill.lineTo(QPointF(path.elementAt(0).x, base_y))
         fill.closeSubpath()
-        p.fillPath(fill, theme.colour(ln.colour, 38))
-        p.setPen(QPen(colour, 1.6))
+        shade = QLinearGradient(0, top, 0, top + ln.height)        # stronger near the curve's top, fading towards zero
+        shade.setColorAt(0, theme.colour(colour.name(), 95))
+        shade.setColorAt(1, theme.colour(colour.name(), 95 if ln.lo < 0 else 18))
+        p.fillPath(fill, shade)
+        p.setPen(QPen(colour, 1.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
         p.drawPath(path)
         chosen = set(self.sel_points.get(ln.key, []))
         pts = ln.pts()
@@ -1256,11 +1281,11 @@ class TimelineCanvas(QWidget):
             return                                                 # too dense to show handles at this zoom
         for i, (t, v) in enumerate(pts):
             x = self.x_of(t)
-            if x < HEADER_W - 6 or x > w + 6:
+            if x < self.hw - 6 or x > w + 6:
                 continue
             centre = QPointF(x, self._y_of(ln, top, v))
             if i in chosen:
-                p.setPen(QPen(QColor("#ffffff"), 1.6))
+                p.setPen(QPen(QColor(theme.FG), 1.8))
                 p.setBrush(colour)
                 p.drawEllipse(centre, HANDLE + 1.2, HANDLE + 1.2)
             else:
@@ -1272,19 +1297,22 @@ class TimelineCanvas(QWidget):
     def _paint_cues(self, p: QPainter, ln: Lane, top: float, font: Any) -> None:
         assert ln.track is not None
         w = self.width()
-        colour = QColor(ln.colour)
+        colour = QColor(theme.ink(ln.colour))
         et = effect_type(ln.track.type)
         p.setFont(font)
         for cue in ln.track.cues:
             x0, x1, y_top, base = self._cue_rect(ln, top, cue)
-            if x1 < HEADER_W or x0 > w:
+            if x1 < self.hw or x0 > w:
                 continue
             fin = min(cue.fade_in * self.pps, x1 - x0)
             fout = min(cue.fade_out * self.pps, x1 - x0 - fin)
             shape = QPolygonF([QPointF(x0, base), QPointF(x0 + fin, y_top), QPointF(x1 - fout, y_top), QPointF(x1, base)])
             selected = any(cue is c for c in self.sel_cues)
-            p.setPen(QPen(QColor("#ffffff") if selected else colour, 1.6 if selected else 1.2))
-            p.setBrush(theme.colour(ln.colour, 150 if selected else 95))
+            shade = QLinearGradient(0, y_top, 0, base)
+            shade.setColorAt(0, theme.colour(colour.name(), 190 if selected else 125))
+            shade.setColorAt(1, theme.colour(colour.name(), 110 if selected else 55))
+            p.setPen(QPen(QColor(theme.FG) if selected else colour, 2.0 if selected else 1.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            p.setBrush(shade)
             p.drawPolygon(shape)
             p.setBrush(Qt.BrushStyle.NoBrush)
             text = cue.label or " ".join(
@@ -1293,14 +1321,14 @@ class TimelineCanvas(QWidget):
                 for s in et.params
             )
             if text and x1 - x0 - fin - fout > p.fontMetrics().horizontalAdvance(text) + 8 and base - y_top > 13:
-                p.setPen(QColor("#ffffff" if selected else theme.FG))
+                p.setPen(QColor(theme.FG))
                 p.drawText(QRectF(x0 + fin + 4, y_top + 1, x1 - x0 - fin - fout - 8, min(14.0, base - y_top)),
                            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, text)
             if selected and x1 - x0 >= 26:
-                p.setPen(QPen(QColor("#ffffff"), 1.2))
+                p.setPen(QPen(QColor(theme.FG), 1.4))
                 p.setBrush(colour)
                 for hx in (x0 + fin, x1 - fout):
-                    p.drawRect(QRectF(hx - 3, y_top - 3, 6, 6))
+                    p.drawRoundedRect(QRectF(hx - 3.5, y_top - 3.5, 7, 7), 2, 2)
                 p.drawEllipse(QPointF((x0 + x1) / 2, y_top), 4.0, 4.0)
                 p.setBrush(Qt.BrushStyle.NoBrush)
 
@@ -1319,39 +1347,43 @@ class TimelineCanvas(QWidget):
         if not self.lanes:
             p.setFont(theme.font(9.5))
             p.setPen(QColor(theme.FG_SUBTLE))
-            p.drawText(QRectF(0, RULER_H, w, h - RULER_H), Qt.AlignmentFlag.AlignCenter,
-                       "Open a video (or a .motion file): its motion, vibration and sound, and one lane per effect appear here.")
+            p.drawText(QRectF(0, self.rh, w, h - self.rh), Qt.AlignmentFlag.AlignCenter,
+                       "Its motion, vibration and sound, and one lane per effect appear here.")
             return
         # current values at the playhead
         p.setFont(theme.font(8.0))
         for ln, top in self._layout():
-            if top + ln.height < RULER_H or top > h:
+            if top + ln.height < self.rh or top > h:
                 continue
             if ln.axis >= 0:                                       # an axis lane: where the platform is on that axis
                 if self.motion is None or not len(self.motion) or ln.axis >= self.motion.shape[1]:
                     continue
                 v = float(self.motion[min(len(self.motion) - 1, max(0, round(self.playhead * self.motion_fs))), ln.axis])
-                text = f"{v * 1000:+.0f} mm" if ln.axis < 3 else f"{math.degrees(v):+.1f}°"
+                text = axis_text(ln.axis, v)
             elif not ln.editable or (ln.kind == "curve" and not ln.pts()):
                 continue
             else:
                 text = ln.format(ln.value_at(self.playhead))
             p.setPen(QColor(theme.FG_MUTED if ln.enabled else theme.FG_SUBTLE))
-            two_lines = ln.height >= 40 and bool(self._hint(ln))
-            wide = 58 if ln.axis >= 0 else 50
-            band = QRectF(HEADER_W - wide - 6, top + (5 if two_lines else 0), wide, (ln.height - 1) / (2 if two_lines else 1))
-            if band.center().y() > RULER_H + 7:
+            two_lines = ln.height >= theme.px(40) and bool(self._hint(ln))
+            wide = theme.px(58 if ln.axis >= 0 else 50)
+            mid = top + ln.height / 2
+            band = QRectF(self.hw - wide - theme.px(8), mid - theme.px(17) if two_lines else top, wide, theme.px(17) if two_lines else ln.height)
+            if band.center().y() > self.rh + 7:
                 p.drawText(band, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, text)
         # playhead
         x = self.x_of(self.playhead)
-        if HEADER_W <= x <= w:
+        if self.hw <= x <= w:
             xr = round(x) + 0.5
-            p.setPen(QPen(QColor(theme.FG), 1))
-            p.drawLine(QPointF(xr, RULER_H - 8), QPointF(xr, h))
+            p.setPen(QPen(QColor(theme.ACCENT), 1.5))
+            p.drawLine(QPointF(xr, self.rh - 8), QPointF(xr, h))
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(theme.FG))
-            p.drawPolygon(QPolygonF([QPointF(xr - 5, RULER_H - 13), QPointF(xr + 5, RULER_H - 13), QPointF(xr + 5, RULER_H - 8),
-                                     QPointF(xr, RULER_H - 2), QPointF(xr - 5, RULER_H - 8)]))
+            p.setBrush(QColor(theme.ACCENT))
+            knob = QPainterPath()
+            knob.addRoundedRect(QRectF(xr - 5, self.rh - 15, 10, 9), 2.5, 2.5)
+            knob.addPolygon(QPolygonF([QPointF(xr - 5, self.rh - 8), QPointF(xr + 5, self.rh - 8), QPointF(xr, self.rh - 1)]))
+            knob.setFillRule(Qt.FillRule.WindingFill)
+            p.drawPath(knob)
             p.setBrush(Qt.BrushStyle.NoBrush)
         d = self._drag
         if d is not None and d.band is not None:
@@ -1363,7 +1395,7 @@ class TimelineCanvas(QWidget):
             pos = self.mapFromGlobal(QCursor.pos())
             p.setFont(theme.font(8.5))
             tw = p.fontMetrics().horizontalAdvance(self._tag) + 12
-            box = QRectF(min(max(HEADER_W + 2, pos.x() + 12), w - tw - 2), max(RULER_H + 2, pos.y() - 26), tw, 18)
+            box = QRectF(min(max(self.hw + 2, pos.x() + 12), w - tw - 2), max(self.rh + 2, pos.y() - 26), tw, 18)
             p.setPen(QPen(QColor(theme.BORDER), 1))
             p.setBrush(QColor(theme.OVERLAY))
             p.drawRoundedRect(box, 4, 4)
@@ -1400,12 +1432,12 @@ class TimelinePanel(QWidget):
         c = self.canvas
         self._syncing = True
         total = int(c.duration * c.pps) + 24
-        page = int(c.width() - HEADER_W)
+        page = int(c.width() - c.hw)
         self.hbar.setRange(0, max(0, total - page))
         self.hbar.setPageStep(max(1, page))
         self.hbar.setSingleStep(40)
         self.hbar.setValue(int(c.t0 * c.pps))
-        view = max(1, c.height() - RULER_H)
+        view = max(1, c.height() - c.rh)
         self.vbar.setRange(0, max(0, c.content_height() - view))
         self.vbar.setPageStep(view)
         self.vbar.setSingleStep(24)

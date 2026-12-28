@@ -7,11 +7,16 @@ motion untouched. The link only *reads* the platform runtimes:
 * a platform fixture follows its own platform and is off unless that platform is playing;
 * theatre fixtures and the bass output follow the reference platform if it is playing, otherwise
   the first platform that is.
+
+``off_file`` in ``[effects]`` is a switch for whoever runs the show: while that file exists every device
+and the shakers are off, and nothing else changes - no restart, no interruption of the motion.
 """
 
 from __future__ import annotations
 
 import logging
+import time
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
@@ -26,6 +31,7 @@ from .content_cache import MotionCache
 from .runtime import LoadedProgramme, PlatformRuntime
 
 log = logging.getLogger(__name__)
+SWITCH_EVERY_S = 0.1          # how often the switch is looked at
 
 
 def link_hosts(runtimes: list[PlatformRuntime]) -> dict[str, str]:
@@ -47,6 +53,7 @@ class EffectsLink:
         cache: MotionCache,
         reference_platform: str = "",
         error: str = "",
+        off_file: Path | None = None,
     ) -> None:
         self.service = service
         self.runtimes = runtimes
@@ -55,6 +62,9 @@ class EffectsLink:
         self.error = error
         self.warnings: list[str] = []
         self.buttons: Any = None          # fivedx_play.relay.ButtonRelay, if seat buttons are passed on
+        self.off_file = off_file
+        self._off = False
+        self._look_again = 0.0
         self._theatre_key = ""
         for rt in runtimes:
             rt.effects_status = self.platform_status
@@ -77,7 +87,7 @@ class EffectsLink:
             return cls(None, runtimes, cache, fx.reference_platform, "disabled in the configuration")
         try:
             patch = load_patch(fx.patch_path)
-            link = cls(None, runtimes, cache, fx.reference_platform)
+            link = cls(None, runtimes, cache, fx.reference_platform, off_file=fx.off_file)
             link.service = EffectsService(patch, ids, link.states, output=output, hosts=link_hosts(runtimes))
             if fx.buttons_to and isinstance(link.service.output, BridgeOutput):
                 from fivedx_play.relay import ButtonRelay  # only a venue with an interactive show needs it
@@ -119,6 +129,19 @@ class EffectsLink:
                 log.warning("stopping effects: %s", exc)
 
     # ------------------------------------------------------------------ show state for the engine
+    def off(self) -> bool:
+        """Whether whoever runs the show has switched the effects off."""
+        now = time.monotonic()
+        if self.off_file is not None and now >= self._look_again:
+            self._look_again = now + SWITCH_EVERY_S
+            off = self.off_file.exists()
+            if off != self._off:
+                log.info("effects switched off" if off else "effects switched on again")
+                if off and self.service is not None:
+                    self.service.engine.blackout()       # at once: not down a fan's slow ramp, as at a film's end
+            self._off = off
+        return self._off
+
     def _state(self, rt: PlatformRuntime, now: float) -> ShowState:
         playing, prog, position, duration, loop = rt.show_position(now)
         if not playing or prog is None or not prog.sha256:
@@ -126,6 +149,9 @@ class EffectsLink:
         return ShowState(True, self.cache.effects(prog.sha256), position, duration, loop, rt.run_counter)
 
     def states(self, now: float) -> dict[str, ShowState]:
+        if self.off():
+            self._theatre_key = ""
+            return {**{rt.cfg.platform_id: ShowState() for rt in self.runtimes}, THEATRE: ShowState()}
         shows = {rt.cfg.platform_id: self._state(rt, now) for rt in self.runtimes}
         theatre = shows.get(self.reference) if self.reference else None
         key = self.reference
@@ -154,7 +180,8 @@ class EffectsLink:
         pid = rt.cfg.platform_id
         return {
             "running": svc.running,
-            "playing": bool(playing and doc is not None),
+            "playing": bool(playing and doc is not None and not self._off),
+            "off": self._off,
             "programme_has_effects": doc is not None,
             "programme_error": self.cache.effects_errors.get(sha),
             "output": svc.output.name,
@@ -163,6 +190,7 @@ class EffectsLink:
             "last_error": svc.last_error or svc.output.last_error or None,
             "overruns": svc.overruns,
             "limited": [k for k in svc.engine.limited() if "@" not in k or k.endswith("@" + pid)],
+            "levels": {k: round(v, 2) for k, v in svc.engine.type_levels.items() if v >= 0.01},      # what is on at this moment
             "theatre_follows": self._theatre_key or None,
             "audio": svc.status().get("audio"),
             # effects through ESP32s: which of them answer and what each has (a missing one is not an error)

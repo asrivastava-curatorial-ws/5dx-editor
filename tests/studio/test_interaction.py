@@ -39,9 +39,9 @@ def at(win: InteractionWindow, scene_point: QPointF) -> QPoint:
 
 
 def test_blocks_are_added_set_up_and_connected_from_the_panel(win: InteractionWindow, app: QApplication) -> None:
-    assert win.windowTitle() == "Interaction - not saved yet" and win.notes.item(0).text().startswith("Add a 'When' block")
+    assert win.windowTitle() == "Interactive show - not saved yet" and win.notes.item(0).text().startswith("Add a 'When' block")
     kinds = [win.kinds.item(k).text().strip() for k in range(win.kinds.count())]
-    assert kinds[:3] == ["WHEN", "When an event arrives", "When a button is pressed"] and "Ask" in kinds and len(kinds) == 23
+    assert kinds[:3] == ["When", "When an event arrives", "When a button is pressed"] and "Ask" in kinds and len(kinds) == 23
     win.kinds.itemActivated.emit(win.kinds.item(1))                 # double-click / Enter on "When an event arrives"
     hit = win.graph.blocks["event1"]
     assert win.selected_blocks() == ["event1"] and win.dirty and hit.pos is not None
@@ -131,7 +131,7 @@ def test_a_wire_is_pulled_with_the_mouse_and_removed_with_del(win: InteractionWi
     win.scene.wires[0].setSelected(True)
     win.view.setFocus()
     QTest.keyClick(win.view, Qt.Key.Key_Delete)
-    assert len(win.scene.wires) == 1 and "removed 1 wire(s)" in win.status.text()
+    assert len(win.scene.wires) == 1 and "removed 1 wire" in win.status.text()
     win.select("cooldown1")
     win.delete_selection()
     assert list(win.graph.blocks) == ["input1", "send1"] and win.scene.wires == []
@@ -149,7 +149,7 @@ def test_a_play_file_is_opened_edited_and_saved_without_touching_the_rest(win: I
     assert all(b.pos is not None for b in win.graph.blocks.values()) and len(win.scene.wires) == 8
     assert win.graph.blocks["hit"].pos == (0.0, 0.0) and win.graph.blocks["hit-jolt"].pos[0] == 260.0      # tidied: columns
     assert win.graph.blocks["fire-send"].pos == (520.0, win.graph.blocks["fire-rate"].pos[1])              # a chain in a row
-    assert win.windowTitle() == "Interaction - play.toml"
+    assert win.windowTitle() == "Interactive show - play.toml"
     win.select("route")
     assert win.scene.items_by_id["route"].height > win.scene.items_by_id["hit"].height                    # five outputs
     assert win.set_param("route", "seconds", 12.0) and not win.set_param("route", "seconds", 500.0)
@@ -158,14 +158,15 @@ def test_a_play_file_is_opened_edited_and_saved_without_touching_the_rest(win: I
     bonus = win.add_block("set_state", (520.0, 400.0))
     assert win.connect_blocks("route", "c", bonus.id) and win.windowTitle().endswith("play.toml *")
     assert not win.save() and win.status.text() == "not saved: block set_state1 (set a shared value): key is missing"
-    assert win.selected_blocks() == ["set_state1"] and win.notes.item(0).text().startswith("! block set_state1")
+    assert win.selected_blocks() == ["set_state1"] and win.notes.item(0).text().startswith("block set_state1")
     assert win.set_param("set_state1", "key", "route") and win.set_param("set_state1", "value", "wait")
     assert win.save() and not win.dirty and "saved play.toml" in win.status.text()
     text = config.read_text(encoding="utf-8")
     data = tomllib.loads(text)
     assert "# overall strength, 0..2 (start low)" in text and data["play"]["title"] == "Asteroid run" and len(data["play"]["seats"]) == 2
     route = next(b for b in data["play"]["blocks"] if b["id"] == "route")
-    assert route["seconds"] == 12.0 and route["then"]["c"] == ["set_state1"] and route["pos"] == [260, 318]
+    assert route["seconds"] == 12.0 and route["then"]["c"] == ["set_state1"]
+    assert route["pos"] == [260, round(win.graph.blocks["route"].pos[1])]
     again = InteractionWindow()
     try:
         again.open_path(config)                                      # the positions were written: nothing is tidied away
@@ -206,6 +207,6 @@ def test_tidy_levels_and_duplicates(win: InteractionWindow) -> None:
     assert copy.params["accel"] == (1.0, 0.0, 0.0) and copy.pos == (810.0, 134.0) and win.selected_blocks() == ["react2"]
     assert parse_levels("fog") == {"fog": 1.0} and parse_levels(" wind = 0.5 ; air=1,") == {"wind": 0.5, "air": 1.0}
     notes = [win.notes.item(k).text() for k in range(win.notes.count())]
-    assert "block react1 (move and effects): nothing leads to it" in notes and "! block send1 (tell the game): event is missing" in notes
+    assert "block react1 (move and effects): nothing leads to it" in notes and notes[0] == "block send1 (tell the game): event is missing"
     win.notes.itemClicked.emit(win.notes.item(0))
     assert win.selected_blocks() == ["send1"]

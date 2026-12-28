@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" font-family="Inter, 'Segoe UI', sans-serif" role="img" aria-label="A live show: the game sends numbers, the program checks them, turns them into a feeling, and every platform and device gets what its limits allow">
+<defs><marker id="live-chain-a1f2328" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f2328"/></marker><marker id="live-chain-acf2e2e" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#cf2e2e"/></marker></defs>
+<rect x="10" y="128" width="150" height="84" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="85" y="149.625" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">The game</text>
+<text x="85" y="166.625" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">speed, forces,</text>
+<text x="85" y="183.825" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">turning, engine; </text>
+<text x="85" y="201.025" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">60 times a second</text>
+<rect x="206" y="128" width="150" height="84" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="281" y="149.625" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">Read and check</text>
+<text x="281" y="166.625" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">knows the format,</text>
+<text x="281" y="183.825" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">refuses nonsense,</text>
+<text x="281" y="201.025" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">notices silence</text>
+<path d="M160 170 L204 170" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#live-chain-a1f2328)"/>
+<text x="182" y="160" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="middle" font-family="'JetBrains Mono', monospace">UDP</text>
+<rect x="402" y="20" width="250" height="212" rx="10" fill="#eef8f9" stroke="#9fd0d7" stroke-width="1.4"/>
+<text x="527" y="46" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">What the seat should feel</text>
+<rect x="414" y="60" width="226" height="36" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="424" y="75" font-size="13.4" font-weight="600" fill="#1f2328" text-anchor="start">A push that begins</text>
+<text x="424" y="90" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="start">a short movement, then back</text>
+<rect x="414" y="102" width="226" height="36" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="424" y="117" font-size="13.4" font-weight="600" fill="#1f2328" text-anchor="start">A push that lasts</text>
+<text x="424" y="132" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="start">a slow lean, at most 7°</text>
+<rect x="414" y="144" width="226" height="36" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="424" y="159" font-size="13.4" font-weight="600" fill="#1f2328" text-anchor="start">A turn that begins</text>
+<text x="424" y="174" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="start">a turn, then back</text>
+<rect x="414" y="186" width="226" height="36" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="424" y="201" font-size="13.4" font-weight="600" fill="#1f2328" text-anchor="start">Everything</text>
+<text x="424" y="216" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="start">scaled down, never abrupt</text>
+<path d="M356 170 L400 170" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#live-chain-a1f2328)"/>
+<rect x="700" y="20" width="140" height="96" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="770" y="47.625" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">Each platform</text>
+<text x="770" y="64.625" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">its reach, its speed,</text>
+<text x="770" y="81.825" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">its limits; 100 times</text>
+<text x="770" y="99.025" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">a second</text>
+<path d="M652 68 L698 68" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#live-chain-a1f2328)"/>
+<rect x="872" y="38" width="118" height="60" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="931" y="64.875" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">Actuators</text>
+<text x="931" y="81.875" font-size="12.4" font-weight="400" fill="#59636e" text-anchor="middle">through its board</text>
+<path d="M840 68 L870 68" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#live-chain-a1f2328)"/>
+<rect x="402" y="256" width="250" height="120" rx="10" fill="#fff8ea" stroke="#eccb8a" stroke-width="1.4"/>
+<text x="527" y="281" font-size="14.5" font-weight="600" fill="#1f2328" text-anchor="middle">What the room should do</text>
+<text x="527" y="302" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">speed makes wind</text>
+<text x="527" y="320" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">road and engine make vibration</text>
+<text x="527" y="338" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">a hit makes an air blast and a thump</text>
+<text x="527" y="356" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">the game’s rain makes rain</text>
+<path d="M281 212 L281 316 L400 316" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#live-chain-a1f2328)"/>
+<rect x="692" y="268" width="156" height="96" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="770" y="295.625" font-size="15.5" font-weight="600" fill="#1f2328" text-anchor="middle">The venue’s patch</text>
+<text x="770" y="312.625" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">which device, how</text>
+<text x="770" y="329.825" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">long at most, how</text>
+<text x="770" y="347.025" font-size="13.2" font-weight="400" fill="#59636e" text-anchor="middle">long a pause</text>
+<path d="M652 316 L690 316" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#live-chain-a1f2328)"/>
+<rect x="872" y="268" width="118" height="42" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="931" y="293.97" font-size="14.2" font-weight="600" fill="#1f2328" text-anchor="middle">Fans, fog …</text>
+<rect x="872" y="322" width="118" height="42" rx="8" fill="#fff" stroke="#c4ccd4" stroke-width="1.4"/>
+<text x="931" y="347.97" font-size="14.2" font-weight="600" fill="#1f2328" text-anchor="middle">Shakers</text>
+<path d="M848 289 L870 289" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#live-chain-a1f2328)"/>
+<path d="M848 343 L870 343" fill="none" stroke="#1f2328" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#live-chain-a1f2328)"/>
+<rect x="700" y="140" width="290" height="92" rx="8" fill="#fff" stroke="#d99b9b" stroke-width="1.4"/>
+<text x="845" y="163" font-size="14.5" font-weight="600" fill="#cf2e2e" text-anchor="middle">You</text>
+<text x="845" y="183" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">hold and go on, weaker and stronger,</text>
+<text x="845" y="200" font-size="13" font-weight="400" fill="#59636e" text-anchor="middle">record, end the show</text>
+<text x="845" y="222" font-size="13" font-weight="600" fill="#cf2e2e" text-anchor="middle">the emergency stop is in hardware</text>
+<path d="M700 186 L654 186" fill="none" stroke="#cf2e2e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#live-chain-acf2e2e)"/>
+<text x="500" y="414" font-size="14" font-weight="400" fill="#59636e" text-anchor="middle">From the game’s number to the command for the actuators: about 0.05 s. Then the platform itself needs its time.</text>
+</svg>

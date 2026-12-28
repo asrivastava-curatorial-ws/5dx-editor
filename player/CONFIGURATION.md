@@ -1,8 +1,10 @@
 # 5Dx Player — Configuration reference
 
-The player reads one JSON file when it starts. Nothing is compiled in: the same APK serves every
-headset and the same program every PC. The Editor writes a file for each player
-(`5dx theatre players`: name, server address, key); add other keys to it as needed.
+For watching films nothing has to be configured: what a viewer wants to set is on the player's page
+**Settings** (kept in `settings.json`). `config.json` is for a theatre and for special cases. The player reads it
+when it starts; what stands there comes before the viewer's settings. The player writes it itself when it joins a
+theatre; the Editor writes one for each player (`5dx theatre players`: name, server address, key); add other keys
+to it as needed. Nothing is compiled in: the same APK serves every headset and the same program every PC.
 
 ## Where the file is read from
 
@@ -15,7 +17,7 @@ The first file that exists wins:
    `~/.local/share/5DxPlayer/config.json`
 4. `user://config.json`
 
-Without a file the player starts anyway and its waiting screen lists where it looked.
+Without a file the player starts with its own pages and films.
 
 ## The command line
 
@@ -23,7 +25,8 @@ Every key can be given after `--`, with `-` or `_`: `--mode=dome`, `--fullscreen
 `--screen=1`, `--seat=A3`, `--dome_tilt_deg=30`. A value given there wins over `config.json`. The
 short forms are: `--client-id=`, `--server=`, `--key=`, `--play=`,
 `--storage=<folder>` (the media folder), `--no-xr` (= `--mode=flat`), `--windowed`
-(= `--fullscreen=false`), `--dome-fov=`, `--dome-tilt=`, `--dome-yaw=`.
+(= `--fullscreen=false`), `--dome-fov=`, `--dome-tilt=`, `--dome-yaw=`. A path without `--` is a film, which
+is opened at once: `"5Dx Player.exe" -- "C:/films/reef 360.mp4"`.
 
 Godot's own options come before the `--`. The one that matters here is `--xr-mode on`: a PC starts
 OpenXR only with it (the PC VR start files pass it). For example:
@@ -33,11 +36,22 @@ OpenXR only with it (the PC VR start files pass it). For example:
 "5Dx Player.exe" -- --mode=flat --screen=1
 ```
 
+`--preview-headset` shows the headset's pages in a window, with the mouse as the pointer: to try the player, or to
+explain it, without a headset.
+
 Unknown keys and values of the wrong type are reported: on the waiting screen, in the diagnostics
 panel and to the Control Server (`errors`). Keys starting with `_` are comments. Start from
 `config/config.example.json`, which lists every key with its default.
 
 ## Keys
+
+### Films of this device
+
+| Key | Default | Meaning |
+|---|---|---|
+| `start_film` | `""` | a film that plays as soon as the player starts (a path; a relative one is in the player's folder `films`). If it is not there yet - a USB drive that appears late - it is looked for every 5 seconds. Empty: the one chosen in the player, if any |
+| `start_film_loop` | `true` | it starts over at its end |
+| `menu` | `"auto"` | the player's own pages: `auto` = there at once, but in a theatre only after `Esc` (a headset's menu button) is held; `on` = always; `off` = never: the film can only be watched, not paused or left (looking around, F11 and F3 still work) |
 
 ### Identity and server
 
@@ -45,31 +59,36 @@ panel and to the Control Server (`errors`). Keys starting with `_` are comments.
 |---|---|---|
 | `client_id` | `"VR-01"` | the player's name in the Control Server window, unique per player (`VR-01` …). Letters, digits, `-`, `_`, `.` |
 | `server_url` | `"ws://192.168.10.2:8080/ws/v1/device"` | Control Server device endpoint (`wss://` if TLS is configured). Media is downloaded from the same host and port over http(s) |
-| `device_key` | `""` | the player's own key; the setup file of `5dx theatre players` has it. Required |
+| `device_key` | `""` | the player's own key; the setup file of `5dx theatre players` has it, and joining from the player brings it. Empty: no theatre |
 
 ### Where it runs
 
 | Key | Default | Meaning |
 |---|---|---|
 | `mode` | `""` | `headset` (Android, OpenXR), `pcvr` (a headset on a PC, OpenXR), `flat` (a screen or projector), `dome` (a dome or wrap-around screen). Empty: `headset` on Android; on a PC `pcvr` when it was started with `--xr-mode on` and OpenXR runs, otherwise `flat`. A `headset`/`pcvr` player without a running OpenXR shows the picture on the screen instead, as `flat` |
-| `fullscreen` | `true` | `flat` and `dome`: full screen. `false`: a window (F11 switches, Esc gives a window) |
+| `fullscreen` | `true` | `flat` and `dome`: full screen for a player of a theatre, and for any player when the key is given. `false`: a window (F11 switches) |
+| `ui_scale` | `0` | a window: how large the pages are drawn, 1 … 4. `0`: as the desktop asks, larger on a large picture |
 | `screen` | `-1` | `flat` and `dome`: the screen to use, 0 = the first. `-1`: where the system puts the window |
-| `library_dir` | `""` | the folder for the downloaded videos (a `media` folder is made in it), e.g. a large disk. Empty: the storage folder (above) |
+| `library_dir` | `""` | the folder for the downloaded videos (a `media` folder is made in it) and the player's own `films`, e.g. a large disk. Empty: the storage folder (above) |
 
 ### Picture and sound
 
 | Key | Default | Meaning |
 |---|---|---|
-| `video_backend` | `"auto"` | `auto`: on a headset the hardware decoder for mono `.mp4`, Godot's player for the rest; on a PC Godot's player (with the FFmpeg add-on for `.mp4`). `compositor` / `builtin` force one (VIDEO_FORMATS.md) |
-| `compositor_vertical_flip` | `"auto"` | orientation fix for the hardware-decoder layer: `auto` (Meta + OpenGL, or Pico + Vulkan, are flipped), `on`, `off`. Change only if mono MP4 programmes appear upside down |
+| `video_backend` | `"auto"` | how films are decoded: `auto` takes the first way that works. `ffmpeg` (PC), `texture`, `compositor` (headset) or `builtin` (`.ogv`) allows only that one (VIDEO_FORMATS.md) |
+| `ffmpeg_program` | `""` | PC: the FFmpeg program to use. Empty: the one in the folder `ffmpeg` beside the player, else the computer's own |
+| `hardware_decoding` | `"auto"` | PC: the graphics card decodes: `auto` = large H.265, VP9 and AV1 films; `on`; `off` |
+| `max_picture_width` | `0` | PC: no picture wider than this is asked of FFmpeg, e.g. 4096. `0`: as wide as the film (made smaller by itself on a computer that cannot keep up) |
+| `headset_sharpness` | `1.3` | a headset: how much finer than its maker recommends the picture is drawn, 0.5 … 2. Lower it if the picture judders |
+| `compositor_vertical_flip` | `"auto"` | only for the way `compositor`: `auto` (Meta + OpenGL, or Pico + Vulkan, are flipped), `on`, `off`. Change it only if films are upside down with it |
 | `display_refresh_rate` | `0` | requested headset refresh rate in Hz (e.g. 72, 90). `0` = runtime default. The nearest supported rate is used |
 | `yaw_offset_deg` | `0.0` | turns the picture (and the motion frame) about the vertical axis. Positive = to the left. Use it when the seat's forward direction differs from the headset's recentred forward |
-| `flat_screen_distance_m` | `3.0` | distance of the virtual screen for 2D/3D programmes (on a PC screen the picture fills the window at any distance) |
-| `flat_screen_width_m` | `4.0` | width of the virtual screen in a headset (height follows the video aspect) |
+| `flat_screen_distance_m` | `3.0` | (also in the player's settings) distance of the virtual screen for 2D/3D programmes (on a PC screen the picture fills the window at any distance) |
+| `flat_screen_width_m` | `4.0` | (also in the player's settings) width of the virtual screen in a headset (height follows the video aspect) |
 | `flat_aspect` | `0.0` | force the per-eye aspect ratio of flat programmes (e.g. `1.7778`). `0` = from the video size (VIDEO_FORMATS.md) |
 | `sphere_radius_m` | `50.0` | radius of the 180/360 projection sphere (kept centred on the eyes, so the picture is at "infinity") |
 | `swap_eyes` | `false` | swap left/right for stereo files that are authored the other way round |
-| `volume` | `1.0` | audio volume 0–1 |
+| `volume` | `1.0` | the theatre's programmes: audio volume 0–1 |
 | `black_screen_mutes_audio` | `true` | BLACK_SCREEN also mutes the programme audio |
 | `idle_message` | `"Please wait - the show will begin shortly"` | text shown (dimmed) when nothing is playing. Never shown during BLACK_SCREEN |
 
@@ -100,7 +119,7 @@ them into `config.json`, because what the keys change is forgotten when the play
 | `drift_max_rate_delta` | `0.03` | rate correction limit (±3 %). Values up to 0.1 are accepted. Larger changes become audible |
 | `drift_hard_resync_ms` | `250` | above this drift for 3 consecutive samples (0.3 s) → controlled seek |
 | `drift_resync_cooldown_s` | `5.0` | minimum time between two hard resyncs |
-| `seek_latency_ms` | `120` | how long a seek takes to show a frame. The player seeks to *expected + latency* so the picture lands in sync. Tune it if the diagnostics show a constant drift right after resyncs (positive drift → lower the value) |
+| `seek_latency_ms` | `120` | how long a seek takes to show a frame (used where a decoder does not know it itself: the headset's and Theora's). The player seeks to *expected + latency* so the picture lands in sync. Tune it if the diagnostics show a constant drift right after resyncs (positive drift → lower the value) |
 | `start_latency_ms` | `30` | the decoder is started this much before `start_at` so the first frame appears on time |
 | `status_interval_s` | `1.0` | STATUS report period to the server (0.2–10) |
 | `time_sync_interval_s` | `2.0` | TIME_SYNC period after the initial burst (0.5–30) |
@@ -167,6 +186,16 @@ A dome projector on the second screen, tilted 30°, answering an interactive hub
   "dome_tilt_deg": 30,
   "play_url": "ws://192.168.10.2:47020/ws",
   "seat": "DOME"
+}
+```
+
+A computer in an exhibition that shows one film, full screen, and nothing else:
+
+```json
+{
+  "start_film": "C:/films/reef_360_TB.mp4",
+  "fullscreen": true,
+  "menu": "off"
 }
 ```
 

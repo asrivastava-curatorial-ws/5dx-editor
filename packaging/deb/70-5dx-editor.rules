@@ -1,0 +1,24 @@
+# Boards on USB that the 5Dx Editor talks to: whoever sits at this computer may use them at once, without
+# joining the group "dialout" and logging in again; and ModemManager leaves them alone (it would send them
+# modem commands for some seconds after they are plugged in).
+ACTION=="remove", GOTO="fivedx_end"
+SUBSYSTEM!="tty", GOTO="fivedx_end"
+
+# Arduino (UNO, Mega, Leonardo, Micro ...)
+ATTRS{idVendor}=="2341", GOTO="fivedx_board"
+ATTRS{idVendor}=="2a03", GOTO="fivedx_board"
+# Espressif: ESP32-S2, -S3, -C3 with a USB socket of their own
+ATTRS{idVendor}=="303a", GOTO="fivedx_board"
+# USB-serial chips on ESP32 boards and Arduino copies: CP210x, CH340/CH910x, FTDI, Prolific
+ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", GOTO="fivedx_board"
+ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", GOTO="fivedx_board"
+ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="5523", GOTO="fivedx_board"
+ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d4", GOTO="fivedx_board"
+ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", GOTO="fivedx_board"
+ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6015", GOTO="fivedx_board"
+ATTRS{idVendor}=="067b", ATTRS{idProduct}=="2303", GOTO="fivedx_board"
+GOTO="fivedx_end"
+
+LABEL="fivedx_board"
+TAG+="uaccess", ENV{ID_MM_PORT_IGNORE}="1"
+LABEL="fivedx_end"

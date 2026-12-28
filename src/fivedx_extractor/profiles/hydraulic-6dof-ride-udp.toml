@@ -1,0 +1,98 @@
+# A closed capsule for about 10 people on six hydraulic cylinders with 800 mm stroke.
+# Device:    a motion controller with UDP that closes the position loops and answers with the measured positions.
+# Fluid-power safety (load-holding valves, a controlled descent, pressure relief) is hardware: docs/ACTUATORS.md section 8.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform hydraulic-6dof-ride-udp.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Ride capsule, 800 mm"
+actuator = "hydraulic"
+control = "position"
+driver = "udp"
+address = "udp://192.168.10.70:7408"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [1.98054, 0.27835, 0.00000],
+  [-0.74921, 1.85437, 0.00000],
+  [-1.23132, 1.57602, 0.00000],
+  [-1.23132, -1.57602, 0.00000],
+  [-0.74921, -1.85437, 0.00000],
+  [1.98054, -0.27835, 0.00000],
+]
+platform_joints = [
+  [0.98506, 1.26082, 0.00000],
+  [0.59937, 1.48349, 0.00000],
+  [-1.58443, 0.22268, 0.00000],
+  [-1.58443, -0.22268, 0.00000],
+  [0.59937, -1.48349, 0.00000],
+  [0.98506, -1.26082, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 1.28599]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 1.2000]   # the point rotations are made about
+
+[actuators]
+min_length = 1.500               # pin to pin, fully retracted (m)
+max_length = 2.300               # fully extended: 800 mm stroke
+max_velocity = 0.7
+max_acceleration = 7
+soft_margin = 0.015
+
+[udp]
+send = "positions"
+type = "i32"
+byte_order = "big"
+range = [0, 800000]      # micrometres
+header = "48 59"
+counter = "u16"
+state = true
+feedback = true
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.27, 0.27]
+sway  = [-0.27, 0.27]
+heave = [-0.28, 0.28]
+roll  = [-0.13, 0.13]
+pitch = [-0.14, 0.14]
+yaw   = [-0.17, 0.17]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.59
+sway  = 0.58
+heave = 0.62
+roll  = 0.28
+pitch = 0.32
+yaw   = 0.35
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 5.9
+sway  = 5.8
+heave = 6.2
+roll  = 2.8
+pitch = 3.2
+yaw   = 3.5
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 59
+sway  = 58
+heave = 62
+roll  = 28
+pitch = 32
+yaw   = 35
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.224, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

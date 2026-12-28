@@ -26,6 +26,11 @@ func _setup() -> void:
 	link.refused.connect(func(code: String, text: String) -> void: refusals.append([code, text]))
 
 
+## The link keeps the functions above, and they keep this test: nothing would ever be freed.
+func cleanup() -> void:
+	link = null
+
+
 func _new_socket() -> RefCounted:
 	var socket := FakeSocket.new()
 	sockets.append(socket)

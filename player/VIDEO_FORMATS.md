@@ -1,108 +1,103 @@
-# 5Dx Player — Video formats
+# 5Dx Player — Film formats
 
-What the player plays, where, how, and how to encode it. A combination that is not marked as
-supported below is **not** supported. The Control Server checks its own rules when a programme is
-added (check `player_support`); see "The Control Server's check" at the end.
+What the player plays, where, how, and how to encode a film for it.
 
 ## Layouts
 
-A programme's layout is set at the server: projection `flat` | `180` | `360`, stereo `mono` | `sbs`
-| `ou` (the Editor guesses them from the file when it is added). Conventions:
+A film is stored in one of nine layouts: projection `flat` | `180` | `360`, times `mono` (2D) | `sbs` (3D,
+side by side) | `ou` (3D, over-under, also called top-bottom).
 
-* **Equirectangular (180/360):** the centre of the image is straight ahead, longitude grows to the
-  right, the top edge is straight up. A 180 image covers −90°…+90° horizontally; behind is black.
-* **SBS (side-by-side):** left eye in the left half. **OU (over-under):** left eye in the top
-  half. Files made the other way round: `swap_eyes: true`.
-* **Flat 3D:** full SBS frames are at least 3:1 (each eye w/2 × h), narrower ones half SBS
-  (stretched back); full OU frames are at most 1:1, otherwise half OU. Override with `flat_aspect`.
-* On a **screen** (mode `flat`) a stereo programme shows its left eye; a 180/360 programme shows the
-  view straight ahead, and dragging the picture looks around. In mode **dome** a 180/360 programme
-  becomes a fisheye picture (CONFIGURATION.md, "Mode dome").
+* **180/360 (equirectangular)**: the middle of the picture is straight ahead, the upper edge straight up. A
+  180 picture covers the front half; behind it is black.
+* **SBS**: the left eye is in the left half. **OU**: the left eye is in the upper half. Films made the other
+  way round: *Swap left and right eye* (own films), `swap_eyes: true` (a theatre's).
+* **Flat 3D**: a side-by-side picture of at least 3:1 holds two full pictures, a narrower one two squeezed
+  ones, which are stretched back; over-under likewise (at most 1:1 is full). `flat_aspect` overrides it.
+* **On a screen** a 3D film shows its left eye, and a 180/360 film the view straight ahead: drag it to look
+  around. In mode `dome` a 180/360 film becomes a fisheye picture (CONFIGURATION.md).
+
+**Own films**: the player finds the layout by itself, in this order: what the file says (the boxes `st3d` and
+`sv3d`, the older spherical XML, Matroska's `StereoMode` and `Projection`, VR180 cameras' meshes), the words in its
+name (`360`, `180`, `VR180`, `SBS`, `LR`, `OU`, `TB`, `HSBS`, `3D`, `mono` …), its shape (2:1 is 360, 1:1 from 2160
+lines on is 360 over-under, more than 3.2:1 is side by side). The viewer's choice is remembered for that film.
+**A theatre's programmes**: the layout is set at the server when a programme is added (the Editor guesses it).
 
 ## What plays where
 
-| Layout | Headset: `.mp4` | Headset: `.ogv` | PC: `.mp4` (H.264), `.mkv`/`.webm` (VP8/VP9) | PC: `.ogv` |
-|---|---|---|---|---|
-| 2D (flat mono) | ✔ hardware decoder | ✔ | ✔ | ✔ |
-| 3D SBS / OU (flat) | ✘ | ✔ | ✔ | ✔ |
-| 180 mono | ✔ hardware decoder | ✔ | ✔ | ✔ |
-| 180 SBS / OU | ✘ | ✔ | ✔ | ✔ |
-| 360 mono | ✔ hardware decoder | ✔ | ✔ | ✔ |
-| 360 SBS / OU | ✘ | ✔ | ✔ | ✔ |
+| | Computer (Windows, Linux) | Headset (Quest, Pico) |
+|---|---|---|
+| All nine layouts | ✔ | ✔ |
+| Files | MP4, MOV, M4V, MKV, WebM, TS, M2TS, AVI, MPG, WMV, FLV, MXF, OGV | MP4, MOV, M4V, MKV, WebM, TS, OGV |
+| H.264 | ✔ | ✔ safe up to 4096 × 2048 at 60 pictures a second |
+| H.265 (HEVC) | ✔ | ✔ for larger pictures, on a Quest 3 up to 8192 × 4096 at 60 |
+| VP9 | ✔ | ✔ |
+| AV1 | ✔ | Quest 3 only |
+| ProRes, MPEG-4, Theora … | ✔ | `.ogv` (Theora) only |
+| HDR (HDR10, HLG) | plays, without tone mapping: pale colours | as the headset's decoder shows it |
+| Sound | AAC, MP3, Opus, Vorbis, AC-3, PCM … as stereo | what Android plays, as stereo |
 
-"PC" means the Windows and Linux builds, which contain the FFmpeg add-on (BUILDING.md). A PC
-build without it plays `.ogv` only.
+The headset figures come from Meta's documents and from other players; they were not measured with this
+one. The headset's decoder decides, and the player says so when it refuses a film.
 
-**A theatre with headsets and PCs:** every player plays the same file, so choose what all of them
-play: mono → `.mp4` (H.264); stereo → `.ogv`.
+**A theatre with headsets and computers** plays the same file on all of them: MP4 with H.264, or H.265 for
+large pictures. 3D films need no special format any more: `.ogv` was necessary up to 5Dx Player 5.1.
 
-### Headset: the hardware decoder (compositor backend)
+## How a film is played (`video_backend`)
 
-* Android with an OpenXR runtime that has `XR_KHR_android_surface_swapchain` (Meta Quest, Pico).
-  The OpenXR vendors add-on is in the APKs; on Quest it also sets the picture's orientation.
-* Codecs: whatever the headset's `MediaPlayer` decodes: H.264 High everywhere, H.265 (HEVC) on
-  Quest 3 and Pico 4. Audio AAC.
-* Mono only: the decoder draws into a surface of an OpenXR composition layer, which the headset
-  shows to both eyes. Stereo programmes therefore use `.ogv` on a headset.
+The player takes the first way that works, and tries the next one if a film does not open:
 
-### Godot's player (builtin backend): Theora everywhere, MP4 on a PC
+* **`ffmpeg`** - a computer. The FFmpeg program in the folder `ffmpeg/` beside the player (otherwise the
+  computer's own, or `ffmpeg_program`) decodes; the player draws the pictures and plays the sound. The film's
+  own size is kept; if the computer cannot keep up, the picture is made smaller step by step, down to 1280
+  wide, and the diagnostics (`F3`) say so. `hardware_decoding`: with `auto` the graphics card decodes large
+  H.265, VP9 and AV1 films (more than 4K at 40 pictures a second). A repeating film goes on without a gap.
+* **`texture`** - a headset. Android's MediaPlayer - the headset's hardware decoder - draws into a texture,
+  and the player shows each eye its part. Every layout.
+* **`compositor`** - a headset. The same decoder draws into a layer of the headset's own system (OpenXR). A
+  little sharper, but both eyes see the same: 2D films only. It is tried when `texture` fails.
+* **`builtin`** - everywhere. Godot's own decoder for Ogg Theora (`.ogv`), on the processor.
 
-* **Ogg Theora (`.ogv`)** is decoded by Godot itself, on the processor, on every platform. On a
-  standalone headset high resolutions cost frame rate; start with these sizes at 30 fps and check
-  drift and frame rate on the headset (diagnostics panel): 2560×1280 for 360 mono, 2048×2048 for
-  360 OU (1024 per eye), 3840×1080 for 3D SBS. Audio: Vorbis.
-* **MP4, MKV, WebM on a PC** go through the FFmpeg add-on (EIRTeam.FFmpeg), also on the processor
-  (several threads). Its FFmpeg is built with these decoders only:
-  * video **H.264**, **VP8**, **VP9**, MPEG-4 Part 2 - **not H.265 (HEVC) and not AV1**
-  * audio AAC, MP3, Vorbis, Opus
-  * containers MP4/MOV/M4V, Matroska (`.mkv`), WebM
-
-  A 4K (3840×1920) H.264 360 video at 30 fps needs a current 4-core processor or better; check
-  the diagnostics' drift and resyncs on the PC that will play it.
-* Every layout: the shader `video_projection.gdshader` shows each eye its half (`VIEW_INDEX`).
+`"video_backend": "compositor"` and so on in `config.json` allows only that one.
 
 ## Encoding
 
-FFmpeg (FOSS). Keep a constant frame rate; trim the start and the end exactly (every player and the
-motion profile use the programme's duration).
+FFmpeg does everything. Keep a constant frame rate, and use the exported film's exact file in the theatre: its
+motion file belongs to it.
 
-**MP4 (H.264): headsets (mono) and PCs (every layout)**
+**H.264, for every player** (up to 4096 × 2048)
 
 ```sh
 ffmpeg -i master.mov -c:v libx264 -profile:v high -preset slow -crf 18 -pix_fmt yuv420p \
-       -g 60 -movflags +faststart -c:a aac -b:a 192k programme.mp4
+       -g 60 -movflags +faststart -c:a aac -b:a 192k film.mp4
 ```
 
-H.265 gives better quality per bit on Quest 3 / Pico 4, but **PCs cannot play it**: use it only in a
-theatre of headsets.
+**H.265, for large pictures** (5760 × 2880, 3840 × 3840 …)
 
 ```sh
 ffmpeg -i master.mov -c:v libx265 -preset slow -crf 20 -pix_fmt yuv420p -tag:v hvc1 \
-       -g 60 -movflags +faststart -c:a aac -b:a 192k programme.mp4
+       -g 60 -movflags +faststart -c:a aac -b:a 192k film.mp4
 ```
 
-**Ogg Theora: any layout on every player** (FFmpeg with libtheora and libvorbis:
-`ffmpeg -encoders | grep -E 'theora|vorbis'`)
+Good sizes for a headset: 3840 × 1920 (360 2D), 3840 × 3840 (360 over-under), 5760 × 2880 (180 side by side), at
+30 or 60 pictures a second and 25-60 Mbit/s. `-g 60` or less makes jumps quick. Put the layout into the name -
+`Reef_360_TB.mp4` - and every player shows it right.
+
+**Ogg Theora**, if nothing else can be used (the colour matrix must be Rec. 601, which Godot's decoder assumes):
 
 ```sh
-ffmpeg -i master_ou.mov -c:v libtheora -q:v 7 -g:v 64 -c:a libvorbis -q:a 6 programme_ou.ogv
-ffmpeg -i master_ou.mov -vf scale=2048:2048 -c:v libtheora -q:v 7 -g:v 64 -c:a libvorbis -q:a 6 programme_ou.ogv
+ffmpeg -i master.mov -vf "scale=out_color_matrix=bt601" -c:v libtheora -q:v 7 -g:v 64 \
+       -c:a libvorbis -q:a 6 film.ogv
 ```
-
-A short keyframe interval (`-g`) makes resynchronisation and joining late faster; do not go above
-128 for theatre programmes.
 
 ## The Control Server's check
 
-The Control Server of 5Dx Editor 5.1.0 allows `.mp4` and `.ogv` for mono programmes and only
-`.ogv` for stereo ones (`mono_containers`, `stereo_containers` in its `[content]` settings), because
-it plans for headsets. Stereo `.mp4` - which PCs could play - is therefore refused there, and
-`.mkv`/`.webm` too. For stereo, encode `.ogv`.
+The Control Server of 5Dx Editor 6.0.0 takes `.mp4` and `.ogv`, 2D and 3D (`mono_containers` and
+`stereo_containers` in its `[content]` settings). If players older than 6.0 are still in use, set
+`stereo_containers = ["ogv"]` there: they cannot play a 3D `.mp4` in a headset.
 
 ## Not supported
 
-* H.265 and AV1 on PCs; stereo MP4 on headsets.
-* Streaming (HLS/DASH/URLs): programmes are always stored on the player before they play.
-* EAC/cubemap and 6DoF video; fisheye *source* files as 180/360 (a domemaster file is shown as a
-  flat programme, as it is).
-* Ambisonic or head-tracked audio: the sound is stereo or mono, as decoded.
+* Streams and web addresses: a film is always a file on the device.
+* Cube maps, EAC, fisheye *source* films as 180/360, 6DoF films. (A domemaster file plays as a flat film.)
+* Head-tracked (ambisonic) sound: it plays as plain stereo. Subtitles.
+* Copy-protected films.

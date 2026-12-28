@@ -7,8 +7,8 @@ config_version=5
 [application]
 
 config/name="5Dx Player"
-config/description="Synchronised video player of 5Dx Editor's theatre: VR headsets, PC VR, screens and domes (protocol 5dx/1)."
-config/version="5.1.0"
+config/description="Plays flat, 180 and 360 degree films, 2D and 3D, in VR headsets and on computers - and, in a theatre of 5Dx Editor, in step with its platforms and effects (protocol 5dx/1)."
+config/version="6.0.0"
 run/main_scene="res://scenes/main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="5DxPlayer"
@@ -65,4 +65,6 @@ openxr/reference_space=0
 openxr/form_factor=0
 openxr/view_configuration=1
 openxr/submit_depth_buffer=false
+openxr/extensions/hand_tracking=true
+openxr/extensions/hand_interaction_profile=true
 shaders/enabled=true

@@ -1,11 +1,14 @@
 extends "res://tests/test_suite.gd"
-## Which backend plays which video where: a headset (hardware decoder for mono MP4, Ogg Theora for
-## the rest), a PC with the FFmpeg add-on (everything), a build without either; and the fisheye
-## picture of mode dome.
+## Which way of playing takes which film where: a PC with FFmpeg, a headset (its hardware decoder, drawn
+## by the player or by OpenXR), any device without either; and the fisheye picture of mode dome.
+
+const PC := {"ffmpeg": true, "android": false, "layers": false}
+const BARE_PC := {"ffmpeg": false, "android": false, "layers": false}
+const HEADSET := {"ffmpeg": false, "android": true, "layers": true}
 
 
-func cleanup() -> void:
-	VideoFormat.ffmpeg_available = false
+func _ways(with: Dictionary, projection: String, stereo: String, container: String, chosen: String = "auto") -> Array:
+	return VideoFormat.candidates(chosen, projection, stereo, container, with)["backends"]
 
 
 func test_nine_layouts() -> void:
@@ -15,59 +18,51 @@ func test_nine_layouts() -> void:
 	check_eq(labels.size(), 9, "nine layouts")
 	for want in ["2D", "3D SBS", "3D OU", "180 mono", "180 SBS", "180 OU", "360 mono", "360 SBS", "360 OU"]:
 		check(want in labels, "layout %s" % want)
+	check_eq(VideoFormat.words("360", "ou"), "360° · 3D over-under", "a layout in words")
 
 
-func test_builtin_plays_all_layouts_from_ogv() -> void:
-	VideoFormat.ffmpeg_available = false
+func test_a_pc_plays_every_film_with_ffmpeg() -> void:
 	for layout in VideoFormat.all_layouts():
-		var c := VideoFormat.choose_backend("auto", layout["projection"], layout["stereo"], "ogv", true)
-		check_eq(c["backend"], "builtin", "%s .ogv -> builtin" % layout["label"])
-	check_eq(VideoFormat.builtin_containers(), ["ogv"], "without the FFmpeg add-on: .ogv only")
+		for container in ["mp4", "mkv", "webm", "ts", "avi"]:
+			check_eq(_ways(PC, layout["projection"], layout["stereo"], container), ["ffmpeg"],
+				"%s .%s on a PC" % [layout["label"], container])
+		check_eq(_ways(PC, layout["projection"], layout["stereo"], "ogv"), ["ffmpeg", "builtin"],
+			"%s .ogv: FFmpeg, else Godot's own decoder" % layout["label"])
+	check("mp4" in VideoFormat.containers(PC) and "ogv" in VideoFormat.containers(PC), "what it tells the server")
 
 
-func test_a_headset_plays_mono_mp4_with_its_hardware_decoder() -> void:
-	VideoFormat.ffmpeg_available = false
+func test_a_headset_plays_3d_mp4_too() -> void:
 	for layout in VideoFormat.all_layouts():
-		var c := VideoFormat.choose_backend("auto", layout["projection"], layout["stereo"], "mp4", true)
+		var ways := _ways(HEADSET, layout["projection"], layout["stereo"], "mp4")
 		if layout["stereo"] == "mono":
-			check_eq(c["backend"], "compositor", "%s .mp4 -> compositor" % layout["label"])
+			check_eq(ways, ["texture", "compositor"], "%s .mp4: drawn by the player, else by OpenXR" % layout["label"])
 		else:
-			check_eq(c["backend"], "", "%s .mp4 is refused on a headset" % layout["label"])
-			check(str(c["reason"]).contains(".ogv"), "explains the fix: %s" % c["reason"])
-	var forced := VideoFormat.choose_backend("builtin", "flat", "mono", "mp4", true)
-	check_eq(forced["backend"], "", "builtin without the add-on cannot decode mp4")
-	check(str(forced["reason"]).contains("Ogg Theora"), "and says what it plays")
+			check_eq(ways, ["texture"], "%s .mp4: each eye gets its own half" % layout["label"])
+		check_eq(_ways(HEADSET, layout["projection"], layout["stereo"], "ogv"), ["builtin"], "%s .ogv" % layout["label"])
+	var avi := VideoFormat.candidates("auto", "flat", "mono", "avi", HEADSET)
+	check_eq(avi["backends"], [], "Android does not open .avi")
+	check(str(avi["reason"]).contains(".mp4"), "and the player says what it does open: %s" % avi["reason"])
 
 
-func test_a_pc_plays_everything_with_the_ffmpeg_add_on() -> void:
-	VideoFormat.ffmpeg_available = true
-	check_eq(VideoFormat.builtin_containers(), ["ogv", "mp4", "mkv", "webm"], "the containers it plays")
-	for layout in VideoFormat.all_layouts():
-		for container in ["mp4", "mkv", "webm", "ogv"]:
-			var c := VideoFormat.choose_backend("auto", layout["projection"], layout["stereo"], container, false)
-			check_eq(c["backend"], "builtin", "%s .%s on a PC -> builtin" % [layout["label"], container])
-	var mp4 := VideoFormat.choose_backend("auto", "360", "sbs", "mp4", false)
-	check(str(mp4["reason"]).contains("FFmpeg add-on"), "through the add-on: %s" % mp4["reason"])
-	var ogv := VideoFormat.choose_backend("auto", "360", "sbs", "ogv", false)
-	check(str(ogv["reason"]).contains("Ogg Theora"), "Theora stays Godot's own: %s" % ogv["reason"])
-	var avi := VideoFormat.choose_backend("auto", "flat", "mono", "avi", false)
-	check_eq(avi["backend"], "", "not every container")
+func test_a_pc_without_ffmpeg_says_what_is_missing() -> void:
+	var mp4 := VideoFormat.candidates("auto", "flat", "mono", "mp4", BARE_PC)
+	check_eq(mp4["backends"], [], "nothing decodes .mp4")
+	check(str(mp4["reason"]).contains("FFmpeg program"), "names what is missing: %s" % mp4["reason"])
+	check_eq(_ways(BARE_PC, "360", "sbs", "ogv"), ["builtin"], ".ogv plays everywhere")
+	check_eq(VideoFormat.containers(BARE_PC), ["ogv"], "and only that is told to the server")
 
 
-func test_a_pc_without_the_add_on_says_what_is_missing() -> void:
-	VideoFormat.ffmpeg_available = false
-	var c := VideoFormat.choose_backend("auto", "flat", "mono", "mp4", false)
-	check_eq(c["backend"], "", "no decoder for .mp4")
-	check(str(c["reason"]).contains("FFmpeg add-on"), "names the add-on: %s" % c["reason"])
-	check(str(c["reason"]).contains(".ogv"), "and what plays everywhere")
-	var forced := VideoFormat.choose_backend("compositor", "flat", "mono", "mp4", false)
-	check_eq(forced["backend"], "", "no hardware decoder on a PC")
+func test_one_way_can_be_chosen() -> void:
+	check_eq(_ways(HEADSET, "360", "mono", "mp4", "compositor"), ["compositor"], "only that one is tried")
+	var wrong := VideoFormat.candidates("compositor", "360", "sbs", "mp4", HEADSET)
+	check_eq(wrong["backends"], [], "an OpenXR layer shows both eyes the same: no 3D")
+	check(str(wrong["reason"]).contains("video_backend"), "names the setting: %s" % wrong["reason"])
+	check_eq(VideoFormat.candidates("auto", "cube", "mono", "mp4", PC)["backends"], [], "an unknown layout")
 
 
 func test_container_and_aspect() -> void:
 	check_eq(VideoFormat.container_of({"video": {"container": "", "filename": "a.MOV"}}), "mp4", "mov is mp4")
 	check_eq(VideoFormat.container_of({"video": {"container": "ogv"}}), "ogv", "server value")
-	check(VideoFormat.needs_ffmpeg("mp4") and not VideoFormat.needs_ffmpeg("ogv"), "which need the add-on")
 	check_near(VideoFormat.eye_aspect("sbs", 3840, 1080, 0.0), 16.0 / 9.0, 1e-6, "full SBS")
 	check_near(VideoFormat.eye_aspect("sbs", 1920, 1080, 0.0), 16.0 / 9.0, 1e-6, "half SBS")
 	check_near(VideoFormat.eye_aspect("ou", 1920, 2160, 0.0), 16.0 / 9.0, 1e-6, "full OU")

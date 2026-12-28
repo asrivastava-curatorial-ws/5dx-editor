@@ -22,12 +22,53 @@ func test_rejects_unknown_and_wrong_types() -> void:
 	check_near(cfg.volume, 1.0, 1e-9, "volume unchanged")
 
 
-func test_validate_reports_missing_key_and_bad_id() -> void:
+func test_validate_reports_a_bad_id_and_address() -> void:
 	var cfg := AppConfig.new()
+	check(cfg.validate(), "nothing given: a player for the films of this device")
+	check(not cfg.has_theatre(), "and no theatre")
+	cfg.device_key = "k"
 	cfg.client_id = "VR 01"
 	cfg.server_url = "http://x"
 	check(not cfg.validate(), "invalid")
-	check_eq(cfg.errors.size(), 3, "id, url and key errors")
+	check_eq(cfg.errors.size(), 2, "id and url errors")
+
+
+func test_joining_and_leaving_a_theatre_writes_config_json() -> void:
+	var cfg := AppConfig.new()
+	cfg.config_dir = temp_dir("join")
+	var path := cfg.join_path()
+	check_eq(cfg.save_theatre("VR-03", "ws://192.168.10.2:8080/ws/v1/device", "abc123"), "", "written")
+	check(cfg.has_theatre(), "in a theatre")
+	var again := AppConfig.new()
+	check(again.load_file(path) and again.validate(), "the file is a valid config.json")
+	check_eq([again.client_id, again.device_key], ["VR-03", "abc123"], "with name and key")
+	check_eq(cfg.save_theatre("VR-01", AppConfig.new().server_url, ""), "", "left")
+	check(not cfg.has_theatre() and not FileAccess.file_exists(path), "nothing is left of it")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string('{"mode": "flat", "volume": 0.5, "_comment": "mine"}')
+	file.close()
+	cfg.save_theatre("VR-04", "ws://10.0.0.5:8080/ws/v1/device", "k")
+	cfg.save_theatre("VR-01", AppConfig.new().server_url, "")
+	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	check_eq(kept, {"mode": "flat", "volume": 0.5, "_comment": "mine"}, "what else stood there stays")
+
+
+func test_what_the_viewer_sets_gives_way_to_config_json() -> void:
+	var file := temp_dir("settings").path_join("settings.json")
+	var settings := UserSettings.load_from(file)
+	check(settings.on("resume") and not settings.on("only_watch"), "the defaults")
+	settings.put("flat_screen_width_m", 7.5)
+	settings.put("max_picture_width", 4096.0)
+	settings.put("no_such_setting", 1)
+	settings.save_if_needed()
+	var later := UserSettings.load_from(file)
+	check_near(later.number("flat_screen_width_m"), 7.5, 1e-9, "kept in its file")
+	check_eq(typeof(later.get_value("max_picture_width")), TYPE_INT, "whole numbers stay whole")
+	var cfg := AppConfig.new()
+	cfg.apply({"max_picture_width": 2048})
+	later.apply_to(cfg)
+	check_eq(cfg.max_picture_width, 2048, "config.json comes first")
+	check_near(cfg.flat_screen_width_m, 7.5, 1e-9, "the rest is the viewer's")
 
 
 func test_parse_args_and_wss() -> void:
@@ -113,7 +154,7 @@ func test_command_line() -> void:
 
 func test_extra_scene_and_what_the_screen_says() -> void:
 	var cfg := AppConfig.new()
-	check(cfg.problem().begins_with("No config.json found"), "a player without its file says so")
+	check_eq(cfg.problem(), "", "a player without a config.json has nothing to complain about")
 	cfg.device_key = "k"
 	cfg.extra_scene = "user://mine.tscn"
 	cfg.validate()

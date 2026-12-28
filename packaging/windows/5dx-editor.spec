@@ -4,7 +4,8 @@
 #     dist\5Dx-Editor\5Dx Editor.exe     the Editor's window
 #     dist\5Dx-Editor\5dx.exe            the command line (5dx play run ..., 5dx live ...)
 #
-#   python -m pip install ".[all]" "pyinstaller>=6.6,<7"
+#   python -m pip install -c packaging/appimage/requirements.lock ".[all]"
+#   python -m pip install "pyinstaller>=6.6,<7"
 #   pyinstaller --noconfirm --clean packaging\windows\5dx-editor.spec
 #
 # Scene detection needs two model files (docs/APPIMAGE.md, "Scene models"). Build them with
@@ -26,7 +27,7 @@ OURS = ["fivedx_studio", "fivedx_extractor", "fivedx_fx", "fivedx_motion", "five
 datas = []
 hidden = []
 for package in OURS:
-    # fonts, profiles, the fixture library, the pages of the stream server and of the hub, the Godot add-on
+    # fonts, icons, profiles, the fixture library, the pages of the stream server and of the hub, the Godot add-on
     datas += collect_data_files(package, include_py_files=False)
     hidden += collect_submodules(package)       # every part is imported only when its command is used
 hidden += collect_submodules("websockets")      # (it imports its own parts by name at run time)

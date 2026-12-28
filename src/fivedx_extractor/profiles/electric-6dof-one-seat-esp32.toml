@@ -1,0 +1,87 @@
+# One person on six electric actuators with 150 mm stroke.
+# Board:     WT32-ETH01 with 0-10 V outputs.  Firmware: -e wt32-eth01-analog with your FIVEDX_STROKE_UM (150000) and FIVEDX_PARK_UM
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform electric-6dof-one-seat-esp32.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "One-seat hexapod, 150 mm"
+actuator = "electric"
+control = "position"
+driver = "esp32"
+address = "udp://192.168.10.101:47000"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [0.44316, 0.07814, 0.00000],
+  [-0.15391, 0.42286, 0.00000],
+  [-0.28925, 0.34472, 0.00000],
+  [-0.28925, -0.34472, 0.00000],
+  [-0.15391, -0.42286, 0.00000],
+  [0.44316, -0.07814, 0.00000],
+]
+platform_joints = [
+  [0.23140, 0.27578, 0.00000],
+  [0.12313, 0.33829, 0.00000],
+  [-0.35453, 0.06251, 0.00000],
+  [-0.35453, -0.06251, 0.00000],
+  [0.12313, -0.33829, 0.00000],
+  [0.23140, -0.27578, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.43786]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.5500]   # the point rotations are made about
+
+[actuators]
+min_length = 0.450               # pin to pin, fully retracted (m)
+max_length = 0.600               # fully extended: 150 mm stroke
+max_velocity = 0.3
+max_acceleration = 5
+soft_margin = 0.004
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.065, 0.065]
+sway  = [-0.064, 0.064]
+heave = [-0.045, 0.045]
+roll  = [-0.081, 0.081]
+pitch = [-0.088, 0.088]
+yaw   = [-0.17, 0.17]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.34
+sway  = 0.33
+heave = 0.21
+roll  = 0.41
+pitch = 0.45
+yaw   = 0.9
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 3.9
+sway  = 3.8
+heave = 2.7
+roll  = 4.8
+pitch = 5.2
+yaw   = 10
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 39
+sway  = 38
+heave = 27
+roll  = 48
+pitch = 52
+yaw   = 100
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.032, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

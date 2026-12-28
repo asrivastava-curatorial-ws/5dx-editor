@@ -1,0 +1,90 @@
+# Six RC linear servos with 50 mm stroke (Actuonix L12-R class). They are slow, so most of a programme gets smaller.
+# A model or a small camera, never a person.
+# Board:     Arduino UNO.  Firmware: -e uno-servo with build_flags = ${arduino.build_flags} -D FIVEDX_ROTARY=0
+#            -D FIVEDX_SERVO_MIN_US=1000 -D FIVEDX_SERVO_MAX_US=2000
+#            '-D FIVEDX_STROKE_UM={50000,50000,50000,50000,50000,50000}' '-D FIVEDX_PARK_UM={25000,25000,25000,25000,25000,25000}'
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform servo-6dof-linear-arduino.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Six RC linear servos, 50 mm"
+actuator = "electric"
+control = "position"
+driver = "esp32"
+address = "serial:///dev/ttyACM0?board=arduino"   # Windows: "serial://COM3?board=arduino"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [0.08803, 0.01871, 0.00000],
+  [-0.02781, 0.08560, 0.00000],
+  [-0.06022, 0.06688, 0.00000],
+  [-0.06022, -0.06688, 0.00000],
+  [-0.02781, -0.08560, 0.00000],
+  [0.08803, -0.01871, 0.00000],
+]
+platform_joints = [
+  [0.04684, 0.05202, 0.00000],
+  [0.02163, 0.06657, 0.00000],
+  [-0.06847, 0.01455, 0.00000],
+  [-0.06847, -0.01455, 0.00000],
+  [0.02163, -0.06657, 0.00000],
+  [0.04684, -0.05202, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.11542]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0200]   # the point rotations are made about
+
+[actuators]
+min_length = 0.102               # pin to pin, fully retracted (m)
+max_length = 0.152               # fully extended: 50 mm stroke
+max_velocity = 0.022
+max_acceleration = 0.4
+soft_margin = 0.002
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.024, 0.024]
+sway  = [-0.023, 0.023]
+heave = [-0.013, 0.013]
+roll  = [-0.2, 0.2]
+pitch = [-0.19, 0.19]
+yaw   = [-0.26, 0.26]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.033
+sway  = 0.032
+heave = 0.014
+roll  = 0.22
+pitch = 0.2
+yaw   = 0.45
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 0.61
+sway  = 0.58
+heave = 0.26
+roll  = 4.1
+pitch = 3.7
+yaw   = 8.2
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 8.5
+sway  = 8.1
+heave = 3.6
+roll  = 57
+pitch = 51
+yaw   = 110
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, 0, 0.0, 0.0, 0.0]
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "auto"

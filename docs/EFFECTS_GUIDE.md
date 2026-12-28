@@ -6,7 +6,7 @@ sound), the limits, commissioning, and the safety of effect devices.
 For making programmes see [USER_GUIDE.md](USER_GUIDE.md); for the file format
 [EFFECTS_FORMAT.md](EFFECTS_FORMAT.md).
 
-Effects are optional. A show PC without an `[effects]` section plays motion only.
+Effects are optional. A theatre without a venue patch plays motion only.
 
 ## 1. How it fits together
 
@@ -41,7 +41,7 @@ At show time the show service evaluates the patch 40 times per second:
 5dx fx check-patch patch.toml --platforms PLATFORM-01,PLATFORM-02
 ```
 
-The Editor's venue window (*Live ▸ Venue…*) makes and changes the same file with forms, takes
+The Editor's *Venue* page makes and changes the same file with forms, takes
 real devices from the fixture library and shows the result with the film; on the command line
 `5dx fx fixtures entry <device> --effect fog --patch patch.toml` appends a device of the
 library to a patch ([VENUE.md](VENUE.md)).
@@ -59,13 +59,17 @@ output sacn, 40 frames/s -> multicast
   ...
 ```
 
-The show service uses it through the controller configuration:
+The theatre of the Editor uses it when it is chosen on the page *Theatre* under *Effects* (or with
+`5dx theatre effects patch.toml`): **Start the theatre** and **Play** then run the devices with the
+film ([CONTROL_SERVER.md](CONTROL_SERVER.md)). A show service of its own (INSTALL.md §4) uses it through the
+controller configuration:
 
 ```toml
 [effects]
 patch = "effects/patch.toml"          # relative to the controller configuration file
 enabled = true                        # false: keep everything configured, switch all effects off
 reference_platform = "PLATFORM-01"
+# off_file = "effects-off"            # while this file exists all effects are off, also during a show; motion goes on
 ```
 
 `5dx controller check-config -c controller.toml` prints the same table for the platforms of
@@ -211,7 +215,7 @@ Channels (`channels = [ { … }, { … } ]`), each with `offset` from the fixtur
 | `static` | a fixed `value` while the effect is active (`when = "always"`: permanently) | `value`, `when`, `off` |
 
 Every channel may carry a `name` (what the channel is on the device, "Fog output"); the
-venue window's DMX monitor shows it. A `rate` channel whose `hz_min` is above the fixture's flash-rate
+Venue page's DMX grid shows it. A `rate` channel whose `hz_min` is above the fixture's flash-rate
 limit earns a warning: the device cannot flash as slowly as the venue allows and would flash faster -
 use `flash = "software"` for it.
 
@@ -369,7 +373,7 @@ distance from the visitors and the room, and are for the venue to decide (sectio
 no activation limit at all.
 
 **While a programme is being made** the Editor checks it against these defaults (button
-**3 Check**, and by itself after every edit) and marks in red what they would cut — as soon as the
+**Check**, and by itself after every edit) and marks in red what they would cut — as soon as the
 venue's patch is loaded in the Editor, against that venue's limits instead. `5dx fx check`
 does the same on the command line.
 
@@ -388,7 +392,7 @@ With `flash = "fixture"` the software only sends level and (capped) rate; when a
 device flashes is the device's business, and it keeps flashing for as long as the level is held.
 
 Levels below 1 % count as off. A fixture held off by a limit is listed in the platform status on
-the Control Server (`effects.limited`), in the Editor's *Live* tab, and by `5dx fx play`.
+the Control Server (`effects.limited`), on the Editor's *Effects* page, and by `5dx fx play`.
 
 What a venue's limits do to a particular programme is shown before the show:
 
@@ -415,7 +419,8 @@ The service reads the patch when it starts: `sudo systemctl restart fivedx-motio
 ## 6. Bass and seat vibration
 
 Subwoofers and bass shakers are driven from a sound card or USB audio interface of the show PC,
-locked to the show timeline (the headsets keep their own audio).
+locked to the show timeline (the headsets keep their own audio). In the Editor: *Show ▸ Venue*, **Set up…** beside
+*Shakers*, with the outputs of this computer to choose from and **Try it** ([VENUE.md](VENUE.md) §1.1). In the file:
 
 ```toml
 [audio]
@@ -454,7 +459,7 @@ Shakers on the audio outputs of ESP32 boards are configured in `[output.esp32.au
 
 Do this with the room closed to visitors. Have the emergency stop within reach.
 
-`5dx fx ready --patch patch.toml` (or *Is the venue ready?…* in the Editor's venue window) is
+`5dx fx ready --patch patch.toml` (or *Is it ready?…* on the Editor's Venue page) is
 the short form of the first two steps for a venue on ESP32 boards, and the check before every
 opening: it asks every board, times its answers, and sees its DMX line go dark when the signal
 stops - without switching anything on ([VENUE.md](VENUE.md) §4). It does not replace step 3:
@@ -468,7 +473,7 @@ only a person in the room sees whether the right device did the right thing.
    and nothing else.
 3. **One device at a time**: `5dx fx fire <fixture> --patch patch.toml [--level 0.5] [--seconds 2]`
    (platform fixtures: `wind@PLATFORM-03`). Check that the right device at the right seat reacts.
-   The Editor's *Live* tab does the same with a button per fixture.
+   The Editor's *Effects* page does the same with a button per device.
 4. **Lead times**: fire each device and time how long it takes until a person in a seat notices
    it (fan: until the air arrives; fog: until it is visible from the seats; scent: until it is
    smelled). Enter that as `lead_s`.
@@ -487,9 +492,10 @@ only a person in the room sees whether the right device did the right thing.
    what it has; then steps 2 to 8 work as described (the monitor of step 2 is replaced by a DMX
    tester or the first device on the board's line). First power-on of a board:
    [ESP32_EFFECTS_LINK.md](ESP32_EFFECTS_LINK.md).
-9. **With the show service**: add `[effects]` to the controller configuration, restart, run
-   `5dx controller check-config`, play a programme from the Control Server with nobody in the
-   seats, then with staff. The platform details on the server show the effects state.
+9. **With the film**: on the page *Theatre* choose the patch under *Effects* and start the theatre (a show service
+   of its own: add `[effects]` to the controller configuration, restart, run `5dx controller check-config`). Play a
+   programme with nobody in the seats, then with staff. The card *Effects*, and the platform details on the server, say
+   how the effects stand.
 10. Write down the result: address table, limits, lead times, the date, who tested.
 
 The whole chain can be rehearsed on one PC without any device:

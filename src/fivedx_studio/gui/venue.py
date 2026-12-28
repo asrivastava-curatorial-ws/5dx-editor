@@ -1,4 +1,4 @@
-"""The venue window: the patch, the DMX that goes out, and the devices as stand-ins.
+"""The venue page: the patch, the DMX that goes out, and the devices as stand-ins.
 
 Left, the venue patch is made and changed here instead of in a text editor: the output, the ESP32
 boards (found on the network and given to platforms), the fixtures - generic ones, or real devices
@@ -24,25 +24,24 @@ from PySide6.QtGui import (
     QBrush,
     QCloseEvent,
     QColor,
+    QKeySequence,
     QMouseEvent,
     QPainter,
     QPainterPath,
     QPaintEvent,
     QPen,
     QResizeEvent,
+    QShortcut,
 )
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
-    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
-    QFileDialog,
     QFormLayout,
     QGridLayout,
-    QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -50,7 +49,6 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMenu,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -85,6 +83,31 @@ from fivedx_fx.patchfile import read_data, write_data
 from .. import PRODUCT_TITLE, __version__
 from ..live import LiveSession
 from . import theme
+from .boxes import Box
+from .files import open_file, save_file
+from .shakers import ShakersDialog, shaker_words
+from .tools import MenuButton
+from .widgets import (
+    BAD,
+    GOOD,
+    LIVE,
+    OFF,
+    Card,
+    Chip,
+    Elided,
+    FieldRow,
+    Header,
+    Switch,
+    Table,
+    button,
+    counted,
+    give_room,
+    hrow,
+    icon_button,
+    label,
+    ok_cancel,
+    vbox,
+)
 
 if TYPE_CHECKING:
     from .main_window import StudioWindow
@@ -130,7 +153,7 @@ class DmxGrid(QWidget):
         self.owners: dict[int, tuple[str, str, str]] = {}       # channel 1..512 -> (fixture, effect, name of the channel)
         self.title = ""
         self.setMouseTracking(True)
-        self.setMinimumSize(COLS * 15 + 34, ROWS * 15 + 2)
+        self.setMinimumSize(theme.px(COLS * 13 + 34), theme.px(ROWS * 11 + 2))
 
     def set_owners(self, owners: dict[int, tuple[str, str, str]], title: str) -> None:
         self.owners, self.title = owners, title
@@ -143,7 +166,7 @@ class DmxGrid(QWidget):
             self.update()
 
     def _cells(self) -> tuple[float, float, float]:
-        left = 32.0
+        left = float(theme.px(32))
         return left, (self.width() - left - 1) / COLS, (self.height() - 1) / ROWS
 
     def channel_at(self, x: float, y: float) -> int | None:
@@ -168,20 +191,25 @@ class DmxGrid(QWidget):
 
     def paintEvent(self, _event: QPaintEvent) -> None:
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor(theme.INSET))
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
         left, w, h = self._cells()
-        small = theme.font(max(6.0, min(8.0, h * 0.42)))
+        sheet = QPainterPath()
+        sheet.addRoundedRect(QRectF(left, 0, w * COLS, h * ROWS), theme.px(8), theme.px(8))
+        p.fillPath(sheet, QColor(theme.INSET))
+        small = theme.font(max(6.0, min(8.0, h * 0.42 / theme.SCALE)))
         p.setFont(small)
-        numbers = w >= 21 and h >= 13
+        numbers = w >= theme.px(21) and h >= theme.px(13)
         for row in range(ROWS):
             p.setPen(QColor(theme.FG_SUBTLE))
-            p.drawText(QRectF(0, row * h, left - 5, h), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, str(row * COLS + 1))
+            p.setClipping(False)
+            p.drawText(QRectF(0, row * h, left - 6, h), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, str(row * COLS + 1))
+            p.setClipPath(sheet)
             for col in range(COLS):
                 channel = row * COLS + col + 1
                 value = self.values[channel - 1]
                 owner = self.owners.get(channel)
                 cell = QRectF(left + col * w, row * h, w, h)
-                colour = QColor(effect_type(owner[1]).colour if owner is not None else theme.FG_MUTED)
+                colour = QColor(theme.ink(effect_type(owner[1]).colour) if owner is not None else theme.FG_MUTED)
                 if owner is not None:
                     tint = QColor(colour)
                     tint.setAlpha(46)
@@ -233,13 +261,14 @@ def draw_device(p: QPainter, box: QRectF, kind: str, level: float, rate_hz: floa
             p.drawEllipse(QPointF(cx + dx * r + drift, cy + dy * r), size * r, size * r * 0.8)
     elif kind == "strobe":
         lit = on and (rate_hz <= 0.0 or (phase % 1.0) < 0.3)
+        flash = QColor("#ffffff" if theme.SCHEME == "dark" else theme.ATTENTION)
         if lit:
-            p.setPen(QPen(QColor("#ffffff"), 2.0))
+            p.setPen(QPen(flash, 2.0))
             for ray in range(8):
                 a = ray * math.pi / 4.0
                 p.drawLine(QPointF(cx + math.cos(a) * r * 0.55, cy + math.sin(a) * r * 0.55),
                            QPointF(cx + math.cos(a) * r, cy + math.sin(a) * r))
-            p.setBrush(QBrush(_alpha(QColor("#ffffff"), 0.5 + 0.5 * level)))
+            p.setBrush(QBrush(_alpha(flash, 0.5 + 0.5 * level)))
             p.setPen(Qt.PenStyle.NoPen)
         p.drawEllipse(QPointF(cx, cy), r * 0.42, r * 0.42)
     elif kind in ("drops", "rain", "snow", "bubbles"):
@@ -343,7 +372,6 @@ class DeviceTiles(QWidget):
     def paintEvent(self, _event: QPaintEvent) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.fillRect(self.rect(), QColor(theme.CANVAS))
         if not self.rows:
             p.setPen(QColor(theme.FG_SUBTLE))
             p.setFont(theme.font(9.5))
@@ -351,10 +379,10 @@ class DeviceTiles(QWidget):
         for k, row in enumerate(self.rows):
             box = self.tile(k)
             level, held = float(row["level"]), str(row.get("limit") or "")
-            colour = QColor(effect_type(row["effect"]).colour)
-            p.setPen(QPen(QColor(theme.DANGER) if held else colour if level > 0.004 else QColor(theme.BORDER), 1.2))
-            p.setBrush(QBrush(QColor(theme.SUBTLE)))
-            p.drawRoundedRect(box, 6, 6)
+            colour = QColor(theme.ink(effect_type(row["effect"]).colour))
+            p.setPen(QPen(QColor(theme.DANGER) if held else colour, 1.4) if held or level > 0.004 else Qt.PenStyle.NoPen)
+            p.setBrush(QBrush(QColor(theme.CANVAS)))
+            p.drawRoundedRect(box, 9, 9)
             p.save()
             p.setClipRect(QRectF(box.left() + 6, box.top() + 22, 60, 60))
             draw_device(p, QRectF(box.left() + 8, box.top() + 24, 56, 56), kind_of(row["effect"]), level, float(row["rate_hz"]),
@@ -443,8 +471,8 @@ class FixtureDialog(QDialog):
         self.in_match = QLineEdit(", ".join(f"{k}={v:g}" for k, v in (entry.get("match") or {}).items()))
         self.in_match.setPlaceholderText("e.g. slot=2: only cues with this cartridge number")
         where = QHBoxLayout()
-        for label, widget in (("Universe", self.in_universe), ("Address", self.in_address), ("Step per platform", self.in_step)):
-            where.addWidget(QLabel(label))
+        for text, widget in (("Universe", self.in_universe), ("Address", self.in_address), ("Step per platform", self.in_step)):
+            where.addWidget(QLabel(text))
             where.addWidget(widget)
         where.addStretch(1)
         form.addRow("Name (id)", self.in_id)
@@ -459,7 +487,7 @@ class FixtureDialog(QDialog):
 
         self.channels = QTableWidget(0, len(CHANNEL_COLUMNS))
         head = QHBoxLayout()
-        head.addWidget(QLabel("<b>Channels</b>  what each DMX channel of the device gets"))
+        head.addWidget(QLabel("<b>Channels</b>&nbsp; what each DMX channel of the device gets"))
         head.addStretch(1)
         self.in_profile = QComboBox()
         self.in_profile.addItem("Start again from…", "")
@@ -483,7 +511,7 @@ class FixtureDialog(QDialog):
         for column in (2, 8):                          # the two columns with a choice: wide enough for its words
             self.channels.horizontalHeader().setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
             self.channels.setColumnWidth(column, 104)
-        self.channels.setMinimumHeight(170)
+        self.channels.setMinimumHeight(theme.px(170))
         self.channels.setToolTip(
             "+       the channel's place after the address (0 = the address itself)\n"
             "level   follows the effect: Off while it is off, Min at the smallest level, Max at full\n"
@@ -495,15 +523,15 @@ class FixtureDialog(QDialog):
         for channel in raw:
             self._add_channel(channel)
 
-        lay.addWidget(QLabel("<b>Limits</b>  empty = the default for this kind of effect (shown in grey)"))
+        lay.addWidget(QLabel("<b>Limits</b>&nbsp; empty = the default for this kind of effect (shown in grey)"))
         grid = QGridLayout()
         self.limits: dict[str, QLineEdit] = {}
         own = entry.get("limits") or {}
-        for k, (key, label) in enumerate(LIMIT_FIELDS):
+        for k, (key, text) in enumerate(LIMIT_FIELDS):
             box = QLineEdit("" if key not in own else f"{own[key]:g}")
-            box.setMaximumWidth(90)
+            box.setMaximumWidth(theme.px(90))
             self.limits[key] = box
-            grid.addWidget(QLabel(label), k // 3, (k % 3) * 2)
+            grid.addWidget(QLabel(text), k // 3, (k % 3) * 2)
             grid.addWidget(box, k // 3, (k % 3) * 2 + 1)
         lay.addLayout(grid)
         self.in_effect.currentTextChanged.connect(self._defaults)
@@ -512,10 +540,7 @@ class FixtureDialog(QDialog):
         self.message.setWordWrap(True)
         self.message.setObjectName("warning")
         lay.addWidget(self.message)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        lay.addWidget(buttons)
+        lay.addWidget(ok_cancel(self))
         self.resize(860, 640)
         theme.adopt(self)
 
@@ -610,7 +635,7 @@ class FixtureDialog(QDialog):
                 channel["name"] = self._cell(row, 1)
             channels.append(channel)
         out["channels"] = channels
-        limits = {key: float(_number(box.text(), label)) for (key, label), box in zip(LIMIT_FIELDS, self.limits.values(), strict=True)
+        limits = {key: float(_number(box.text(), text)) for (key, text), box in zip(LIMIT_FIELDS, self.limits.values(), strict=True)
                   if box.text().strip()}
         if limits:
             out["limits"] = limits
@@ -672,10 +697,8 @@ class LibraryDialog(QDialog):
         form.addRow("Output of a pack", self.in_output)
         self.preview = QPlainTextEdit()
         self.preview.setReadOnly(True)
-        self.preview.setFont(theme.font(8.5))
-        self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        self.buttons.accepted.connect(self.accept)
-        self.buttons.rejected.connect(self.reject)
+        self.preview.setObjectName("code")
+        self.buttons = ok_cancel(self, "Add it")
         note = QLabel('From the <a href="https://open-fixture-library.org">Open Fixture Library</a> (MIT licence). '
                       "A device that is missing: describe it with the library's online Fixture Editor and add the file with "
                       "<code>5dx fx fixtures library --add</code>.")
@@ -706,7 +729,7 @@ class LibraryDialog(QDialog):
             item = QListWidgetItem(f"{e.title}   ·   {', '.join(e.categories)}")
             item.setData(Qt.ItemDataRole.UserRole, e.key)
             self.results.addItem(item)
-        self.count.setText(f"{len(found)} device(s)" + (" - the first 400 are shown: type more" if len(found) > 400 else ""))
+        self.count.setText(counted(len(found), "device") + (" - the first 400 are shown: type more" if len(found) > 400 else ""))
 
     def choose(self, key: str = "") -> None:
         from fivedx_fx.fixtures import FixtureError
@@ -776,6 +799,7 @@ class ReadyDialog(QDialog):
         self.report: Any = None
         self.setWindowTitle("Is the venue ready?")
         lay = QVBoxLayout(self)
+        give_room(self)
         form = QFormLayout()
         self.in_server = QLineEdit()
         self.in_server.setPlaceholderText("http://192.168.10.2:8080  (empty: the Control Server is not asked)")
@@ -783,9 +807,9 @@ class ReadyDialog(QDialog):
         self.in_user.setPlaceholderText("a viewer account will do: lists headsets and platform controllers")
         self.in_password = QLineEdit()
         self.in_password.setEchoMode(QLineEdit.EchoMode.Password)
-        self.chk_signal = QCheckBox("Test that the ESP32 boards go dark when the signal stops (sends the frame of a venue at rest)")
+        self.chk_signal = Switch("Test that the ESP32 boards go dark when the signal stops (sends the frame of a venue at rest)")
         self.chk_signal.setChecked(True)
-        self.chk_programme = QCheckBox("Check the open programme against this venue")
+        self.chk_programme = Switch("Check the open programme against this venue")
         self.chk_programme.setChecked(True)
         form.addRow("Control Server", self.in_server)
         form.addRow("User", self.in_user)
@@ -795,7 +819,6 @@ class ReadyDialog(QDialog):
         lay.addWidget(self.chk_programme)
         self.text = QTextEdit()
         self.text.setReadOnly(True)
-        self.text.setFont(theme.font(9.0))
         self.text.setPlaceholderText("Nothing is switched on by this check.")
         lay.addWidget(self.text, 1)
         row = QHBoxLayout()
@@ -877,7 +900,7 @@ class ReadyDialog(QDialog):
     def save(self) -> None:
         if self.report is None:
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Save the report", "venue-check.txt", "Text (*.txt)")
+        path = save_file(self, "Save the report", "venue-check.txt", "Text (*.txt)")
         if path:
             Path(path).write_text("\n".join(self.report.lines()) + "\n", encoding="utf-8")
 
@@ -907,6 +930,8 @@ class VenueWindow(QWidget):
         self.found: dict[str, Any] = {}
         self.ask_library = self._ask_library
         self.ask_fixture = self._ask_fixture
+        self.ask_shakers = self._ask_shakers
+        self.setObjectName("window")
         self._build()
         theme.adopt(self)
         self._restart = QTimer(self)
@@ -930,195 +955,170 @@ class VenueWindow(QWidget):
     # ------------------------------------------------------------------ building
     def _build(self) -> None:
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(10, 10, 10, 10)
-        bar = QHBoxLayout()
-        for text, slot in (("New", self.new), ("Open…", self.open_dialog)):
-            button = QPushButton(text)
-            button.clicked.connect(slot)
-            bar.addWidget(button)
-        self.btn_save = QPushButton("Save")
-        self.btn_save.setObjectName("primary")
-        self.btn_save.setToolTip("Write the patch file and use it in the Editor (limits check, LIVE)")
-        self.btn_save.clicked.connect(self.save)
-        bar.addWidget(self.btn_save)
-        save_as = QPushButton("Save as…")
-        save_as.clicked.connect(self.save_as)
-        bar.addWidget(save_as)
-        self.lbl_file = QLabel("")
-        bar.addWidget(self.lbl_file, 1)
-        self.lbl_state = QLabel("")
-        bar.addWidget(self.lbl_state)
-        ready = QPushButton("Is the venue ready?…")
-        ready.clicked.connect(self.show_ready)
-        bar.addWidget(ready)
-        outer.addLayout(bar)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        self.head = Header("Venue")
+        self.lbl_file = self.head.subtitle
+        self.lbl_state = Chip("", OFF)
+        self.btn_more = MenuButton("More", self._fill_more, "Address list, DMX that arrives here, boards, sound outputs, examples, the file as text", self)
+        self.btn_save = button("Save", self.save, "save", "primary", "Write the patch file and use it in the Editor (limits check, Live)")
+        self.head.add(self.lbl_state, self.btn_more, button("Is it ready?…", self.show_ready, "shield-check", tip="Is the venue ready? Patch, boards, programme and sound in one check"),
+                      icon_button("file-plus", self.new, "New patch"), icon_button("folder-open", self.open_dialog, "Open a patch…"),
+                      icon_button("copy", self.save_as, "Save as…"), self.btn_save)
+        outer.addWidget(self.head)
         split = QSplitter(Qt.Orientation.Horizontal)
+        split.setContentsMargins(theme.px(14), 0, theme.px(14), theme.px(14))
+        split.setChildrenCollapsible(False)
         split.addWidget(self._patch_side())
         split.addWidget(self._show_side())
         split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
-        split.setSizes([640, 760])
+        split.setSizes([theme.px(560), theme.px(800)])
         outer.addWidget(split, 1)
+        keep = QShortcut(QKeySequence.StandardKey.Save, self)
+        keep.activated.connect(self.save)
 
     def _patch_side(self) -> QWidget:
-        inner = QWidget()
-        lay = QVBoxLayout(inner)
-        lay.setContentsMargins(0, 0, 8, 0)
-        out = QGroupBox("Output")
-        form = QFormLayout(out)
+        column = QWidget()
+        lay = QVBoxLayout(column)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(theme.px(10))
+        lay.addWidget(self._output_card())
+        lay.addWidget(self._devices_card(), 1)
+        out = QScrollArea()                      # a low window rolls the column instead of squeezing its fields
+        out.setWidgetResizable(True)
+        out.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        out.setWidget(column)
+        out.setMinimumWidth(max(theme.px(440), column.minimumSizeHint().width() + theme.px(14)))      # with room for its bar
+        return out
+
+    def _output_card(self) -> QWidget:
+        """How the DMX leaves this computer."""
+        out = Card("Output", spacing=10)
         self.in_protocol = QComboBox()
-        for key, label in PROTOCOLS:
-            self.in_protocol.addItem(label, key)
+        for key, text in PROTOCOLS:
+            self.in_protocol.addItem(text, key)
         self.in_protocol.currentIndexChanged.connect(self._output_edited)
-        form.addRow("DMX goes out", self.in_protocol)
+        out.add(FieldRow("DMX goes out", self.in_protocol, width=300))
         self.stack = QStackedWidget()
-        self.stack.addWidget(QLabel("The patch is only checked and simulated; nothing is sent."))
+        self.stack.addWidget(label("The patch is only checked and simulated; nothing is sent.", "hint", wrap=True))
+
+        def page(*items: QWidget | QHBoxLayout) -> None:
+            sheet = QWidget()
+            sheet.setLayout(vbox(*items, spacing=9))
+            self.stack.addWidget(sheet)
         # sACN
-        page = QWidget()
-        f = QFormLayout(page)
-        f.setContentsMargins(0, 0, 0, 0)
-        self.in_multicast = QCheckBox("Multicast (the usual way)")
+        self.in_multicast = Switch("Multicast (the usual way)")
         self.in_unicast = QLineEdit()
-        self.in_unicast.setPlaceholderText("and / or to these addresses, comma separated")
+        self.in_unicast.setPlaceholderText("addresses, comma separated")
         self.in_sacn_if = QLineEdit()
-        self.in_sacn_if.setPlaceholderText("this PC's address on the DMX network (empty: the default interface)")
-        f.addRow(self.in_multicast)
-        f.addRow("Unicast to", self.in_unicast)
-        f.addRow("Interface", self.in_sacn_if)
-        self.stack.addWidget(page)
+        self.in_sacn_if.setPlaceholderText("empty: the default interface")
+        page(self.in_multicast, FieldRow("Also, or only, to", self.in_unicast, "Unicast: and / or to these addresses, comma separated", 260),
+             FieldRow("This PC on that network", self.in_sacn_if, "This PC's address on the DMX network (empty: the default interface)", 260))
         # Art-Net
-        page = QWidget()
-        f = QFormLayout(page)
-        f.setContentsMargins(0, 0, 0, 0)
         self.in_targets = QLineEdit()
-        self.in_targets.setPlaceholderText("255.255.255.255 (everyone) or the nodes' addresses, comma separated")
+        self.in_targets.setPlaceholderText("255.255.255.255 (everyone), or addresses")
         self.in_base = QSpinBox()
         self.in_base.setRange(0, 32767)
-        self.in_base.setToolTip("Art-Net counts universes from 0: universe 1 of the patch is sent as this number")
-        f.addRow("Send to", self.in_targets)
-        f.addRow("Universe 1 is Art-Net", self.in_base)
-        self.stack.addWidget(page)
+        page(FieldRow("Send to", self.in_targets, "255.255.255.255 (everyone) or the nodes' addresses, comma separated", 300),
+             FieldRow("Universe 1 is Art-Net", self.in_base, "Art-Net counts universes from 0: universe 1 of the patch is sent as this number"))
         # USB
-        page = QWidget()
-        f = QFormLayout(page)
-        f.setContentsMargins(0, 0, 0, 0)
         self.in_port = QLineEdit()
-        self.in_port.setPlaceholderText("/dev/ttyUSB0 or COM3  (5dx fx devices lists them)")
-        f.addRow("Serial port", self.in_port)
-        self.stack.addWidget(page)
+        self.in_port.setPlaceholderText("/dev/ttyUSB0 or COM3")
+        page(FieldRow("Serial port", self.in_port, "More ▸ This computer's sound outputs and serial ports lists them", 300))
         # ESP32
-        page = QWidget()
-        v = QVBoxLayout(page)
-        v.setContentsMargins(0, 0, 0, 0)
-        row = QHBoxLayout()
         self.in_theatre_how = QComboBox()
         self.in_theatre_how.addItem("Theatre devices: on a board of their own at", "theatre")
         self.in_theatre_how.addItem("Theatre devices: on the board of platform", "theatre_platform")
         self.in_theatre = QLineEdit()
-        row.addWidget(self.in_theatre_how)
-        row.addWidget(self.in_theatre, 1)
-        v.addLayout(row)
-        self.boards = QTableWidget(0, 2)
-        self.boards.setHorizontalHeaderLabels(["Platform", "Address of its ESP32 board"])
-        self.boards.verticalHeader().setVisible(False)
-        self.boards.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self.boards.setFixedHeight(112)
+        self.boards = Table(["Platform", "Address of its ESP32 board"], 1, choose=True)
+        self.boards.setEditTriggers(QAbstractItemView.EditTrigger.AllEditTriggers)
+        self.boards.setFixedHeight(theme.px(104))
         self.boards.itemChanged.connect(lambda *_: self._output_edited())
-        v.addWidget(self.boards)
-        row = QHBoxLayout()
-        self.btn_find = QPushButton("Find boards on the network")
-        self.btn_find.clicked.connect(self.find_boards)
-        self.lbl_found = QLabel("")
-        self.lbl_found.setObjectName("muted")
-        row.addWidget(self.btn_find)
-        row.addWidget(self.lbl_found, 1)
-        v.addLayout(row)
+        self.btn_find = button("Find boards on the network", self.find_boards, "radar")
+        self.lbl_found = label("", "small", wrap=True)
+        find = hrow(self.btn_find, self.lbl_found)
+        find.setStretch(1, 1)
         self.found_list = QListWidget()
-        self.found_list.setFixedHeight(70)
+        self.found_list.setFixedHeight(theme.px(70))
         self.found_list.setToolTip("Boards that answered. Double-click one to give it to the platform selected above\n"
                                    "(or, with no platform selected, to the theatre devices).")
         self.found_list.itemDoubleClicked.connect(self._assign_found)
         self.found_list.setVisible(False)
-        v.addWidget(self.found_list)
-        self.stack.addWidget(page)
+        page(self.in_theatre_how, self.in_theatre, self.boards, find, self.found_list)
         for widget in (self.in_unicast, self.in_sacn_if, self.in_targets, self.in_port, self.in_theatre):
             widget.editingFinished.connect(self._output_edited)
         self.in_multicast.toggled.connect(self._output_edited)
         self.in_base.valueChanged.connect(self._output_edited)
         self.in_theatre_how.currentIndexChanged.connect(self._output_edited)
-        form.addRow(self.stack)
         self.in_refresh = QSpinBox()
         self.in_refresh.setRange(1, 44)
-        self.in_refresh.setSuffix(" frames per second")
+        self.in_refresh.setSuffix(" a second")
         self.in_refresh.valueChanged.connect(self._output_edited)
-        form.addRow("DMX refresh", self.in_refresh)
-        lay.addWidget(out)
+        out.add(self.stack, FieldRow("DMX frames", self.in_refresh, "DMX refresh: how often every universe is sent"))
+        self.lbl_shakers = Elided("Off", "small")
+        self.btn_shakers = button("Set up…", self.set_up_shakers, "speaker", tip="Which sound output plays the bass of the film and the seat vibration, how strongly, how early")
+        shakers = QWidget()
+        row = hrow(self.lbl_shakers, self.btn_shakers, spacing=10)
+        row.setStretch(0, 1)
+        shakers.setLayout(row)
+        out.add(FieldRow("Shakers", shakers, width=300))
+        return out
 
-        fx = QGroupBox("Devices")
-        v = QVBoxLayout(fx)
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["Name", "Used for", "Where", "DMX", "What it is"])
-        self.table.verticalHeader().setVisible(False)
-        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
-        self.table.doubleClicked.connect(lambda *_: self.edit_fixture())
-        self.table.setMinimumHeight(200)
-        v.addWidget(self.table, 1)
-        row = QHBoxLayout()
-        add = QPushButton("Add…")
-        menu = QMenu(add)
+    def _devices_card(self) -> QWidget:
+        """Every device of the patch: a double click changes it."""
+        self.btn_add = button("Add", None, "plus")
+        menu = QMenu(self.btn_add)
         menu.addAction("A device from the fixture library…").triggered.connect(self.add_from_library)
         menu.addAction("A generic device (dimmer, switch, strobe)…").triggered.connect(self.add_generic)
-        add.setMenu(menu)
-        row.addWidget(add)
-        for text, slot in (("Edit…", self.edit_fixture), ("Duplicate", self.duplicate_fixture), ("Remove", self.remove_fixture)):
-            button = QPushButton(text)
-            button.clicked.connect(slot)
-            row.addWidget(button)
-        row.addStretch(1)
-        v.addLayout(row)
-        lay.addWidget(fx, 1)
-        self.messages = QLabel("")
-        self.messages.setWordWrap(True)
+        menu.addAction("Shakers on a sound output…").triggered.connect(self.set_up_shakers)
+        self.btn_add.setMenu(menu)
+        card = Card("Devices", "", icon_button("pencil", self.edit_fixture, "Edit…  (or double-click)", size=16),
+                    icon_button("copy", self.duplicate_fixture, "Duplicate", size=16),
+                    icon_button("trash-2", self.remove_fixture, "Remove", size=16), self.btn_add, spacing=8)
+        self.table = Table(["Name", "Used for", "Where", "DMX", "What it is"], 4, choose=True,
+                           empty="No device yet. Add one from the library of real devices, or a generic one.")
+        self.table.doubleClicked.connect(lambda *_: self.edit_fixture())
+        self.table.setMinimumHeight(theme.px(120))
+        card.body.addWidget(self.table, 1)
+        self.messages = label("", "small", wrap=True)
         self.messages.setTextFormat(Qt.TextFormat.RichText)
         self.messages.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(self.messages)
-        scroll.setFixedHeight(120)
-        lay.addWidget(scroll)
-        return inner
+        scroll.setFixedHeight(theme.px(64))
+        card.add(scroll)
+        return card
 
     def _show_side(self) -> QWidget:
-        side = QWidget()
-        lay = QVBoxLayout(side)
-        lay.setContentsMargins(8, 0, 0, 0)
-        head = QLabel(f"<b>Devices</b> &nbsp;<span style='color:{theme.FG_MUTED}'>generic stand-ins, by what each is used for - "
-                      "click one to switch it on for a second</span>")
-        lay.addWidget(head)
+        side = QSplitter(Qt.Orientation.Vertical)
+        side.setChildrenCollapsible(False)
+        shown = Card("What they do", "With the film, at the playhead. Click one to switch it on for a second.", spacing=8)
         self.tiles = DeviceTiles()
         self.tiles.clicked.connect(self.fire)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(self.tiles)
-        lay.addWidget(scroll, 5)
-        row = QHBoxLayout()
-        row.addWidget(QLabel("<b>DMX</b>"))
+        shown.body.addWidget(scroll, 1)
+        side.addWidget(shown)
         self.in_universe = QComboBox()
         self.in_universe.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-        self.in_universe.setMinimumWidth(230)
+        self.in_universe.setMinimumWidth(theme.px(230))
+        self.in_universe.setAccessibleName("Universe")
         self.in_universe.currentIndexChanged.connect(self._universe_chosen)
-        row.addWidget(self.in_universe)
-        self.lbl_dmx = QLabel("")
-        self.lbl_dmx.setObjectName("muted")
-        row.addWidget(self.lbl_dmx, 1)
-        lay.addLayout(row)
+        self.lbl_dmx = Elided("", "small")
+        dmx = Card(spacing=8)
+        row = hrow(label("DMX", "heading"), self.in_universe, self.lbl_dmx, spacing=12)
+        row.setStretch(2, 1)
+        dmx.body.addLayout(row)
         self.grid = DmxGrid()
-        self.grid.setMaximumHeight(ROWS * 27 + 2)
-        lay.addWidget(self.grid, 4)
+        self.grid.setMaximumHeight(theme.px(ROWS * 27 + 2))
+        dmx.body.addWidget(self.grid, 1)
+        side.addWidget(dmx)
+        side.setSizes([theme.px(430), theme.px(380)])
         return side
 
     # ------------------------------------------------------------------ what the Editor knows
@@ -1128,11 +1128,68 @@ class VenueWindow(QWidget):
     def _title(self) -> None:
         name = Path(self.path).name if self.path else "new venue patch"
         self.setWindowTitle(f"{'• ' if self.dirty else ''}{name} — Venue — {PRODUCT_TITLE}")
-        self.lbl_file.setText(f"  <b>{name}</b>" + ("  (not saved)" if self.dirty else ""))
+        self.lbl_file.setText(name + (", not saved" if self.dirty else ""))
+
+    # ------------------------------------------------------------------ the functions of `5dx fx`
+    def _fill_more(self, menu: QMenu) -> None:
+        def tool(text: str, *name: str, now: bool = False, patch: bool = True) -> None:
+            menu.addAction(text).triggered.connect(lambda: self.run_function(*name, now=now, patch=patch))
+
+        menu.addAction("Run these devices with every show of the theatre").triggered.connect(self.use_in_theatre)
+        menu.addSeparator()
+        tool("Check it and list its DMX addresses", "fx", "check-patch", now=True)
+        tool("Play a programme's effects on its devices…", "fx", "play")
+        tool("Switch one device on for a moment…", "fx", "fire")
+        tool("Blackout on all its devices…", "fx", "blackout")
+        menu.addSeparator()
+        tool("Watch the DMX that arrives here…", "fx", "monitor", patch=False)
+        tool("Ask the ESP32 effects boards…", "fx", "nodes")
+        tool("This computer's sound outputs and serial ports", "fx", "devices", now=True, patch=False)
+        menu.addSeparator()
+        from .configs import examples
+
+        for _group, title, text in examples("patch"):
+            menu.addAction(f"New from the example: {title}").triggered.connect(lambda _=False, t=text: self.new_from(t()))
+        menu.addAction("The patch as text…").triggered.connect(self.edit_text)
+
+    def use_in_theatre(self) -> None:
+        """This patch (saved first) becomes the theatre's: its devices start with the film."""
+        if (self.dirty or not self.path) and not self.save():
+            return
+        self.main.show_server().set_patch(self.path)
+
+    def run_function(self, *name: str, now: bool = False, patch: bool = True) -> None:
+        """Open a function of the command line for this patch (saved first), or run it."""
+        if patch and (self.dirty or not self.path) and not self.save():
+            return
+        values = {"patch": self.path} if patch else {}
+        tools = self.main.show_tools()
+        if now:
+            tools.start(*name, **values)
+        else:
+            tools.choose(*name, **values)
+
+    def new_from(self, text: str) -> None:
+        """A new patch that begins as this example."""
+        import tomllib
+
+        if self._may_discard():
+            self.data, self.path = tomllib.loads(text), ""
+            self._fill()
+            self._changed(dirty=True)
+
+    def edit_text(self) -> None:
+        if (self.dirty or not self.path) and not self.save():
+            return
+        window = self.main.show_config("patch", self.path)
+        window.on_saved = lambda path: self.main._guarded(lambda: self.open_path(path)) if path == self.path and not self.dirty else None
 
     # ------------------------------------------------------------------ file
     def _may_discard(self) -> bool:
-        return not self.dirty or self.main.ask("Venue patch", "Discard the changes to this venue patch?")
+        if not self.dirty:
+            return True
+        answer = self.main.ask_unsaved("This venue patch")
+        return self.save() if answer == "save" else answer == "discard"
 
     def new(self) -> None:
         if self._may_discard():
@@ -1143,12 +1200,12 @@ class VenueWindow(QWidget):
     def open_dialog(self) -> None:
         if not self._may_discard():
             return
-        path, _ = QFileDialog.getOpenFileName(self, "Venue patch", self.path, PATCH_FILTER)
+        path = open_file(self, "Venue patch", self.path, PATCH_FILTER)
         if path:
             try:
                 self.open_path(path)
             except PatchError as exc:
-                QMessageBox.critical(self, "Venue patch", str(exc))
+                Box.tell(self, "This patch cannot be read", str(exc))
 
     def open_path(self, path: str) -> None:
         self.data = read_data(path)
@@ -1162,24 +1219,25 @@ class VenueWindow(QWidget):
         return self.save_to(self.path) if self.path else self.save_as()
 
     def save_as(self) -> bool:
-        path, _ = QFileDialog.getSaveFileName(self, "Save the venue patch", self.path or "venue.toml", PATCH_FILTER)
+        path = save_file(self, "Save the venue patch", self.path or "venue.toml", PATCH_FILTER)
         return bool(path) and self.save_to(path if path.lower().endswith(".toml") else path + ".toml")
 
     def save_to(self, path: str) -> bool:
         """Write the file and make it the Editor's venue patch. A patch with errors is not written."""
         if self.problems:
-            QMessageBox.critical(self, "Venue patch", "The patch has errors and was not saved:\n\n" + "\n".join(self.problems[:12]))
+            Box.tell(self, "Not saved: the patch has errors", "\n".join(self.problems[:12]))
             return False
         header = (f"Venue effects patch - written by {PRODUCT_TITLE} {__version__} on {time.strftime('%Y-%m-%d %H:%M')}.\n"
                   "docs/EFFECTS_GUIDE.md explains every key; 5dx fx check-patch FILE prints the address table.")
         try:
             write_data(path, self.data, header)
         except (PatchError, OSError) as exc:
-            QMessageBox.critical(self, "Venue patch", f"Not saved: {exc}")
+            Box.tell(self, "Not saved", str(exc))
             return False
         self.path = str(path)
         self._changed(dirty=False)
         self.main._guarded(lambda: self.main.load_patch(self.path))
+        self.main.theatre_page().patch_saved(self.path)
         return True
 
     # ------------------------------------------------------------------ the forms
@@ -1205,9 +1263,9 @@ class VenueWindow(QWidget):
         names = list(dict.fromkeys([*self.platform_ids(), *hosts]))
         self.boards.setRowCount(len(names))
         for row, name in enumerate(names):
-            label = QTableWidgetItem(name)
-            label.setFlags(label.flags() & ~Qt.ItemFlag.ItemIsEditable)
-            self.boards.setItem(row, 0, label)
+            cell = QTableWidgetItem(name)
+            cell.setFlags(cell.flags() & ~Qt.ItemFlag.ItemIsEditable)
+            self.boards.setItem(row, 0, cell)
             self.boards.setItem(row, 1, QTableWidgetItem(str(hosts.get(name, ""))))
         self._filling = False
 
@@ -1216,7 +1274,7 @@ class VenueWindow(QWidget):
         for k in range(self.stack.count()):
             page = self.stack.widget(k)
             if page is not None:
-                page.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred if k == index else QSizePolicy.Policy.Ignored)
+                page.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum if k == index else QSizePolicy.Policy.Ignored)
         self.stack.setCurrentIndex(index)
         self.stack.adjustSize()
 
@@ -1276,6 +1334,7 @@ class VenueWindow(QWidget):
         """After any change: check the patch, show it, and let the simulation follow."""
         self.dirty = dirty
         self._title()
+        self.lbl_shakers.setText(shaker_words(self.data))
         ids = self.platform_ids()
         self.current, self.problems, warnings = None, [], []
         try:
@@ -1289,11 +1348,14 @@ class VenueWindow(QWidget):
         except PatchError as exc:
             patch = None
             self.problems = [str(exc)]
-        lines = [f"<span style='color:{theme.DANGER}'>✕ {t}</span>" for t in self.problems]
-        lines += [f"<span style='color:{theme.ATTENTION}'>! {t}</span>" for t in warnings]
+        lines = [f"<span style='color:{theme.DANGER}'>{t}</span>" for t in self.problems]
+        lines += [f"<span style='color:{theme.ATTENTION}'>{t}</span>" for t in warnings]
         if not lines:
             count = len(patch.instances(ids)) if patch is not None else 0
-            lines = [f"<span style='color:{theme.SUCCESS}'>The patch is complete: {count} device(s), no address used twice.</span>"]
+            shakers = self.lbl_shakers.text() != "Off"
+            lines = [f"<span style='color:{theme.SUCCESS}'>The patch is complete: {counted(count, 'device')}, no address used twice.</span>" if count else
+                     f"<span style='color:{theme.SUCCESS}'>The shakers are set up; no DMX device yet.</span>" if shakers else
+                     f"<span style='color:{theme.FG_SUBTLE}'>The patch is empty: no device yet.</span>"]
         self.messages.setText("<br>".join(lines))
         self.btn_save.setEnabled(not self.problems)
         self._fill_table(patch)
@@ -1316,7 +1378,7 @@ class VenueWindow(QWidget):
                 item = QTableWidgetItem(text)
                 item.setToolTip(text)
                 if col == 1:
-                    item.setForeground(QColor(effect_type(str(f.get("effect", ""))).colour))
+                    item.setForeground(QColor(theme.ink(effect_type(str(f.get("effect", ""))).colour)))
                 self.table.setItem(row, col, item)
         if 0 <= keep < len(fixtures):
             self.table.selectRow(keep)
@@ -1349,6 +1411,17 @@ class VenueWindow(QWidget):
     def _ask_fixture(self, entry: dict[str, Any], taken: set[str], new: bool) -> dict[str, Any] | None:
         dialog = FixtureDialog(self, entry, taken, new)
         return dialog.result_entry if dialog.exec() == QDialog.DialogCode.Accepted else None
+
+    def _ask_shakers(self) -> dict[str, Any] | None:
+        dialog = ShakersDialog(self, self.data)
+        return dialog.result_data() if dialog.exec() == QDialog.DialogCode.Accepted else None
+
+    def set_up_shakers(self) -> None:
+        """The part of the patch that is not DMX: the sound output of the shakers."""
+        found = self.ask_shakers()
+        if found is not None and found != self.data:
+            self.data = found
+            self._changed()
 
     def add_from_library(self) -> None:
         plan = self.ask_library()
@@ -1423,7 +1496,7 @@ class VenueWindow(QWidget):
             item.setData(Qt.ItemDataRole.UserRole, address)
             self.found_list.addItem(item)
         self.found_list.setVisible(bool(found))
-        self.lbl_found.setText(f"{len(found)} board(s) answered - double-click one to use it" if found else
+        self.lbl_found.setText(f"{counted(len(found), 'board')} answered - double-click one to use it" if found else
                                "none answered (boards in another network segment: type the address)")
 
     def _assign_found(self, item: QListWidgetItem) -> None:
@@ -1440,6 +1513,11 @@ class VenueWindow(QWidget):
     def showEvent(self, _event: Any) -> None:
         self._timer.start()
         self._restart.start()
+
+    def hideEvent(self, _event: Any) -> None:
+        """Nobody looks: nothing is simulated."""
+        self._timer.stop()
+        self.stop_simulation()
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if not self._may_discard():
@@ -1505,7 +1583,7 @@ class VenueWindow(QWidget):
             self.sim.fire(key, 1.0, 1.0)
             self._note = (f"{key} switched on for a second - in the simulation", time.monotonic() + 2.5)
         elif self.main.live is not None:
-            self._note = ("LIVE: real devices are fired from the Editor's Live tab", time.monotonic() + 4.0)
+            self._note = ("LIVE: real devices are fired from Effects ▸ Try them on the devices", time.monotonic() + 4.0)
 
     def session(self) -> LiveSession | None:
         return self.main.live if self.main.live is not None else self.sim
@@ -1533,13 +1611,12 @@ class VenueWindow(QWidget):
         session = self.session()
         live = self.main.live is not None
         if session is None:
-            self.lbl_state.setText(f"<span style='color:{theme.FG_MUTED}'>"
-                                   + ("The patch has errors: nothing to show" if self.problems else "Nothing is simulated") + "</span>")
+            self.lbl_state.set("The patch has errors" if self.problems else "Nothing is simulated", BAD if self.problems else OFF)
             self.tiles.set_rows([])
             self.grid.set_values(b"")
             return
-        self.lbl_state.setText(f"<span style='color:{theme.DANGER}'>● LIVE: what goes to the devices</span>" if live else
-                               f"<span style='color:{theme.SUCCESS}'>Simulation: follows the playhead, nothing is sent</span>")
+        self.lbl_state.set("LIVE" if live else "Simulation", LIVE if live else GOOD,
+                           "What goes to the devices" if live else "It follows the playhead; nothing is sent")
         engine = session.service.engine
         frames = session.service.universes_sent
         universes = sorted(set(frames) | {it.inst.universe for it in engine.instances})

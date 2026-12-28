@@ -1,10 +1,13 @@
 [Desktop Entry]
 Type=Application
 Name=5Dx Editor
-GenericName=4D programme editor (motion, vibration, effects)
-Comment=Motion, vibration and effects (rain, fog, fire, wind, strobe ...) from video; timeline editor; live test on DMX and ESP32 (offline)
+GenericName=4D programme editor and show control
+Comment=Motion, vibration and effects from video; live shows from a game's telemetry; interactive shows; the theatre's control
 Exec=5dx %f
 Icon=5dx-editor
 Terminal=false
 Categories=AudioVideo;Video;
-MimeType=video/mp4;video/quicktime;video/x-matroska;video/ogg;
+MimeType=application/x-5dx-project;application/x-5dx-motion;application/x-5dx-live;video/mp4;video/quicktime;video/x-matroska;video/ogg;video/webm;
+Keywords=4D;motion;platform;hexapod;Stewart;DMX;telemetry;simulator;effects;theatre;VR;
+StartupWMClass=5Dx-Editor
+StartupNotify=true

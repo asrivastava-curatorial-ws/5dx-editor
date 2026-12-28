@@ -1,0 +1,88 @@
+# A row of seats on four air cylinders with plain valves at its corners: up and down, roll and pitch in steps.
+# Device:    a PLC with Modbus TCP; a coil per valve.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform pneumatic-onoff-4corner-row-modbus.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Row of cinema seats, four valves"
+actuator = "pneumatic"
+control = "onoff"
+driver = "modbus_tcp"
+address = "tcp://192.168.10.60:502"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+dof = ["heave", "roll", "pitch"]   # the axes it moves; the rest of a programme is left out
+base_joints = [
+  [0.45000, 0.60000, 0.00000],
+  [-0.45000, 0.60000, 0.00000],
+  [-0.45000, -0.60000, 0.00000],
+  [0.45000, -0.60000, 0.00000],
+]
+platform_joints = [
+  [0.45000, 0.60000, 0.00000],
+  [-0.45000, 0.60000, 0.00000],
+  [-0.45000, -0.60000, 0.00000],
+  [0.45000, -0.60000, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.40000]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.1000]   # the point rotations are made about
+
+[actuators]
+min_length = 0.350               # pin to pin, fully retracted (m)
+max_length = 0.450               # fully extended: 100 mm stroke
+max_velocity = 0.3
+max_acceleration = 4
+soft_margin = 0.005
+
+[onoff]
+rest = "retracted"        # where a cylinder is with its valve off
+on_level = 0.25
+off_level = 0.10
+min_dwell_s = 0.25
+travel_s = 0.5            # a cylinder's time for its whole stroke
+
+[modbus]
+valves = 0               # coils 0-3: one per cylinder
+enable_coil = 8
+command = 10
+heartbeat = 11
+status = 10
+ready_bit = 0            # pressure in range
+fault_bit = 1
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+heave = [-0.033, 0.033]
+roll  = [-0.055, 0.055]
+pitch = [-0.074, 0.074]
+
+[limits.velocity]                # m/s, rad/s
+heave = 0.18
+roll  = 0.3
+pitch = 0.4
+
+[limits.acceleration]            # m/s^2, rad/s^2
+heave = 1.9
+roll  = 3.3
+pitch = 4.4
+
+[limits.jerk]                    # m/s^3, rad/s^3
+heave = 19
+roll  = 33
+pitch = 44
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.03, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

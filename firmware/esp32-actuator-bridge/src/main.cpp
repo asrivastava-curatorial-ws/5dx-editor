@@ -71,37 +71,24 @@ constexpr bool ethernetPin(int pin) {
   return FIVEDX_NET_ETHERNET && (pin == 0 || pin == FIVEDX_ETH_PHY_POWER || pin == FIVEDX_ETH_PHY_MDC || pin == FIVEDX_ETH_PHY_MDIO ||
                                pin == 19 || pin == 21 || pin == 22 || pin == 25 || pin == 26 || pin == 27);
 }
+// (The ESP32's Arduino core 2.x compiles as C++11: there a constexpr function is a single return statement.)
+constexpr bool isOutputPin(int pin, int last) { return last >= 0 && (kOutputPins[last] == pin || isOutputPin(pin, last - 1)); }
 constexpr bool motionPinUsed(int pin) {
-  if (pin < 0) return false;
-  if (FIVEDX_OUTPUT_PWM || FIVEDX_OUTPUT_VALVES) {
-    for (int i = 0; i < FIVEDX_AXES; ++i) {
-      if (kOutputPins[i] == pin) return true;
-    }
-  }
-  if (FIVEDX_I2C && (pin == FIVEDX_I2C_SDA_PIN || pin == FIVEDX_I2C_SCL_PIN)) return true;
-  return pin == FIVEDX_ENABLE_PIN || pin == FIVEDX_ESTOP_PIN || pin == FIVEDX_STATUS_LED_PIN || pin == FIVEDX_READY_PIN;
+  return pin >= 0 && (((FIVEDX_OUTPUT_PWM || FIVEDX_OUTPUT_VALVES) && isOutputPin(pin, FIVEDX_AXES - 1)) ||
+                      (FIVEDX_I2C && (pin == FIVEDX_I2C_SDA_PIN || pin == FIVEDX_I2C_SCL_PIN)) || pin == FIVEDX_ENABLE_PIN ||
+                      pin == FIVEDX_ESTOP_PIN || pin == FIVEDX_STATUS_LED_PIN || pin == FIVEDX_READY_PIN);
 }
-constexpr bool motionPinsOk() {
-  int pins[fivedx::kAxes + 6] = {};
-  int n = 0;
-  if (FIVEDX_OUTPUT_PWM || FIVEDX_OUTPUT_VALVES) {
-    for (int i = 0; i < FIVEDX_AXES; ++i) pins[n++] = kOutputPins[i];
-  }
-  if (FIVEDX_I2C) {
-    pins[n++] = FIVEDX_I2C_SDA_PIN;
-    pins[n++] = FIVEDX_I2C_SCL_PIN;
-  }
-  const int single[4] = {FIVEDX_ENABLE_PIN, FIVEDX_ESTOP_PIN, FIVEDX_STATUS_LED_PIN, FIVEDX_READY_PIN};
-  for (int k = 0; k < 4; ++k) {
-    if (single[k] >= 0) pins[n++] = single[k];
-  }
-  for (int a = 0; a < n; ++a) {
-    if (ethernetPin(pins[a])) return false;
-    for (int b = 0; b < a; ++b) {
-      if (pins[a] == pins[b]) return false;
-    }
-  }
-  return true;
+constexpr int kNoPin = -1000;  // a function this build does not have
+constexpr int givenPin(int pin) { return pin >= 0 ? pin : kNoPin; }
+constexpr int motionPin(int k) {  // 0-5: the outputs, 6-7: I2C, 8-11: enable, e-stop, LED, ready
+  return k < fivedx::kAxes ? ((FIVEDX_OUTPUT_PWM || FIVEDX_OUTPUT_VALVES) && k < FIVEDX_AXES ? kOutputPins[k] : kNoPin)
+         : k == 6          ? (FIVEDX_I2C ? FIVEDX_I2C_SDA_PIN : kNoPin)
+         : k == 7          ? (FIVEDX_I2C ? FIVEDX_I2C_SCL_PIN : kNoPin)
+                           : givenPin(k == 8 ? FIVEDX_ENABLE_PIN : k == 9 ? FIVEDX_ESTOP_PIN : k == 10 ? FIVEDX_STATUS_LED_PIN : FIVEDX_READY_PIN);
+}
+constexpr bool apartFromEarlier(int pin, int k) { return k < 0 || (motionPin(k) != pin && apartFromEarlier(pin, k - 1)); }
+constexpr bool motionPinsOk(int k = 11) {
+  return k < 0 || ((motionPin(k) == kNoPin || (!ethernetPin(motionPin(k)) && apartFromEarlier(motionPin(k), k - 1))) && motionPinsOk(k - 1));
 }
 static_assert(motionPinsOk(), "a platform pin (outputs, I2C, enable, e-stop, LED, ready) is used twice or is an Ethernet pin: "
                               "choose free pins in config.h (FIVEDX_OUTPUT_PINS, FIVEDX_I2C_SDA_PIN / _SCL_PIN, FIVEDX_READY_PIN)");
@@ -405,29 +392,26 @@ static_assert(FIVEDX_INPUT_COUNT <= fivedx::fx::kMaxInputs, "FIVEDX_INPUT_COUNT:
 constexpr int kInputPins[] = FIVEDX_INPUT_PINS;
 static_assert(static_cast<int>(sizeof(kInputPins) / sizeof(kInputPins[0])) >= FIVEDX_INPUT_COUNT,
               "FIVEDX_INPUT_PINS lists fewer pins than FIVEDX_INPUT_COUNT");
-constexpr bool inputPinsFree() {
-  for (int k = 0; k < FIVEDX_INPUT_COUNT; ++k) {
-    const int pin = kInputPins[k];
+constexpr bool otherwiseUsed(int pin) {
+  return false
 #if FIVEDX_HAS_ACTUATORS
-    if (!pinFree(pin)) return false;
+         || !pinFree(pin)
 #endif
 #if FIVEDX_HAS_DMX
-    if (pin == FIVEDX_DMX_TX_PIN || pin == FIVEDX_DMX_DE_PIN) return false;
+         || pin == FIVEDX_DMX_TX_PIN || pin == FIVEDX_DMX_DE_PIN
 #endif
 #if FIVEDX_HAS_AUDIO
-    if (pin == FIVEDX_I2S_BCK_PIN || pin == FIVEDX_I2S_WS_PIN || pin == FIVEDX_I2S_DOUT_PIN) return false;
+         || pin == FIVEDX_I2S_BCK_PIN || pin == FIVEDX_I2S_WS_PIN || pin == FIVEDX_I2S_DOUT_PIN
 #endif
 #if FIVEDX_NET_ETHERNET  // the LAN8720's lines: its clock, power, management and the fixed RMII pins
-    if (pin == 0 || pin == FIVEDX_ETH_PHY_POWER || pin == FIVEDX_ETH_PHY_MDC || pin == FIVEDX_ETH_PHY_MDIO || pin == 19 || pin == 21 ||
-        pin == 22 || pin == 25 || pin == 26 || pin == 27) {
-      return false;
-    }
+         || pin == 0 || pin == FIVEDX_ETH_PHY_POWER || pin == FIVEDX_ETH_PHY_MDC || pin == FIVEDX_ETH_PHY_MDIO || pin == 19 ||
+         pin == 21 || pin == 22 || pin == 25 || pin == 26 || pin == 27
 #endif
-    for (int j = 0; j < k; ++j) {
-      if (kInputPins[j] == pin) return false;
-    }
-  }
-  return true;
+      ;
+}
+constexpr bool inputApart(int pin, int k) { return k < 0 || (kInputPins[k] != pin && inputApart(pin, k - 1)); }
+constexpr bool inputPinsFree(int k = FIVEDX_INPUT_COUNT - 1) {
+  return k < 0 || (!otherwiseUsed(kInputPins[k]) && inputApart(kInputPins[k], k - 1) && inputPinsFree(k - 1));
 }
 static_assert(inputPinsFree(), "FIVEDX_INPUT_PINS: a seat-button pin is used twice, or already by the platform outputs, DMX, I2S or Ethernet");
 #endif

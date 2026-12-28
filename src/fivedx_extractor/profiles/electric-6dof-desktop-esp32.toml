@@ -1,0 +1,88 @@
+# A desktop platform for about 20 kg on six electric linear actuators with 100 mm stroke.
+# Board:     WT32-ETH01.  Firmware: -e wt32-eth01 (PWM position signals) with your stroke:
+#            '-D FIVEDX_STROKE_UM={100000,100000,100000,100000,100000,100000}' '-D FIVEDX_PARK_UM={30000,30000,30000,30000,30000,30000}'
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform electric-6dof-desktop-esp32.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Desktop hexapod, 100 mm"
+actuator = "electric"
+control = "position"
+driver = "esp32"
+address = "udp://192.168.10.101:47000"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [0.21596, 0.04198, 0.00000],
+  [-0.07162, 0.20801, 0.00000],
+  [-0.14433, 0.16604, 0.00000],
+  [-0.14433, -0.16604, 0.00000],
+  [-0.07162, -0.20801, 0.00000],
+  [0.21596, -0.04198, 0.00000],
+]
+platform_joints = [
+  [0.10497, 0.12075, 0.00000],
+  [0.05209, 0.15128, 0.00000],
+  [-0.15706, 0.03053, 0.00000],
+  [-0.15706, -0.03053, 0.00000],
+  [0.05209, -0.15128, 0.00000],
+  [0.10497, -0.12075, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.26735]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0800]   # the point rotations are made about
+
+[actuators]
+min_length = 0.250               # pin to pin, fully retracted (m)
+max_length = 0.350               # fully extended: 100 mm stroke
+max_velocity = 0.15
+max_acceleration = 2
+soft_margin = 0.003
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.049, 0.049]
+sway  = [-0.046, 0.046]
+heave = [-0.028, 0.028]
+roll  = [-0.17, 0.17]
+pitch = [-0.16, 0.16]
+yaw   = [-0.17, 0.17]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.21
+sway  = 0.19
+heave = 0.1
+roll  = 0.69
+pitch = 0.62
+yaw   = 1.2
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 2.9
+sway  = 2.6
+heave = 1.3
+roll  = 9.3
+pitch = 8.3
+yaw   = 10
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 29
+sway  = 26
+heave = 13
+roll  = 93
+pitch = 83
+yaw   = 100
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.02, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

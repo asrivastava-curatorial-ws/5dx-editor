@@ -47,7 +47,8 @@ test: test_link test_link_small test_fx test_io
 	./test_fx ../fx_vectors.txt
 	./test_io
 
-CHECK := $(CXX) -std=c++17 -Wall -Wextra -Werror -fsyntax-only -Iarduino_stubs -I$(LIB) -I$(FX) -I$(IO) -I$(FW)/include -x c++ $(FW)/src/main.cpp
+# as C++11, like the Arduino-ESP32 core 2.x that platformio.ini names (its builder passes -std=gnu++11)
+CHECK := $(CXX) -std=gnu++11 -Wall -Wextra -Werror -fsyntax-only -Iarduino_stubs -I$(LIB) -I$(FX) -I$(IO) -I$(FW)/include -x c++ $(FW)/src/main.cpp
 FX_ONLY := -DFIVEDX_HAS_ACTUATORS=0 -DFIVEDX_HAS_DMX=1 -DFIVEDX_HAS_AUDIO=1
 ALL_IN_ONE := -DFIVEDX_HAS_DMX=1 -DFIVEDX_HAS_AUDIO=1 -DFIVEDX_I2S_BCK_PIN=26 -DFIVEDX_I2S_WS_PIN=25 -DFIVEDX_I2S_DOUT_PIN=27
 

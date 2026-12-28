@@ -6,6 +6,7 @@ extends Node3D
 
 const DISTANCE_M := 1.2
 const REFRESH_S := 0.25
+const WIDEST_LINE := 92  # letters
 
 var label := Label3D.new()
 var background := MeshInstance3D.new()
@@ -18,9 +19,10 @@ var _toggle_latched := false
 func _ready() -> void:
 	name = "Diagnostics"
 	label.name = "Text"
-	label.font_size = 28
-	label.pixel_size = 0.0012
-	label.outline_size = 6
+	label.font = UiTheme.MONO
+	label.font_size = 24
+	label.pixel_size = 0.0011
+	label.outline_size = 4
 	label.modulate = Color(0.85, 1.0, 0.85)
 	label.outline_modulate = Color(0.0, 0.0, 0.0, 0.9)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -28,11 +30,8 @@ func _ready() -> void:
 	label.no_depth_test = true
 	label.render_priority = 10
 	label.double_sided = false
-	label.position = Vector3(-0.42, 0.3, 0.001)
 	add_child(label)
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.9, 0.66)
-	background.mesh = quad
+	background.mesh = QuadMesh.new()
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(0.02, 0.03, 0.05, 0.85)
@@ -40,7 +39,6 @@ func _ready() -> void:
 	mat.no_depth_test = true
 	mat.render_priority = 9
 	background.material_override = mat
-	background.position = Vector3(0.0, -0.02, 0.0)
 	add_child(background)
 	visible = false
 
@@ -84,18 +82,51 @@ func refresh(delta: float, lines: PackedStringArray) -> void:
 		return
 	_refresh = REFRESH_S
 	label.text = "\n".join(lines)
+	_fit()
+
+
+## The dark plate is as large as the text, and both are in the middle of the view.
+func _fit() -> void:
+	var size := label.font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size)
+	size *= label.pixel_size
+	(background.mesh as QuadMesh).size = size + Vector2(0.05, 0.05)
+	label.position = Vector3(-size.x / 2.0, size.y / 2.0, 0.001)
 
 
 ## The text lines of the panel (also logged to the console on demand).
 static func format_lines(
 	app_info: Dictionary, link: Dictionary, playback: Dictionary, cache: Dictionary
 ) -> PackedStringArray:
-	var pb := playback
 	var lines: PackedStringArray = []
-	lines.append("5Dx PLAYER %s" % str(app_info.get("version", "")))
-	lines.append("Client ID      %s" % str(app_info.get("client_id", "")))
+	lines.append("5Dx PLAYER %s, mode %s" % [str(app_info.get("version", "")), str(app_info.get("mode", ""))])
 	if not str(app_info.get("dome", "")).is_empty():
 		lines.append("Dome           %s" % str(app_info["dome"]))
+	if app_info.has("frames"):
+		lines.append("Drawn          %d pictures a second" % int(app_info["frames"]))
+	if app_info.has("film"):
+		lines.append("Film           %s, %s" % [str(app_info["film"]), str(app_info.get("film_state", ""))])
+	var film_info: Dictionary = app_info.get("film_info", {})
+	if not film_info.is_empty():
+		lines.append("Decoder        %s" % str(film_info.get("decoder", "")))
+		lines.append("Picture        %s" % str(film_info.get("picture", "")))
+		if film_info.has("note"):
+			lines.append("Note           %s" % str(film_info["note"]))
+	lines.append("XR             %s" % str(app_info.get("xr", "")))
+	if app_info.has("play"):
+		lines.append("Interactive    %s" % str(app_info["play"]))
+	if bool(app_info.get("theatre", true)):
+		lines.append_array(_theatre_lines(app_info, link, playback, cache))
+	for i in lines.size():
+		lines[i] = lines[i].left(WIDEST_LINE)
+	return lines
+
+
+static func _theatre_lines(
+	app_info: Dictionary, link: Dictionary, playback: Dictionary, cache: Dictionary
+) -> PackedStringArray:
+	var pb := playback
+	var lines: PackedStringArray = []
+	lines.append("Client ID      %s" % str(app_info.get("client_id", "")))
 	lines.append("Server         %s  %s" % [str(link.get("phase", "")), str(link.get("url", ""))])
 	lines.append("Programme      %s %s" % [_fmt_opt(pb.get("programme_id")), str(pb.get("programme_name", ""))])
 	lines.append("State          %s  (timeline %s #%s)" % [
@@ -116,14 +147,12 @@ static func format_lines(
 		var percent := int(100.0 * float(active["bytes"]) / float(active["total"]))
 		cache_line += "  %s %d%%" % [str(active.get("mode", "")), percent]
 	lines.append("Cache          %s" % cache_line)
-	lines.append("Free storage   %.1f GB" % (float(app_info.get("free_bytes", 0)) / 1e9))
-	lines.append("XR             %s" % str(app_info.get("xr", "")))
-	if app_info.has("play"):
-		lines.append("Interactive    %s" % str(app_info["play"]))
+	if int(app_info.get("free_bytes", -1)) >= 0:
+		lines.append("Free storage   %.1f GB" % (float(app_info["free_bytes"]) / 1e9))
 	lines.append("Reconnects     %d   last error: %s" % [int(link.get("reconnects", 0)), str(link.get("last_error", ""))])
 	var errors: Array = pb.get("errors", [])
 	for e in errors:
-		lines.append("! %s" % str(e).left(90))
+		lines.append("! %s" % str(e))
 	return lines
 
 

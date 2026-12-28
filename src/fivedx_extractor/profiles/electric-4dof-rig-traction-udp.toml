@@ -1,0 +1,89 @@
+# The rig on four corner actuators with a fifth one that pushes the rear sideways: adds yaw (the car's rear breaks away).
+# Device:    a motion controller that takes the five positions as UDP datagrams.
+# Actuators: 1-4 the corners as above, 5 across the rear. It turns about a point under the driver's feet.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform electric-4dof-rig-traction-udp.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Racing rig, sliding rear end"
+actuator = "electric"
+control = "position"
+driver = "udp"
+address = "udp://192.168.10.70:7408"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+dof = ["heave", "roll", "pitch", "yaw"]   # the axes it moves; the rest of a programme is left out
+base_joints = [
+  [0.60000, 0.35000, 0.00000],
+  [-0.60000, 0.35000, 0.00000],
+  [-0.60000, -0.35000, 0.00000],
+  [0.60000, -0.35000, 0.00000],
+  [-0.60000, 0.95000, 0.50000],
+]
+platform_joints = [
+  [0.60000, 0.35000, 0.00000],
+  [-0.60000, 0.35000, 0.00000],
+  [-0.60000, -0.35000, 0.00000],
+  [0.60000, -0.35000, 0.00000],
+  [-0.60000, 0.35000, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.50000]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.3000, 0.0000, 0.0000]   # the point rotations are made about
+
+[actuators]
+min_length = [0.450, 0.450, 0.450, 0.450, 0.500]               # pin to pin, fully retracted (m)
+max_length = [0.550, 0.550, 0.550, 0.550, 0.700]               # fully extended: strokes 100, 100, 100, 100, 200 mm
+max_velocity = 0.35
+max_acceleration = 6
+soft_margin = 0.003
+
+[udp]
+send = "positions"
+type = "u16"
+byte_order = "little"
+range = [0, 65535]
+header = "52 49 47"
+counter = "u8"
+state = true
+feedback = true
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+heave = [-0.023, 0.023]
+roll  = [-0.067, 0.067]
+pitch = [-0.026, 0.026]
+yaw   = [-0.052, 0.052]
+
+[limits.velocity]                # m/s, rad/s
+heave = 0.18
+roll  = 0.53
+pitch = 0.2
+yaw   = 0.23
+
+[limits.acceleration]            # m/s^2, rad/s^2
+heave = 1.3
+roll  = 4
+pitch = 1.5
+yaw   = 3.1
+
+[limits.jerk]                    # m/s^3, rad/s^3
+heave = 13
+roll  = 40
+pitch = 15
+yaw   = 31
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.021, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

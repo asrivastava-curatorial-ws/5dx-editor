@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from fivedx_server.config import Config
 from server_helpers import FIXTURES, add_user, create_programme, login, sha256
 
 
@@ -125,7 +126,7 @@ def test_programme_id_mismatch_and_bad_uploads(client: TestClient, admin: dict[s
     assert client.put("/api/v1/programmes/2/video?filename=x.mp4", headers=admin, content=b"x" * 100).status_code == 422
 
 
-def test_stereo_mp4_rejected_by_player_support_rule(client: TestClient, admin: dict[str, str]) -> None:
+def test_3d_mp4_plays_on_every_player_and_the_rule_can_be_tightened(client: TestClient, admin: dict[str, str], cfg: Config) -> None:
     client.post(
         "/api/v1/programmes",
         headers=admin,
@@ -134,8 +135,11 @@ def test_stereo_mp4_rejected_by_player_support_rule(client: TestClient, admin: d
     video = (FIXTURES / "sample_a.mp4").read_bytes()
     client.put("/api/v1/programmes/3/video?filename=a.mp4", headers=admin, content=video)
     r = client.post("/api/v1/programmes/3/validate", headers=admin)
-    checks = {c["check"]: c for c in r.json()["checks"]}
-    assert checks["player_support"]["status"] == "fail"
+    assert {c["check"]: c for c in r.json()["checks"]}["player_support"]["status"] == "pass"       # 5Dx Player 6.0
+    cfg.content.stereo_containers = ["ogv"]                                                          # older players
+    r = client.post("/api/v1/programmes/3/validate", headers=admin)
+    check = {c["check"]: c for c in r.json()["checks"]}["player_support"]
+    assert check["status"] == "fail" and ".ogv" in check["detail"]
 
 
 def test_content_download_with_range_and_auth(client: TestClient, admin: dict[str, str]) -> None:

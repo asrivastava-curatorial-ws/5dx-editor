@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-5dx-project">
+    <comment>5Dx Editor project</comment>
+    <icon name="5dx-editor"/>
+    <glob pattern="*.5dx"/>
+  </mime-type>
+  <mime-type type="application/x-5dx-motion">
+    <comment>5Dx motion programme</comment>
+    <icon name="5dx-editor"/>
+    <glob pattern="*.motion"/>
+  </mime-type>
+  <mime-type type="application/x-5dx-live">
+    <comment>5Dx recorded live session</comment>
+    <icon name="5dx-editor"/>
+    <glob pattern="*.5dlive"/>
+  </mime-type>
+</mime-info>

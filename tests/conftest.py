@@ -2,7 +2,47 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
+from collections.abc import Iterator
 from typing import Any
+
+import pytest
+
+# the Editor's preferences of whoever runs the tests are neither read nor changed
+os.environ["FIVEDX_PREFERENCES"] = os.path.join(tempfile.mkdtemp(prefix="fivedx-tests-"), "editor.json")
+
+
+@pytest.fixture(autouse=True)
+def no_box_waits(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """A question or a message nobody answers would hold a test for ever: it fails instead, with the words."""
+    import sys
+
+    boxes = sys.modules.get("fivedx_studio.gui.boxes")
+    if boxes is not None:
+        def choose(_parent: Any, title: str, text: str, *_more: Any, **_named: Any) -> str:
+            raise AssertionError(f"a box waits for an answer: {title}: {text}")
+
+        monkeypatch.setattr(boxes.Box, "choose", staticmethod(choose))
+    yield
+
+
+@pytest.fixture(autouse=True)
+def garbage_as_in_the_program() -> Iterator[None]:
+    """Once there is a window, garbage is collected in its thread only (fivedx_studio.gui.garbage), as in the
+    program; here also after each test, because most of them run no events."""
+    import sys
+
+    qt = sys.modules.get("PySide6.QtCore")
+    app = qt.QCoreApplication.instance() if qt is not None else None
+    if app is None:
+        yield
+        return
+    from fivedx_studio.gui import garbage
+
+    garbage.collect_here(app)
+    yield
+    garbage.sweep()
 
 
 def pytest_sessionfinish(session: Any, exitstatus: Any) -> None:

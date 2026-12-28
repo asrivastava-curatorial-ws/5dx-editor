@@ -1,0 +1,77 @@
+# A floor on a fixed joint, rocked by two hydraulic cylinders (300 mm): roll and pitch.
+# Device:    a PLC, Modbus TCP, positions as 32-bit floating-point millimetres.
+# Fluid-power safety (load-holding valves, a controlled descent, pressure relief) is hardware: docs/ACTUATORS.md section 8.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform hydraulic-2dof-rocker-modbus.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Rocking floor, two cylinders"
+actuator = "hydraulic"
+control = "position"
+driver = "modbus_tcp"
+address = "tcp://192.168.10.60:502"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+dof = ["roll", "pitch"]   # the axes it moves; the rest of a programme is left out
+base_joints = [
+  [-0.95263, 0.55000, 0.00000],
+  [-0.95263, -0.55000, 0.00000],
+]
+platform_joints = [
+  [-0.95263, 0.55000, 0.00000],
+  [-0.95263, -0.55000, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.90000]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0000]   # the point rotations are made about
+
+[actuators]
+min_length = 0.750               # pin to pin, fully retracted (m)
+max_length = 1.050               # fully extended: 300 mm stroke
+max_velocity = 0.3
+max_acceleration = 2.5
+soft_margin = 0.01
+
+[modbus]
+setpoints = 0            # two registers each
+type = "f32"
+word_order = "little"
+range = [0.0, 300.0]     # mm
+positions = 0
+command = 10
+heartbeat = 11
+status = 10
+ready_bit = 0
+fault_bit = 1
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+roll  = [-0.16, 0.16]
+pitch = [-0.095, 0.095]
+
+[limits.velocity]                # m/s, rad/s
+roll  = 0.32
+pitch = 0.18
+
+[limits.acceleration]            # m/s^2, rad/s^2
+roll  = 2.7
+pitch = 1.5
+
+[limits.jerk]                    # m/s^3, rad/s^3
+roll  = 27
+pitch = 15
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, 0, 0.0, 0.0, 0.0]
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

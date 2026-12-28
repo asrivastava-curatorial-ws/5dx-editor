@@ -75,9 +75,9 @@ class UdpLayout:
         if self.u.send == "pose":
             p = np.zeros(6) if pose is None else pose
             nums = [p[k] * self.u.pose_scale[k] for k in self.axes]
-            if TYPES[self.u.type][2] is not None:
-                lo, hi = TYPES[self.u.type][2], TYPES[self.u.type][3]
-                nums = [int(min(max(round(v), lo), hi)) for v in nums]        # type: ignore[type-var]
+            lo, hi = TYPES[self.u.type][2], TYPES[self.u.type][3]
+            if lo is not None and hi is not None:
+                nums = [int(min(max(round(v), lo), hi)) for v in nums]
             return head + self.values.pack(*nums)
         frac = np.clip(np.asarray(strokes) / self.stroke, 0.0, 1.0)
         return head + self.values.pack(*[self._number(float(f), i) for i, f in enumerate(frac)])

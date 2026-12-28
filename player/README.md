@@ -1,177 +1,144 @@
-# 5Dx Player 5.1.0
+# 5Dx Player 6.0.0
 
-The video player of the theatre that **5Dx Editor** runs. One program for every place a
-picture is shown:
+Plays films - flat, 180° and 360°, in 2D and 3D - in a VR headset, on a computer's screen, on a
+projector and in a dome. Alone it plays the films of the device it runs on. In a theatre of **5Dx
+Editor** it plays the theatre's programmes in step with the motion platforms, the effects and all
+other players.
 
-| Where | Build | How it shows the picture |
+| Where | Build | How it is started |
 |---|---|---|
-| Meta Quest 3/2, Pico 4 | `5Dx-Player-5.1.0-quest.apk`, `…-pico.apk` | in the headset (OpenXR) |
-| a PC VR headset (SteamVR, Meta Quest Link, Monado …) | Windows or Linux, started with the *PC VR* start file | in the headset (OpenXR) |
-| a screen or a projector | Windows or Linux | full screen on the screen you choose |
-| a dome or a wrap-around screen | Windows or Linux, `"mode": "dome"` | a 180/360 video as a fisheye (domemaster) picture |
+| Meta Quest 3/2, Pico 4 | `5Dx-Player-6.0.0-quest.apk`, `…-pico.apk` | from the headset's apps |
+| a screen or a projector | Windows or Linux | `5Dx Player.exe`, `./5dx-player.x86_64` |
+| a VR headset on a computer (SteamVR, Meta Quest Link, Monado) | Windows or Linux | *5Dx Player - PC VR.bat*, `./5dx-player-pcvr.sh`, or *Settings ▸ Start in the headset* |
+| a dome or a wrap-around screen | Windows or Linux | `"mode": "dome"`: a 180/360 film as a fisheye (domemaster) picture |
 
-Every player follows the **Control Server** of the Editor (`5dx theatre`, the Control Server
-window): all of them start at the same instant, stay within a few milliseconds of each other and
-of the motion platforms, and keep playing if the network drops.
-
-5Dx Player 5.1.0 is the player that was called *Extended 4D Player* in its version 2.0.0. It does
-what 2.0.0 did under new names: the program, its Android package (`org.fivedx.player`), the
-folder of its files (`5DxPlayer`), the protocol it speaks to the Control Server (`5dx/1`) and
-the interactivity plug-in (`addons/fivedx`, autoload `FiveDx`). It works with 5Dx Editor
-5.1.0 and not with the Editor's earlier versions; to a headset it is another app than its
-predecessor (INSTALL.md, section 7).
-
-* **Headsets, and Windows and Linux programs** (screens, projectors, domes and PC VR headsets). On a
-  PC, MP4 is decoded by the FFmpeg add-on (EIRTeam.FFmpeg), so every layout plays from `.mp4` there.
-* **The Editor's interactivity plug-in is built in** (`addons/fivedx`, the autoload
-  `FiveDx`): the player shows the interactive hub's questions, and the viewer's keys and controller
-  buttons are the seat's buttons. A scene of your own can be added to the player and use the same
-  plug-in (`extra_scene`, below).
-* **Modes** `headset`, `pcvr`, `flat` and `dome`, chosen in `config.json`.
-
-A headset keeps its `config.json` and its downloaded videos when 5Dx Player is updated - as long
-as the new APK is signed with the same key (INSTALL.md, section 7).
+The illustrated manual of 5Dx Editor (`docs/5Dx-Editor-Manual.pdf` in the Editor's repository) has a
+chapter about the player for the people who use it. The documents here are the reference.
 
 | | |
 |---|---|
-| Version | 5.1.0 (protocol `5dx/1` 1.0.0, motion format 1.0, interactive hub `5DPLAY` 1) |
+| Version | 6.0.0 (protocol `5dx/1` 1.0.0, motion format 1.0, interactive hub `5DPLAY` 1) |
+| Works with | 5Dx Editor 6.0.0 and 5.x (joining by itself and 3D `.mp4` in the theatre need 6.0.0) |
 | Engine | Godot **4.7** (4.6 is the oldest the OpenXR vendors add-on accepts), Compatibility renderer, OpenXR |
 | Platforms | Android (Meta Quest 3/2, Pico 4); Windows 10/11 x86_64; Linux x86_64 |
 | Licence | MIT (LICENSE); third-party parts in THIRD_PARTY.md |
-| Needs at run time | the theatre's own network; no Internet, cloud or AI service |
+| Needs at run time | no Internet, no account, no cloud service |
 
-## Videos: added once, at the Control Server
+## Your own films
 
-Nothing is copied to a player by hand. A video is added (or removed) once, at the Control Server -
-in the Control Server window, or `5dx theatre add VIDEO MOTION` / `5dx theatre remove CODE`.
-The server publishes it in its *manifest*; every player that is connected, or connects later,
-downloads it in the background, checks it (SHA-256) and keeps it in its media folder. A video the
-server no longer lists is deleted from the players (unless `keep_unlisted_media` is on). The
-motion file belongs to the platforms; a player downloads it only with `motion_compensation` on.
+Start the player: it shows the films of this device. Open one and it plays.
 
-Where a player keeps its videos:
+* **On a computer**: *Open a film…*, *Add a folder…*, drag files or folders into the window, or name a
+  film on the command line (`"5Dx Player.exe" -- film.mp4`). Films in the folder `films` beside the
+  program are listed by themselves.
+* **In a headset**: connect it to a computer with its cable, allow access in the headset, and copy films
+  into its folder **Movies** or **Download**. The player asks once whether it may see them.
+* **How a film is stored** - flat, 180° or 360°; 2D, side by side, over-under - is read from the file
+  if the file says so, else guessed from its name and its shape. A wrong guess is put right with the button
+  at the top right of the controls, and remembered.
+* **Controls**: play, pause, 10 seconds back and on, from the start, again and again, volume, look straight
+  ahead again, full screen (or the size of the screen, in a headset). They vanish while the film plays;
+  move the mouse, or pull a controller's trigger beside them, and they are back.
+* A film that was left in the middle goes on there.
+* **For a kiosk**: *Play it when the player starts* (the three dots on a film's card), and in the
+  settings *Visitors can only watch*.
 
-* headset: `/sdcard/Android/data/org.fivedx.player/files/media/`
-* Windows: `%APPDATA%\5DxPlayer\media\`; Linux: `~/.local/share/5DxPlayer/media/`
-  (or `library_dir` in `config.json`, e.g. a large disk)
+| | Mouse and keyboard | Headset |
+|---|---|---|
+| Look around (180/360) | drag the picture | turn your head |
+| Play, pause | click the picture, `Space` | A or X |
+| 10 seconds back, on | `←` `→` (with `Shift`: a minute) | thumbstick to the side |
+| Volume, mute | `↑` `↓`, `M`; the wheel (flat film) | thumbstick up, down |
+| Straight ahead again | `0` | hold the Meta or Pico button |
+| Nearer, further | the wheel, `+` `-` (180/360) | *−* and *+* in the controls (flat film) |
+| How the film is stored | `F` | the button in the controls |
+| Again and again | `L` | the button in the controls |
+| Full screen | `F11`, a double click | - |
+| The controls | move the mouse | a trigger beside them, B, Y or the menu button |
+| Back | `Esc` | *Films* in the controls |
+| Open, quit | `Ctrl`+`O`, `Ctrl`+`Q` | - |
+| Diagnostics | `F3` | hold both grips for 3 seconds |
 
-## What it does
+In a headset the controllers point; without controllers, bare hands do (pinch = trigger).
 
-* **Nine video layouts**: 2D, 3D SBS, 3D OU, 180 mono/SBS/OU, 360 mono/SBS/OU (VIDEO_FORMATS.md).
-  * Headset: mono `.mp4` through the headset's hardware decoder; every layout as Ogg Theora `.ogv`.
-  * PC: every layout from `.mp4` (H.264), `.mkv`/`.webm` (VP8/VP9) or `.ogv`.
-* **Scheduled, synchronised playback.** PLAY carries a future `start_at` on the server's master
-  clock; every player starts at that instant. Drift is corrected with small playback-rate changes
-  (±3 % at most) and, above 250 ms, with a controlled seek (at most once per 5 s). Looping is
-  seamless; another programme stops the current one first.
-* **Media cache** as described above: background downloads that resume, SHA-256 checks, a free
-  space check, corruption checks before every playback.
-* **Network loss is not a show stop.** A player keeps playing on its own clock, reconnects,
-  resynchronises and corrects its position without restarting.
-* **BLACK_SCREEN** blanks the picture and mutes the sound; the programme keeps running.
-* **Screens and domes**: full screen on the screen you choose (`screen`), F11 for a window. On a
-  screen, drag the picture to look around a 180/360 video. In mode `dome`, a 180/360 video becomes
-  a fisheye picture whose field of view, tilt and turn are set in `config.json` (and tried out live
-  with the arrow keys, Page Up/Down, + and -).
-* **Interactivity** (with `play_url`): the hub's questions appear in front of the viewer. Answer by
-  looking at an answer (1.2 s) or looking and pulling a trigger; on a PC with the keys 1-4 or a
-  click. The keys A-D, a game controller's A B X Y and the headset controllers' A B X Y are the
-  seat's buttons: they answer an open question, otherwise the hub's logic blocks receive them.
-* **Hidden diagnostics panel**: hold both grips for 3 s, or F3. Client ID, mode, server link,
-  programme, state, position, drift, clock, cache, storage, XR, the hub link, the dome settings.
-* **Status** to the Control Server every second (state, position, drift, clock, cache, storage).
-* **Optional motion compensation** (off by default; CONFIGURATION.md first).
+What it can play: VIDEO_FORMATS.md. In short, on a computer nearly everything (H.264, H.265, VP9, AV1,
+ProRes … in MP4, MOV, MKV, WebM …), in a headset what the headset's own decoder plays (H.264, H.265, VP9;
+AV1 on Quest 3).
 
-## Quick start
+## In a theatre
 
-1. **Build** the APKs and the PC programs with the workflow in `.github/workflows/build.yml`
-   (push the folder to a GitHub repository, then *Actions > build > Run workflow*; in the Editor's
-   repository the folder is `player/` and the workflow *5Dx Player build*), or with Godot
-   on your computer (BUILDING.md).
-2. **Setup files**: on the theatre computer, `5dx theatre players` writes
-   `~/5Dx/theatre/players/VR-01.json` … (name, server address, key) for each player.
-3. **A headset**, connected by USB (INSTALL.md):
+The player's page **Theatre** lists the theatres in its network. *Join* shows a four-digit code; on the
+theatre's computer, 5Dx Editor shows the same code on its page Theatre, with **Let it in**. From then
+on the player belongs to that theatre and connects by itself whenever it starts. (Or give it a setup
+file, as before: INSTALL.md, section 3.)
 
-   ```sh
-   tools/provision_headset.sh -f ~/5Dx/theatre/players/VR-01.json \
-       -a 5Dx-Player-5.1.0-quest.apk
-   ```
+* **Programmes are added once, at the Control Server.** Every player downloads them in the background,
+  checks them (SHA-256) and keeps them; one the server no longer lists is deleted. When the show starts, it
+  appears by itself, whatever is open on the player.
+* **Scheduled, synchronised playback.** PLAY carries a start time on the server's clock; every player
+  starts at that instant. Drift is corrected by playing up to 3 % faster or slower and, above 250 ms, with a
+  jump (at most one in 5 s). Repeating films go on without a gap.
+* **Network loss is not a show stop.** A player keeps playing on its own clock, reconnects and corrects
+  its position without a new start.
+* **Black screens** blank the picture and the sound; the programme goes on.
+* **Questions in a film** (with `play_url`): the hub's questions appear in front of the viewer. Answer by
+  looking at an answer (1.2 s), with a trigger, the keys 1-4 or a click. The keys A-D, a game
+  controller's and the headset controllers' A B X Y are the seat's buttons.
+* **For visitors** the player's own pages stay away while it is in a theatre: hold `Esc` (the menu button
+  in a headset) for a second to open them.
+* **Diagnostics** and a **status** to the Control Server every second.
+* **Motion compensation** (optional, off): CONFIGURATION.md first.
 
-4. **A PC**: unpack the Windows zip or the Linux tar.gz, copy `players/VR-02.json` next to the
-   program as `config.json`, start `5Dx Player.exe` (screen) or
-   `5Dx Player - PC VR.bat` (PC VR headset). `START-HERE.txt` in the folder says the same.
-5. The players appear in the Control Server window and download the videos. **Play** starts all of
-   them together with the platforms.
+## Where things are kept
+
+| | Windows | Linux | Headset |
+|---|---|---|---|
+| folder | `%APPDATA%\5DxPlayer` | `~/.local/share/5DxPlayer` | `/sdcard/Android/data/org.fivedx.player/files` |
+| the theatre's programmes | `media` | `media` | `media` |
+| films the player keeps itself | `films` | `films` | `films` |
+| the list of films, the settings | `films.json`, `settings.json` | the same | (the app's own storage) |
+| `config.json` (theatre, special settings) | here, or beside the program | here, or beside the program | here |
+| the log | `logs\godot.log` | `logs/godot.log` | `adb logcat -s godot` |
 
 ## The interactivity plug-in
 
-The player contains the Editor's Godot add-on unchanged (`addons/fivedx`, plug-in "5Dx",
-autoload `FiveDx`). With `play_url` (the address `5dx play run` prints as "game") and
-`seat` in `config.json`, the player connects `FiveDx` to the hub as this seat's headset:
+The player contains the Editor's Godot add-on unchanged (`addons/fivedx`, autoload `FiveDx`). With
+`play_url` (the address `5dx play run` prints as "game") and `seat` in `config.json`, the player connects
+to the hub as this seat's headset: it shows the hub's questions, and sends the seat's buttons and
+answers. Everything else the plug-in offers - events, reactions, scores, a seat's own motion - is there
+for a scene of your own: put it into the project, set `"extra_scene": "res://my_scene.tscn"`, build.
 
-* the hub's questions appear in front of the video (PromptPanel); the answer goes back with
-  `FiveDx.answer()`;
-* the seat buttons go to the hub with `FiveDx.button()` (names from the hub's welcome, `a`-`d` by
-  default), so the show's `on_input` blocks react to them;
-* everything else the plug-in offers - events, reactions, scores, shared values, a seat's own
-  motion (`FiveDxSeatMotion`) - is there for a scene of your own: put it into the project, set
-  `"extra_scene": "res://my_scene.tscn"` in `config.json`, build. The player adds it under the XR
-  origin when it starts; its scripts use `FiveDx` as any game does (the plug-in's README.md).
-
-Without `play_url` nothing connects, and the player only plays the Control Server's programmes.
-
-## Package contents
+## The project
 
 ```
-project.godot, export_presets.cfg, icon.svg   Godot project (open this folder in Godot 4.7)
-scenes/main.tscn                              main scene (XR origin, camera, controllers)
-scripts/app.gd                                wiring: config, XR or screen, server link, cache, playback, hub
-scripts/config/app_config.gd                  config.json, command line, modes
-scripts/net/                                  5dx/1 protocol, clock sync, server link, downloads
-scripts/media/                                media cache, .motion reader
-scripts/playback/                             timeline, drift policy, programme state machine
-scripts/video/formats.gd                      which backend plays what, dome mapping
-scripts/video/builtin_backend.gd              Godot's VideoStreamPlayer (Theora; MP4 with the FFmpeg add-on)
-scripts/video/compositor_backend.gd           Android hardware decoder + OpenXR layer (mono MP4)
-scripts/video/video_projection.gdshader       flat/180/360 x mono/SBS/OU, fisheye for domes
-scripts/xr/xr_setup.gd                        OpenXR start-up, refresh rate, recentring
-scripts/play/seat_input.gd                    keys and buttons -> the seat's buttons
-scripts/ui/                                   diagnostics panel, question model and panel
-addons/fivedx/                         the Editor's interactivity plug-in (unchanged)
-tests/                                        GDScript unit tests + fixtures (run_tests.gd)
-tools/provision_headset.sh                    set up a headset with adb
-tools/check_references.py                     static cross-reference check (no Godot needed)
-tools/ci/install_godot.sh                     Godot + templates for the workflow (checksummed)
-tools/ci/run.sh                               a workflow step; a failure's output becomes an annotation
-dist/                                         start files and START-HERE.txt of the PC builds
-.github/workflows/build.yml                   tests and all builds on GitHub
-config/config.example.json                    every configuration key with its default
-protocol/                                     JSON Schema of the control protocol
-README.md INSTALL.md CONFIGURATION.md VIDEO_FORMATS.md PROTOCOL.md TROUBLESHOOTING.md BUILDING.md
-THIRD_PARTY.md LICENSE VERSION CHANGELOG.md
+scripts/app.gd            joins the parts: pages, films, theatre, keys, controllers
+scripts/local/            the films of this device: list, guessing the layout, reading files, playing one
+scripts/video/            decoders and the picture: FFmpeg, Android's MediaPlayer, OpenXR layer, Theora
+scripts/theatre_link.gd   the theatre: scripts/net, scripts/media, scripts/playback behind one door
+scripts/net/              protocol, clock, server link, downloads, finding a theatre
+scripts/ui/, scripts/xr/  the pages; the panel, the pointer and the room in a headset
+scripts/config/           config.json, the command line, the viewer's own settings
+scripts/play/, addons/fivedx/   interactivity
+tests/                    91 unit tests (run_tests.gd)
+tools/, dist/, config/    headset set-up, checks, start files, the example configuration
 ```
 
-The FFmpeg add-on (`addons/ffmpeg`) and the OpenXR vendors add-on (`addons/godotopenxrvendors`)
-are not in this package: the workflow downloads them (pinned versions, checked by SHA-256), and
-BUILDING.md gives the commands for a build on your own computer.
+Other documents: INSTALL.md, VIDEO_FORMATS.md, CONFIGURATION.md, TROUBLESHOOTING.md, BUILDING.md,
+PROTOCOL.md, CHANGELOG.md, THIRD_PARTY.md.
 
-## Verification status of this release
+## What was tried, and what was not
 
-* Every GDScript file passes `gdparse` and `gdlint` (gdtoolkit 4.5.0); `tools/check_references.py`
-  finds no call of a missing member; the shell scripts pass `shellcheck`.
-* **The player has not been run in Godot, in a headset or on a PC by its author.** The unit tests
-  (`tests/`, now also the plug-in's `FiveDx` as the player uses it, the seat buttons, the PC and
-  dome format rules) run in the workflow's first job; the PC build's start-up and the FFmpeg add-on
-  are checked there too. Run the workflow, then try one headset and one PC before a show.
-* The FFmpeg add-on's file list, library search path and FFmpeg build options were read from its
-  release; the engine behaviour the player relies on (OpenXR switched on by `--xr-mode on`, native
-  libraries copied next to the program) was read from Godot 4.7.2's source.
-* BUILDING.md, section 7, lists what was and was not executed.
+6.0.0 was run in Godot 4.6.3 on Linux: the pages, films in H.264, H.265, VP9 and Theora, all nine layouts
+(compared picture by picture), a theatre (joining, 2D and 3D programmes in step, pause, black screens, a
+lost server), a simulated OpenXR headset (Monado), and an exported Linux program with an FFmpeg program
+beside it. **Not tried by its author: a real headset, Windows, a dome projector.** The part that shows
+films in a headset (Android's decoder drawing into the player's picture) could only be checked against
+Godot's and Android's documentation and source; if it fails on a headset, the player falls back to the
+OpenXR layer (2D films) and says what went wrong. BUILDING.md, section 7, has the list.
 
 ## Safety
 
-The player does not move anything; the motion platforms are driven by the Editor's motion
-controller. Headsets worn on a moving platform add their own risks: disorientation, motion sickness
-and objects hidden from view. The theatre's procedures must cover passenger restraint, the
-emergency stop, staff supervision and what the Editor's documentation lists. This software has
-**no** safety certification.
+The player moves nothing; the platforms are driven by the Editor's motion controller. Headsets worn on a
+moving platform add their own risks: disorientation, motion sickness, objects hidden from view. The
+theatre's procedures must cover restraint, the emergency stop, supervision and what the Editor's
+documents list. This software has **no** safety certification.

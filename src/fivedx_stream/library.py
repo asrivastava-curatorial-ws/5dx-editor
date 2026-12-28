@@ -205,7 +205,8 @@ def read_with_pyav(path: Path) -> dict[str, Any]:
                 info["video_codec"] = context.name
                 info["width"], info["height"] = context.width, context.height
             elif stream.type == "audio" and "audio_codec" not in info:
-                info["audio_codec"] = stream.codec_context.name
+                sound: Any = stream.codec_context
+                info["audio_codec"] = sound.name
     return info
 
 

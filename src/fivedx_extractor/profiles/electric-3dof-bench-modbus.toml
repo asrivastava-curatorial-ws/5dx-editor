@@ -1,0 +1,83 @@
+# A bench for four people on three electric actuators with 250 mm stroke around a guided centre post.
+# Device:    servo drives behind a PLC with Modbus TCP.  Values: 0.1 mm steps.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform electric-3dof-bench-modbus.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Bench for four, three actuators"
+actuator = "electric"
+control = "position"
+driver = "modbus_tcp"
+address = "tcp://192.168.10.60:502"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+dof = ["heave", "roll", "pitch"]   # the axes it moves; the rest of a programme is left out
+base_joints = [
+  [0.80000, 0.00000, 0.00000],
+  [-0.40000, 0.69282, 0.00000],
+  [-0.40000, -0.69282, 0.00000],
+]
+platform_joints = [
+  [0.80000, 0.00000, 0.00000],
+  [-0.40000, 0.69282, 0.00000],
+  [-0.40000, -0.69282, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.77500]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0000]   # the point rotations are made about
+
+[actuators]
+min_length = 0.650               # pin to pin, fully retracted (m)
+max_length = 0.900               # fully extended: 250 mm stroke
+max_velocity = 0.35
+max_acceleration = 4
+soft_margin = 0.006
+
+[modbus]
+setpoints = 100          # holding registers 100-102
+type = "u16"
+range = [0, 2500]        # 0.1 mm steps
+positions = 200          # holding registers 200-202
+positions_table = "holding"
+command = 110
+heartbeat = 111
+status = 210
+status_table = "holding"
+ready_bit = 0
+fault_bit = 1
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+heave = [-0.077, 0.077]
+roll  = [-0.11, 0.11]
+pitch = [-0.097, 0.097]
+
+[limits.velocity]                # m/s, rad/s
+heave = 0.21
+roll  = 0.3
+pitch = 0.26
+
+[limits.acceleration]            # m/s^2, rad/s^2
+heave = 2.4
+roll  = 3.4
+pitch = 3
+
+[limits.jerk]                    # m/s^3, rad/s^3
+heave = 24
+roll  = 34
+pitch = 30
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.062, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

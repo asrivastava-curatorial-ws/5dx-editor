@@ -95,13 +95,15 @@ def studio_entry() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    setup_console()
     try:
+        setup_console()                           # (inside the try: Stop may come before the program has begun)
         code = _dispatch(argv)
         sys.stdout.flush()                        # inside the try: a reader that has gone (| head) shows here
         return code
     except BrokenPipeError:
         return reader_gone()
+    except KeyboardInterrupt:                     # Ctrl+C, or Stop in the Tools window: an end, not an error
+        return 130
 
 
 def _dispatch(argv: list[str] | None = None) -> int:

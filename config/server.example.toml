@@ -25,6 +25,8 @@ expected_platforms = 20       # dashboard always shows PLATFORM-01 .. PLATFORM-N
 vr_prefix = "VR-"
 platform_prefix = "PLATFORM-"
 auto_register = true          # authenticated devices are added to the registry automatically
+joining = true                # players may ask to be let in: somebody says yes on the Editor's Theatre page
+finder_port = 47830           # UDP: players that look for a theatre in this network are answered (0: not)
 
 [playback]
 start_lead_s = 3.0        # PLAY/RESTART: start_at = now + this (time for every device to arm)
@@ -43,4 +45,4 @@ require_motion = true             # a programme cannot be published without a .m
 motion_max_translation_m = 0.5    # generic sanity bounds (platform-specific limits live in the
 motion_max_rotation_rad = 0.6     # Motion Controller platform configuration)
 mono_containers = ["mp4", "ogv"]  # what 5Dx Player plays on a headset (its VIDEO_FORMATS.md)
-stereo_containers = ["ogv"]
+stereo_containers = ["mp4", "ogv"]

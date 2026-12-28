@@ -1,58 +1,68 @@
 class_name VideoFormat
 extends RefCounted
-## The 5Dx Player video format matrix (documented in VIDEO_FORMATS.md).
+## Which films 5Dx Player shows, and with what (documented in VIDEO_FORMATS.md).
 ##
 ## Nine layouts = 3 projections x 3 stereo modes:
 ##   flat/mono = 2D, flat/sbs = 3D SBS, flat/ou = 3D OU,
 ##   180/mono, 180/sbs, 180/ou, 360/mono, 360/sbs, 360/ou.
-## Two playback backends:
-##   compositor - Android MediaPlayer (the headset's hardware decoder) drawing into an OpenXR
-##                composition layer. Containers: .mp4 (H.264/H.265 as supported by the headset).
-##                Mono layouts only, because an OpenXR quad/equirect layer shows the same image to
-##                both eyes.
-##   builtin    - Godot's VideoStreamPlayer drawn by video_projection.gdshader, which selects the eye
-##                half per view (VIEW_INDEX). All nine layouts. It plays Ogg Theora (.ogv) by itself
-##                and, where the FFmpeg add-on is installed (the Windows and Linux builds:
-##                addons/ffmpeg, EIRTeam.FFmpeg), also .mp4, .mkv and .webm.
+## Four ways to play one ("backends"):
+##   ffmpeg     - a PC: the FFmpeg program beside the player (or the computer's own) decodes, the
+##                player draws. Every layout, nearly every film: H.264, H.265, VP9, AV1, ProRes ...
+##   texture    - a headset: Android's MediaPlayer (the headset's hardware decoder) draws into a
+##                texture, the player shows it to each eye. Every layout, whatever the headset decodes.
+##   compositor - a headset: the same decoder draws into a layer of the headset itself (OpenXR). A
+##                little sharper, but both eyes get the same picture: films without 3D only.
+##   builtin    - Godot's own decoder: Ogg Theora (.ogv), every layout, everywhere.
+## The first three also play .ogv where they can; builtin is what is left when nothing else is there.
 
 const PROJECTIONS := ["flat", "180", "360"]
 const STEREO_MODES := ["mono", "sbs", "ou"]
-const BACKEND_BUILTIN := "builtin"
+const BACKEND_FFMPEG := "ffmpeg"
+const BACKEND_TEXTURE := "texture"
 const BACKEND_COMPOSITOR := "compositor"
+const BACKEND_BUILTIN := "builtin"
 const THEORA_CONTAINERS := ["ogv"]
-const FFMPEG_CONTAINERS := ["mp4", "mkv", "webm"]
-const COMPOSITOR_CONTAINERS := ["mp4"]
-## The video stream class of the FFmpeg add-on (a GDExtension; absent from the headset builds).
-const FFMPEG_STREAM_CLASS := "FFmpegVideoStream"
+## What the FFmpeg program is asked to open (it knows many more; these are the endings the player lists).
+const FFMPEG_CONTAINERS := ["mp4", "mkv", "webm", "ts", "avi", "mpg", "wmv", "flv", "mxf", "ogv"]
+## What Android's MediaPlayer opens.
+const ANDROID_CONTAINERS := ["mp4", "mkv", "webm", "ts"]
 const PROJECTION_CODES := {"flat": 0, "180": 1, "360": 2}
-## video_projection.gdshader: a 180/360 video shown as a fisheye (domemaster) picture (mode dome)
+## video_mapping.gdshaderinc: a 180/360 film shown as a fisheye (domemaster) picture (mode dome)
 const PROJECTION_DOME := 3
 const STEREO_CODES := {"mono": 0, "sbs": 1, "ou": 2}
-
-## Set at start-up by detect_ffmpeg(): the FFmpeg add-on is installed and its library loaded.
-static var ffmpeg_available := false
-
-
-## Looks for the FFmpeg add-on (app.gd calls this once, before anything is played).
-static func detect_ffmpeg() -> bool:
-	ffmpeg_available = ClassDB.class_exists(FFMPEG_STREAM_CLASS) and ClassDB.can_instantiate(FFMPEG_STREAM_CLASS)
-	return ffmpeg_available
+const PROJECTION_WORDS := {"flat": "Flat", "180": "180°", "360": "360°"}
+const STEREO_WORDS := {"mono": "2D", "sbs": "3D side by side", "ou": "3D over-under"}
 
 
-## The containers the builtin backend plays on this device.
-static func builtin_containers() -> Array:
-	return (THEORA_CONTAINERS + FFMPEG_CONTAINERS) if ffmpeg_available else THEORA_CONTAINERS
+## What this device has to play films with (app.gd asks once, before anything is played):
+## {"ffmpeg": the program was found, "android": MediaPlayer, "layers": OpenXR layers on Android}.
+static func device(ffmpeg: bool, layers: bool) -> Dictionary:
+	return {"ffmpeg": ffmpeg, "android": OS.get_name() == "Android", "layers": layers}
 
 
-## True for a container the builtin backend plays through the FFmpeg add-on.
-static func needs_ffmpeg(container: String) -> bool:
-	return container in FFMPEG_CONTAINERS
+## The containers a player with this device plays, for the Control Server.
+static func containers(with: Dictionary) -> Array:
+	var out: Array = THEORA_CONTAINERS.duplicate()
+	var more: Array = []
+	if bool(with.get("ffmpeg", false)):
+		more = FFMPEG_CONTAINERS
+	elif bool(with.get("android", false)):
+		more = ANDROID_CONTAINERS
+	for name: String in more:
+		if not name in out:
+			out.append(name)
+	return out
 
 
 static func label(projection: String, stereo: String) -> String:
 	if projection == "flat":
 		return "2D" if stereo == "mono" else "3D %s" % stereo.to_upper()
 	return "%s %s" % [projection, "mono" if stereo == "mono" else stereo.to_upper()]
+
+
+## The layout in words, for people: "360°  3D over-under", "Flat  2D".
+static func words(projection: String, stereo: String) -> String:
+	return "%s · %s" % [str(PROJECTION_WORDS.get(projection, projection)), str(STEREO_WORDS.get(stereo, stereo))]
 
 
 static func all_layouts() -> Array[Dictionary]:
@@ -70,73 +80,55 @@ static func container_of(asset: Dictionary) -> String:
 	if container.is_empty():
 		container = str(video.get("filename", "")).get_extension().to_lower()
 	match container:
-		"m4v", "mov":
+		"m4v", "mov", "qt", "3gp":
 			return "mp4"
 		"ogg":
 			return "ogv"
+		"m2ts", "mts":
+			return "ts"
+		"mpeg", "m2v", "vob":
+			return "mpg"
 	return container
 
 
-static func supported_by(backend: String, projection: String, stereo: String, container: String) -> bool:
-	if not projection in PROJECTIONS or not stereo in STEREO_MODES:
-		return false
-	if backend == BACKEND_BUILTIN:
-		return container in builtin_containers()
-	if backend == BACKEND_COMPOSITOR:
-		return container in COMPOSITOR_CONTAINERS and stereo == "mono"
-	return false
-
-
-## Picks the playback backend for a programme.
-## Returns {"backend": "builtin"|"compositor"|"", "reason": explanation}.
-static func choose_backend(
-	preference: String, projection: String, stereo: String, container: String, compositor_available: bool
+## The ways this device can play a film, the best one first: {"backends": [...], "reason": why there is
+## none}. The player tries them in this order until one shows the film. preference: "auto", or one
+## of the four names, which is then the only one tried.
+static func candidates(
+	preference: String, projection: String, stereo: String, container: String, with: Dictionary
 ) -> Dictionary:
-	var name := label(projection, stereo)
+	var none: Array[String] = []
 	if not projection in PROJECTIONS or not stereo in STEREO_MODES:
-		return {"backend": "", "reason": "unknown layout %s/%s" % [projection, stereo]}
-	var compositor_ok := supported_by(BACKEND_COMPOSITOR, projection, stereo, container)
-	var builtin_ok := supported_by(BACKEND_BUILTIN, projection, stereo, container)
-	var builtin_how := "FFmpeg add-on" if needs_ffmpeg(container) else "Ogg Theora"
-	match preference:
-		"builtin":
-			if builtin_ok:
-				return {"backend": BACKEND_BUILTIN, "reason": "configured (%s)" % builtin_how}
-			if needs_ffmpeg(container):
-				return {
-					"backend": "",
-					"reason": "builtin backend without the FFmpeg add-on plays Ogg Theora (.ogv) only, not .%s" % container,
-				}
-			return {"backend": "", "reason": "unsupported container .%s" % container}
-		"compositor":
-			if not compositor_ok:
-				return {
-					"backend": "",
-					"reason": "compositor backend plays mono .mp4 only (got %s .%s)" % [name, container],
-				}
-			if not compositor_available:
-				return {"backend": "", "reason": "compositor backend needs Android + an OpenXR session"}
-			return {"backend": BACKEND_COMPOSITOR, "reason": "configured"}
-	if compositor_ok and compositor_available:
-		return {"backend": BACKEND_COMPOSITOR, "reason": "hardware decoder for %s .%s" % [name, container]}
-	if builtin_ok:
-		return {"backend": BACKEND_BUILTIN, "reason": "%s for %s .%s" % [builtin_how, name, container]}
-	if not needs_ffmpeg(container):
-		return {"backend": "", "reason": "unsupported container .%s" % container}
-	if compositor_available:
-		# a headset: its hardware decoder is there, but it shows mono .mp4 only
-		return {
-			"backend": "",
-			"reason": "%s .%s: a headset plays mono .mp4 only; encode this one as Ogg Theora (.ogv), see VIDEO_FORMATS.md" % [
-				name, container],
-		}
-	return {
-		"backend": "",
-		"reason": (
-			"%s .%s cannot be played here: no hardware decoder (a headset with OpenXR running) and no FFmpeg add-on"
-			+ " (the Windows and Linux builds have it in addons/ffmpeg); Ogg Theora (.ogv) plays on every player"
-		) % [name, container],
-	}
+		return {"backends": none, "reason": "unknown layout %s/%s" % [projection, stereo]}
+	var able: Array[String] = []
+	var theora := container in THEORA_CONTAINERS
+	if bool(with.get("ffmpeg", false)) and (container in FFMPEG_CONTAINERS or container.is_empty()):
+		able.append(BACKEND_FFMPEG)
+	if bool(with.get("android", false)) and container in ANDROID_CONTAINERS:
+		able.append(BACKEND_TEXTURE)
+		if stereo == "mono" and bool(with.get("layers", false)):
+			able.append(BACKEND_COMPOSITOR)
+	if theora:
+		able.append(BACKEND_BUILTIN)
+	if preference != "auto":
+		if preference in able:
+			var only: Array[String] = [preference]
+			return {"backends": only, "reason": "chosen in the settings (video_backend)"}
+		return {"backends": none, "reason": "video_backend = %s cannot play this film (%s .%s) here" % [
+			preference, label(projection, stereo), container]}
+	return {"backends": able, "reason": "" if not able.is_empty() else why_not(container, with)}
+
+
+## Why a film cannot be played on this device at all, in a sentence.
+static func why_not(container: String, with: Dictionary) -> String:
+	if bool(with.get("android", false)):
+		return "a headset plays .mp4, .mkv, .webm and .ogv films, not .%s" % container
+	if container in FFMPEG_CONTAINERS:
+		return (
+			"this needs the FFmpeg program, which was not found: put it beside the player or install it"
+			+ " (Ubuntu: sudo apt install ffmpeg). Without it only .ogv films play"
+		)
+	return "the player does not know .%s files" % container
 
 
 ## Size of the screen quad of a flat video: in the flat and dome modes it fills the window (fitted to

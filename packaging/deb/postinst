@@ -1,0 +1,8 @@
+#!/bin/sh
+# after installing: the rule for boards on USB counts for those that are plugged in already
+set -e
+if [ "$1" = configure ] && [ -d /run/udev ] && command -v udevadm >/dev/null 2>&1; then
+  udevadm control --reload-rules >/dev/null 2>&1 || true
+  udevadm trigger --subsystem-match=tty --action=change >/dev/null 2>&1 || true
+fi
+exit 0

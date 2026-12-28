@@ -1,0 +1,99 @@
+# A light capsule for two people on six air cylinders (250 mm) with proportional valves.
+# Device:    a PLC with positioners, Modbus TCP. Air lags and overshoots more than oil or motors: gentle limits.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform pneumatic-6dof-capsule-modbus.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Capsule, six cylinders"
+actuator = "pneumatic"
+control = "position"
+driver = "modbus_tcp"
+address = "tcp://192.168.10.60:502"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [0.68937, 0.12155, 0.00000],
+  [-0.23941, 0.65778, 0.00000],
+  [-0.44995, 0.53623, 0.00000],
+  [-0.44995, -0.53623, 0.00000],
+  [-0.23941, -0.65778, 0.00000],
+  [0.68937, -0.12155, 0.00000],
+]
+platform_joints = [
+  [0.35353, 0.42132, 0.00000],
+  [0.18811, 0.51683, 0.00000],
+  [-0.54164, 0.09551, 0.00000],
+  [-0.54164, -0.09551, 0.00000],
+  [0.18811, -0.51683, 0.00000],
+  [0.35353, -0.42132, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.63086]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.6000]   # the point rotations are made about
+
+[actuators]
+min_length = 0.650               # pin to pin, fully retracted (m)
+max_length = 0.900               # fully extended: 250 mm stroke
+max_velocity = 0.4
+max_acceleration = 4
+soft_margin = 0.01
+
+[modbus]
+setpoints = 0
+type = "u16"
+range = [0, 4095]        # a 12-bit output
+positions = 0
+positions_range = [0, 27648]   # an analog input's own scale
+command = 10
+heartbeat = 11
+status = 10
+ready_bit = 0            # pressure in range
+fault_bit = 1
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.092, 0.092]
+sway  = [-0.09, 0.09]
+heave = [-0.068, 0.068]
+roll  = [-0.092, 0.092]
+pitch = [-0.097, 0.097]
+yaw   = [-0.16, 0.16]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.43
+sway  = 0.42
+heave = 0.29
+roll  = 0.41
+pitch = 0.46
+yaw   = 0.75
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 4.3
+sway  = 4.2
+heave = 2.9
+roll  = 4.1
+pitch = 4.6
+yaw   = 7.5
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 43
+sway  = 42
+heave = 29
+roll  = 41
+pitch = 46
+yaw   = 75
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.054, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

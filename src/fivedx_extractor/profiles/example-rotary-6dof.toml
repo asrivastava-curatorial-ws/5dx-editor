@@ -1,0 +1,102 @@
+# Example platform profile: a SMALL Stewart platform on six RC servos (MG996R class) - servo arms.
+# Each servo turns a horn; a rod with a ball joint at each end joins the horn's tip to the top plate.
+# For demonstrations and bench tests: it carries a model, never a person.
+#
+# Make your own [geometry] and [actuators] from five measurements:
+#   5dx controller geometry --rotary --base-radius 0.075 --platform-radius 0.060 \
+#       --base-pair-angle 35 --platform-pair-angle 20 --horn-length 0.024 --rod-length 0.125
+# Check it:   5dx controller check-platform example-rotary-6dof.toml
+# Firmware:   pio run -e esp32dev-serial-servo -t upload      (firmware/esp32-actuator-bridge; an Arduino: -e uno-servo ...)
+# Reference:  docs/PLATFORM_CONFIGURATION.md section 4, docs/ACTUATORS.md section 8
+
+[platform]
+id = "PLATFORM-01"                 # device ID on the Control Server (PLATFORM-01 .. PLATFORM-20)
+name = "Small servo hexapod"
+actuator = "electric"
+driver = "esp32"                   # the ESP32 - or an Arduino - with the servo firmware
+address = "serial:///dev/ttyUSB0?board=esp32"   # USB cable (Windows: "serial://COM3?board=esp32"); an Arduino:
+                                   # "serial:///dev/ttyACM0?board=arduino"; a network: "udp://192.168.10.101:47000"
+link_platform_id = 1               # FIVEDX_PLATFORM_ID of the firmware
+link_timeout_ms = 250
+
+[geometry]
+# Base frame: origin at the centre of the servo shafts' circle, X forward, Y left, Z up (metres).
+# base_joints: the point each horn turns about (on the servo's shaft, in the plane the rod joint moves in).
+# Servo 1 is the front one just left of the centre line; they count anticlockwise seen from above.
+base_joints = [
+  [0.07153, 0.02255, 0.00000],
+  [-0.01623, 0.07322, 0.00000],
+  [-0.05530, 0.05067, 0.00000],
+  [-0.05530, -0.05067, 0.00000],
+  [-0.01623, -0.07322, 0.00000],
+  [0.07153, -0.02255, 0.00000],
+]
+# platform_joints: the rods' upper joints, in the top plate's own frame (origin at its centre).
+platform_joints = [
+  [0.03857, 0.04596, 0.00000],
+  [0.02052, 0.05638, 0.00000],
+  [-0.05909, 0.01042, 0.00000],
+  [-0.05909, -0.01042, 0.00000],
+  [0.02052, -0.05638, 0.00000],
+  [0.03857, -0.04596, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.12232]   # the top plate's centre when every horn is level
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0200]       # the point rotations are made about (a little above the plate)
+
+[actuators]
+type = "rotary"                # servo arms: a horn on each servo, a rod to the platform
+horn_length = 0.0240           # m, servo shaft to the rod joint on the horn
+rod_length = 0.1250            # m, between the rod's two joints
+horn_direction_deg = [107.5, 12.5, 227.5, 132.5, 347.5, 252.5]   # where each level horn points (0 = forward, 90 = left)
+reversed = [false, true, false, true, false, true]   # true: this servo's horn rises when its pulse gets shorter
+servo_travel_deg = 180         # between the shortest and the longest pulse (FIVEDX_SERVO_TRAVEL_DEG of the firmware)
+min_angle_deg = -45            # how far a horn may go below level ...
+max_angle_deg = 45             # ... and above it
+trim_deg = [0, 0, 0, 0, 0, 0]  # per servo: raise (+) or lower (-) its horn until all are level at neutral
+max_velocity_deg_s = 300       # the servo's speed under load (data sheet: 0.17 s for 60 deg = 350 deg/s without)
+max_acceleration_deg_s2 = 3000
+soft_margin_deg = 2            # kept clear of min_angle_deg and max_angle_deg
+
+[limits.position]               # m and rad from neutral: keep them inside the reach check-platform prints
+surge = [-0.012, 0.012]
+sway  = [-0.012, 0.012]
+heave = [-0.010, 0.010]
+roll  = [-0.14, 0.14]
+pitch = [-0.14, 0.14]
+yaw   = [-0.20, 0.20]
+
+[limits.velocity]               # m/s, rad/s
+surge = 0.06
+sway  = 0.06
+heave = 0.06
+roll  = 0.8
+pitch = 0.8
+yaw   = 1.0
+
+[limits.acceleration]           # m/s^2, rad/s^2
+surge = 0.8
+sway  = 0.8
+heave = 0.8
+roll  = 10.0
+pitch = 10.0
+yaw   = 12.0
+
+[limits.jerk]                   # m/s^3, rad/s^3
+surge = 12.0
+sway  = 12.0
+heave = 12.0
+roll  = 150.0
+pitch = 150.0
+yaw   = 180.0
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]      # pose added to every command (levelling), m/rad
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]      # pose held when idle / stopped: horns level
+park_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]         # where it rests: the same (the firmware parks the servos at mid travel)
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "auto"        # a bench model: go on by itself when the cable is plugged in again

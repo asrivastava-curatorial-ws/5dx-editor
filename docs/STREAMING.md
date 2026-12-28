@@ -49,7 +49,7 @@ and press **Play**. Three seconds later both show the clock, in step: hold the t
 side — the bar crosses the picture once a second, so the distance between the two bars is how far
 apart they are (the whole width is one second).
 
-From the Editor: *Live ▸ Stream the video to the devices on the network…* does the same for the
+In the Editor, *Show ▸ Stream* does the same for the
 video that is open.
 
 ## 2. Will the network carry it?

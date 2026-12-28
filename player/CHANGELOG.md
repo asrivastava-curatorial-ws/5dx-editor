@@ -3,6 +3,52 @@
 All notable changes to this product are documented here. The project uses semantic versioning.
 Version 2.0.0 was called "Extended 4D Player", versions 1.x "4D VR Theatre - VR Player".
 
+## 6.0.0 - 2026-12-26
+
+A player for films, in a headset and on a computer - and still the theatre's player. For 5Dx Editor 6.0.0.
+
+**New**
+
+- **It plays without a setup file.** The player starts with its own pages: the films of this device, the theatre,
+  the settings. Films are opened with a button, dragged into the window, named on the command line, or lie in the
+  headset's folders Movies and Download. The list shows a still of each film, its length and its size.
+- **Real controls** on a computer and in the headset: play, pause, 10 seconds back and on, a time line, volume, from
+  the start, again and again, look straight ahead, full screen or the size of the screen; keys, mouse, controllers,
+  bare hands. They vanish while the film plays.
+- **Every film finds its layout**: flat, 180 or 360, 2D or 3D, from what the file says (also VR180 cameras' files), from
+  its name or its shape. A wrong guess is put right with one press, and remembered.
+- **3D films from ordinary MP4 in the headset.** The headset's hardware decoder draws into the player's own
+  picture, and each eye gets its part. Up to now 3D needed `.ogv`.
+- **H.265, AV1, ProRes and nearly everything else on a computer**, also 10 bit and HDR files: the FFmpeg program in the
+  folder `ffmpeg` decodes, in place of the add-on EIRTeam.FFmpeg. Repeating films go on without a gap; a computer
+  that cannot keep up shows a smaller picture instead of a jerky one; the graphics card can decode.
+- **Joining a theatre from the player**: it finds the theatres of its network, shows a four-digit code, and is let in on
+  the Editor's page Theatre. It can leave again. Setup files work as before.
+- **For exhibitions**: a film that plays when the player starts, again and again (`start_film`); *Visitors can only
+  watch*; a headset that is put on by the next visitor starts the film anew.
+- *Start in the headset* on a computer with a VR headset. `--preview-headset` shows the headset's pages in a window.
+- New keys: `start_film`, `start_film_loop`, `menu`, `ui_scale`, `ffmpeg_program`, `hardware_decoding`,
+  `max_picture_width`, `headset_sharpness`; new values `ffmpeg` and `texture` of `video_backend`.
+
+**Changed**
+
+- A player without `config.json` is no longer a black screen with a line of text.
+- In a theatre the player's own pages open only when Esc, or a headset's menu button, is held.
+- If a way of playing fails, the next one is tried before the film is given up.
+- The diagnostics panel is as large as its text and shows what decodes, the size and the pictures a second; the
+  theatre's lines are there only in a theatre.
+- The APKs ask for one permission more: to see the films in Movies and Download. Bare hands are switched on.
+- The picture in a headset is drawn finer than before (`headset_sharpness`).
+
+**Fixed**
+
+- The hole for the headset's own layer (`compositor`) lay behind the layer: it would have stayed black.
+- The colours of `.ogv` films differ from the same film as MP4 unless they are made with the Rec. 601 matrix: the
+  documented command does that now.
+
+Run by its author for the first time, in Godot 4.6.3 on Linux, in a theatre and with a simulated headset; not on a real
+headset and not on Windows (BUILDING.md, section 7).
+
 ## 5.1.0 - 2026-12-01
 
 5Dx Player: Extended 4D Player 2.0.0 under new names, for 5Dx Editor 5.1.0. What it does is the

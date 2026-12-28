@@ -134,6 +134,31 @@ def test_effects_follow_each_platform_and_the_theatre(platform_cfg, tmp_path: Pa
     assert max(cap.latest[1]) == 0 and max(cap.latest[2]) == 0
 
 
+def test_the_switch_turns_the_effects_off_during_a_show(platform_cfg, tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    clock = FakeClock()
+    rts, link, cap, sha = rig(platform_cfg, tmp_path, clock, effects_doc())
+    monkeypatch.setattr("fivedx_motion.effects_link.time.monotonic", clock)          # it looks at the switch ten times a second
+    link.off_file = tmp_path / "run" / "effects-off"
+    start_show(rts, clock, sha, link)
+    step(rts, link, clock, 0.5 + 2.5)
+    assert cap.channel(2, 1) == 255 and cap.channel(1, 1) == 255
+    status = rts[0].status()["effects"]
+    assert status["off"] is False and status["levels"]["wind"] == 1.0 and "fog" in status["levels"]
+    link.off_file.parent.mkdir()
+    link.off_file.write_text("off")
+    before = rts[0].phase
+    step(rts, link, clock, 0.12)
+    assert max(cap.latest[1]) == 0 and max(cap.latest[2]) == 0                       # everything is dark ...
+    assert rts[0].phase == before == Phase.PLAYING                                   # ... and the platform goes on
+    status = rts[0].status()["effects"]
+    assert status["off"] and not status["playing"] and status["programme_has_effects"] and status["levels"] == {}
+    link.off_file.unlink()
+    step(rts, link, clock, 0.2)
+    assert 0 < cap.channel(2, 1) < 255 and rts[0].status()["effects"]["playing"]     # on again: the fans run up as ever
+    step(rts, link, clock, 1.5)
+    assert cap.channel(2, 1) == 255
+
+
 def test_motion_is_bit_identical_with_and_without_effects(platform_cfg, tmp_path: Path) -> None:
     traces = []
     for k, (doc, fx) in enumerate(((None, False), (effects_doc(), True), (effects_doc(), False))):

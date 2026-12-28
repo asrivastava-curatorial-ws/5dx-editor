@@ -40,6 +40,8 @@ class DevicesSection:
     vr_prefix: str = "VR-"
     platform_prefix: str = "PLATFORM-"
     auto_register: bool = True  # unknown but correctly authenticated devices are added to the registry
+    joining: bool = True  # players may ask to be let in (somebody has to say yes: the Editor's Theatre page)
+    finder_port: int = 47830  # UDP: players that look for a theatre in this network are answered; 0 = not
 
 
 @dataclass
@@ -62,7 +64,7 @@ class ContentSection:
     motion_max_rotation_rad: float = 0.6
     # Which containers 5Dx Player can play on a headset, for each stereo mode.
     mono_containers: list[str] = field(default_factory=lambda: ["mp4", "ogv"])
-    stereo_containers: list[str] = field(default_factory=lambda: ["ogv"])
+    stereo_containers: list[str] = field(default_factory=lambda: ["mp4", "ogv"])
 
 
 @dataclass
@@ -81,6 +83,8 @@ class Config:
     def validate(self) -> None:
         if not (1 <= self.server.port <= 65535):
             raise ValueError("server.port must be 1-65535")
+        if not (0 <= self.devices.finder_port <= 65535):
+            raise ValueError("devices.finder_port must be 0-65535")
         if self.devices.offline_timeout_s <= self.devices.heartbeat_interval_s:
             raise ValueError("devices.offline_timeout_s must exceed heartbeat_interval_s")
         if self.playback.start_policy not in ("ready_devices", "all_ready"):

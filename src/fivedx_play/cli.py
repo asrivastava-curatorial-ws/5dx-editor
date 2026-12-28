@@ -25,7 +25,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from fivedx_studio import __version__, reader_gone
+from fivedx_studio import __version__, reader_gone, rewrites_line, tell_window
 
 from . import DEFAULT_PORT
 from .config import BENCH_PROFILE, EXAMPLE, PlayConfig, PlayConfigError, bench_example, load_play_config
@@ -166,8 +166,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         film = FilmLink(cfg.film, hub.film_update, on_note=hub.note)
         hub.film_control = film
     server = PlayServer(cfg, hub, engine)
-    out = sys.stdout
-    tty = out.isatty()
+    tty = rewrites_line(sys.stdout)
     started = time.monotonic()
     try:
         server.start()                 # the port first: if it is taken, no platform link has been opened yet
@@ -193,11 +192,14 @@ def cmd_run(args: argparse.Namespace) -> int:
         with Keys() as keys:
             if keys.active:
                 print(KEYS_HELP)
-            next_status = 0.0
+            next_status = next_state = 0.0
             while True:
                 now = time.monotonic()
                 if args.seconds and now - started >= args.seconds:
                     break
+                if keys.active and now >= next_state:             # for the Editor's page (nothing in a terminal)
+                    next_state = now + 0.15
+                    tell_window(server.status())
                 key = keys.read()
                 try:
                     if key in ("q", "Q", "\x1b"):
@@ -411,7 +413,7 @@ def build_parser(prog: str = "5dx play") -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_bots)
 
     s = sub.add_parser("send", help="send one message to a running session")
-    s.add_argument("what", choices=("event", "input", "phase", "hold", "state", "react"))
+    s.add_argument("what", choices=("event", "input", "phase", "hold", "state", "react"), help="the kind of message")
     s.add_argument("name", help="event name | button | start/pause/resume/end/reset | on/off | key | reaction as JSON")
     s.add_argument("value_text", nargs="?", help="for 'state': the value")
     s.add_argument("--seat", help="the seat it is about")

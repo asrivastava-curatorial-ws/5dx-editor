@@ -1,0 +1,72 @@
+# Two micro servos behind a fixed ball joint: roll and pitch. The cheapest first test.
+# A model or a small camera, never a person.
+# Board:     Arduino UNO.  Firmware: -e uno-servo with build_flags = ${arduino.build_flags} -D FIVEDX_AXES=2
+# Signal wires on pins 2 and 3: rear left, rear right.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform servo-2dof-micro-arduino.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Two micro servos: roll, pitch"
+actuator = "electric"
+control = "position"
+driver = "esp32"
+address = "serial:///dev/ttyACM0?board=arduino"   # Windows: "serial://COM3?board=arduino"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+dof = ["roll", "pitch"]   # the axes it moves; the rest of a programme is left out
+base_joints = [
+  [-0.05196, 0.03000, 0.00000],
+  [-0.05196, -0.03000, 0.00000],
+]
+platform_joints = [
+  [-0.05946, 0.01701, 0.00000],
+  [-0.05946, -0.01701, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.08000]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0000]   # the point rotations are made about
+
+[actuators]
+type = "rotary"                  # servo arms: a horn on each servo, a rod to the platform
+horn_length = 0.0150             # m, shaft to the rod joint on the horn
+rod_length = 0.0800              # m, between the rod's two joints
+horn_direction_deg = [240.0, 120.0]
+reversed = [false, true]   # true: a mirrored servo
+servo_travel_deg = 180           # between the shortest and the longest pulse
+min_angle_deg = -45
+max_angle_deg = 45
+trim_deg = [0, 0]      # per servo, until all horns are level at neutral
+max_velocity_deg_s = 350
+max_acceleration_deg_s2 = 3500
+soft_margin_deg = 2
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+roll  = [-0.26, 0.26]
+pitch = [-0.1, 0.1]
+
+[limits.velocity]                # m/s, rad/s
+roll  = 2
+pitch = 0.8
+
+[limits.acceleration]            # m/s^2, rad/s^2
+roll  = 31
+pitch = 9.2
+
+[limits.jerk]                    # m/s^3, rad/s^3
+roll  = 430
+pitch = 120
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, 0, 0.0, 0.0, 0.0]
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "auto"

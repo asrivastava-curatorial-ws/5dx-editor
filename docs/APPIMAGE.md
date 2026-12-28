@@ -4,14 +4,17 @@ An AppImage is one executable file that carries the application and everything i
 script in `packaging/appimage/` turns this package into
 
 ```
-dist/5Dx-Editor-5.1.0-x86_64.AppImage      (463 MiB / 485 MB)
+dist/5Dx-Editor-6.0.0-x86_64.AppImage      (about 380 MiB / 395 MB)
 ```
 
-which is the complete `5dx` command — Editor with scene detection, extraction, show service
-and effects tools — on an x86_64 Linux computer **without Python, pip, Internet access or
-administrator rights**. Everything it needs is inside, the two scene models included; it opens no
-network connection of its own. Nearly half of it is the scene detection: two models (203 MB
+which is the complete `5dx` command — Editor with scene detection, extraction, Control Server, show
+service and effects tools — on an x86_64 Linux computer **without Python, pip, Internet access or
+administrator rights**. (On Ubuntu, Mint and Debian the `.deb` package is the simpler way: INSTALL.md §1.) Everything it needs is inside, the two scene models included; it opens no
+network connection of its own. Half of it is the scene detection: two models (203 MB
 before compression) and the library that runs them.
+
+You need not build it: the workflow *Linux build* (`.github/workflows/linux-build.yml`) makes it, and the
+package for Ubuntu, on GitHub for every version, tries both and attaches them to the release.
 
 | Inside the AppImage | Source |
 |---|---|
@@ -20,7 +23,7 @@ before compression) and the library that runs them.
 | ONNX Runtime 1.28.0 (with FlatBuffers, Protocol Buffers, packaging), kaldi-native-fbank | PyPI wheels, same file. ONNX Runtime is deliberately a version **below 1.29** (§4) |
 | Scene models: `scene.onnx` (picture, 176 MB), `concepts.npz`, `sound.onnx` (27 MB), `sound-labels.csv`, with `LICENSES.txt` and a manifest | built during the AppImage build by `packaging/models/build_models.py` from pinned downloads (docs/SCENE_DETECTION.md §5); in `site-packages/fivedx_extractor/models` |
 | Qt X11 helper libraries (`libxcb-cursor`, `-icccm`, `-image`, `-keysyms`, `-render-util`, `-util`, `libxkbcommon`, `libxkbcommon-x11`) | Ubuntu 20.04 packages; often missing on minimal installations |
-| 5Dx Editor 5.1.0 with its fonts, example platform profile and example venue patches | this package |
+| 5Dx Editor with its fonts and icons, platform examples and example venue patches | this package |
 
 Taken from the computer it runs on: glibc **2.34 or newer** (Ubuntu / Kubuntu 22.04+, Debian 12+,
 Linux Mint 21+, Fedora 35+, RHEL/Rocky/AlmaLinux 9+; the Qt 6.12 wheels set this minimum). For the
@@ -30,29 +33,29 @@ present on every Linux desktop. The show service and the command-line tools need
 ## 1. Using it
 
 ```bash
-sha256sum -c 5Dx-Editor-5.1.0-x86_64.AppImage.sha256
-chmod +x 5Dx-Editor-5.1.0-x86_64.AppImage
-./5Dx-Editor-5.1.0-x86_64.AppImage                          # the Editor
-./5Dx-Editor-5.1.0-x86_64.AppImage ride360.mp4              # ... opening a video, project or .motion
-./5Dx-Editor-5.1.0-x86_64.AppImage extract generate ride360.mp4 --projection 360 \
+sha256sum -c 5Dx-Editor-6.0.0-x86_64.AppImage.sha256
+chmod +x 5Dx-Editor-6.0.0-x86_64.AppImage
+./5Dx-Editor-6.0.0-x86_64.AppImage                          # the Editor
+./5Dx-Editor-6.0.0-x86_64.AppImage ride360.mp4              # ... opening a video, project or .motion
+./5Dx-Editor-6.0.0-x86_64.AppImage extract generate ride360.mp4 --projection 360 \
     --profile my-hexapod.toml --effects suggest --bass -o ride360.motion
-./5Dx-Editor-5.1.0-x86_64.AppImage fx example-patch -o venue.toml
-./5Dx-Editor-5.1.0-x86_64.AppImage fx check ride360.motion --patch venue.toml
-./5Dx-Editor-5.1.0-x86_64.AppImage controller check-config -c controller.toml
-./5Dx-Editor-5.1.0-x86_64.AppImage live run --source demo --window    # live mode, a made-up drive (docs/LIVE.md)
-./5Dx-Editor-5.1.0-x86_64.AppImage live run -c live.toml              # ... from a game, a picture or sound
-./5Dx-Editor-5.1.0-x86_64.AppImage stream serve /srv/programmes       # videos for any device on the network (docs/STREAMING.md)
-./5Dx-Editor-5.1.0-x86_64.AppImage play run -c play.toml              # an interactive show (docs/PLAY.md)
-./5Dx-Editor-5.1.0-x86_64.AppImage --version
+./5Dx-Editor-6.0.0-x86_64.AppImage fx example-patch -o venue.toml
+./5Dx-Editor-6.0.0-x86_64.AppImage fx check ride360.motion --patch venue.toml
+./5Dx-Editor-6.0.0-x86_64.AppImage controller check-config -c controller.toml
+./5Dx-Editor-6.0.0-x86_64.AppImage live run --source demo --window    # live mode, a made-up drive (docs/LIVE.md)
+./5Dx-Editor-6.0.0-x86_64.AppImage live run -c live.toml              # ... from a game, a picture or sound
+./5Dx-Editor-6.0.0-x86_64.AppImage stream serve /srv/programmes       # videos for any device on the network (docs/STREAMING.md)
+./5Dx-Editor-6.0.0-x86_64.AppImage play run -c play.toml              # an interactive show (docs/PLAY.md)
+./5Dx-Editor-6.0.0-x86_64.AppImage --version
 ```
 
 Short command names through symbolic links:
 
 ```bash
 mkdir -p ~/Applications ~/.local/bin
-mv 5Dx-Editor-5.1.0-x86_64.AppImage ~/Applications/
+mv 5Dx-Editor-6.0.0-x86_64.AppImage ~/Applications/
 for name in 5dx 5dx-extract 5dx-motion; do
-  ln -sf ~/Applications/5Dx-Editor-5.1.0-x86_64.AppImage ~/.local/bin/$name
+  ln -sf ~/Applications/5Dx-Editor-6.0.0-x86_64.AppImage ~/.local/bin/$name
 done
 5dx fx info ride360.motion
 5dx-motion check-platform my-hexapod.toml        # = 5dx controller check-platform my-hexapod.toml
@@ -61,9 +64,9 @@ done
 Start-menu entry (FOSS tools such as AppImageLauncher or Gear Lever do this for you):
 
 ```bash
-cd /tmp && ~/Applications/5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract '5dx-editor.*'
+cd /tmp && ~/Applications/5Dx-Editor-6.0.0-x86_64.AppImage --appimage-extract '5dx-editor.*'
 install -D -m 644 squashfs-root/5dx-editor.png ~/.local/share/icons/hicolor/256x256/apps/5dx-editor.png
-sed "s|^Exec=.*|Exec=$HOME/Applications/5Dx-Editor-5.1.0-x86_64.AppImage %f|" \
+sed "s|^Exec=.*|Exec=$HOME/Applications/5Dx-Editor-6.0.0-x86_64.AppImage %f|" \
     squashfs-root/5dx-editor.desktop | tee ~/.local/share/applications/5dx-editor.desktop
 rm -rf squashfs-root
 ```
@@ -73,8 +76,8 @@ does not need `libfuse2`; it needs `/dev/fuse` and the `fusermount3` (or `fuserm
 package `fuse3` (or `fuse`). Without FUSE (some servers, containers, locked-down systems):
 
 ```bash
-./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract-and-run --version   # unpacks to /tmp each start
-./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract                     # once, then:
+./5Dx-Editor-6.0.0-x86_64.AppImage --appimage-extract-and-run --version   # unpacks to /tmp each start
+./5Dx-Editor-6.0.0-x86_64.AppImage --appimage-extract                     # once, then:
 ./squashfs-root/AppRun --version
 ```
 
@@ -84,11 +87,11 @@ For a service, extract the image once — no FUSE mount to keep alive, faster st
 
 ```bash
 sudo install -d /opt/5dx-editor && cd /opt/5dx-editor
-sudo /path/to/5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract >/dev/null     # -> squashfs-root/
+sudo /path/to/5Dx-Editor-6.0.0-x86_64.AppImage --appimage-extract >/dev/null     # -> squashfs-root/
 sudo /opt/5dx-editor/squashfs-root/AppRun --version
 ```
 
-Then follow INSTALL.md §3 for the user, directories, configuration and keys (use
+Then follow INSTALL.md §4 for the user, directories, configuration and keys (use
 `/opt/5dx-editor/squashfs-root/AppRun` wherever it says `/opt/fivedx-motion/venv/bin/5dx`),
 and in `/etc/systemd/system/fivedx-motion.service` use the `ExecStart` line that is prepared as a
 comment in `deploy/systemd/fivedx-motion.service`:
@@ -127,16 +130,19 @@ Internet is needed once, for about 1.2 GB of downloads (cached in `packaging/app
    verifies it against a reference implementation, and puts the result into
    `site-packages/fivedx_extractor/models`. The `onnx` package this needs is installed into the
    build directory only, not into the image;
-5. removes what is not needed at run time (test suite, Tk, IDLE, pip, headers) and byte-compiles
-   everything (the image is read-only);
+5. removes what is not needed at run time (test suite, Tk, IDLE, pip, headers; the parts of Qt that the
+   Editor never loads - `packaging/trim.sh`, which also checks that nothing it needs is missing) and
+   byte-compiles everything (the image is read-only);
 6. adds the Qt helper libraries, `AppRun`, the desktop entry, the icon and the licence notes;
 7. checks with `ldd` that every bundled library outside Qt resolves inside the AppDir and reports
    the newest glibc symbol any bundled binary needs;
 8. packs the AppDir into a SquashFS image (zstd) behind the AppImage runtime, writes the
    `.sha256` file, then unpacks the result and tests it **in a network-less namespace**
    (`unshare -rn`): version, the controller and extraction commands, both example patches through
-   `fx check-patch`, a picture through the picture model and the sound model loaded, and the
-   Editor window built off-screen with the bundled font.
+   `fx check-patch`, a live show and an interactive session with simulated platforms, the Control Server
+   with a motion controller, a picture through the picture model and the sound model loaded, and the
+   Editor's window off-screen, page after page, with the bundled fonts (`packaging/smoke-test.sh`,
+   the same test as for the Ubuntu package).
 
 Options (environment variables): `OFFLINE=1` (no network, cache only), `CACHE=…`, `WORK=…`,
 `OUT_DIR=…` (default `dist/`), `SKIP_TEST=1`, `WITHOUT_PYAV=1` and `WITHOUT_MODELS=1` (§5),
@@ -168,9 +174,10 @@ done
 cd -
 ```
 
-The expected SHA-256 values are in `build-appimage.sh` (`INPUTS`, `X11_DEBS`); a file that does
-not match is renamed to `*.rejected` and the build stops. The AppImage runtime is published only
-as "continuous": if upstream has replaced it, check the new file and build with
+The expected SHA-256 values are in `build-appimage.sh` (`INPUTS`, `RUNTIME_PIN`, `X11_DEBS`); a file that does
+not match is renamed to `*.rejected` and the build stops. The AppImage runtime is published as
+"continuous", which upstream replaces now and then: when the pinned file is gone, the script takes the last
+release with a date instead (`RUNTIME_RELEASE`, pinned as well). To use a newer one, check it and build with
 `RUNTIME_SHA256=<its sha256>`.
 
 The model downloads for an air-gapped build machine: on a connected computer run
@@ -186,7 +193,7 @@ ready-made models that `MODELS_DIR=/tmp/scene-models` can use as well.
 ## 4. Proving that it works offline
 
 ```bash
-unshare -rn ./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract-and-run fx example-patch | head -3
+unshare -rn ./5Dx-Editor-6.0.0-x86_64.AppImage --appimage-extract-and-run fx example-patch | head -3
 ```
 
 runs it in a network namespace without any interface. If unprivileged user namespaces are
@@ -194,7 +201,7 @@ disabled (Ubuntu 24.04 restricts them through AppArmor), use `firejail --net=non
 network cable. The same works for a whole analysis with scene detection:
 
 ```bash
-unshare -rn ./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract-and-run \
+unshare -rn ./5Dx-Editor-6.0.0-x86_64.AppImage --appimage-extract-and-run \
     extract generate ride.mp4 --effects suggest --bass -o ride.motion
 ```
 
@@ -207,7 +214,7 @@ and `AppRun` sets `ORT_DISABLE_TELEMETRY=1` in addition, the documented off-swit
 versions. To see for yourself that an analysis makes no network system call at all:
 
 ```bash
-./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract >/dev/null
+./5Dx-Editor-6.0.0-x86_64.AppImage --appimage-extract >/dev/null
 strace -f -e trace=network -o net.txt squashfs-root/AppRun extract generate ride.mp4 --effects suggest -o ride.motion
 grep -c 'AF_INET' net.txt        # prints 0
 ```
@@ -234,13 +241,21 @@ Three points matter if you pass the file on to others:
   picture model's repository, Apache-2.0 for the sound model); `LICENSES.txt` next to them holds
   the texts and where each file comes from (THIRD_PARTY_LICENSES.md, *The scene models*).
   `WITHOUT_MODELS=1` builds an image without them: no scene detection, everything else unchanged.
-  With both options the image is about 248 MiB.
+  With both options the image is about half as large.
 
 ## 6. What was tested
 
-Built on Ubuntu 24.04 (container, x86_64) with the default `mksquashfs` packer and **without
-network access** (`OFFLINE=1` inside `unshare -rn`, every input from the cache): 463 MiB, newest
-glibc symbol 2.34. The image's **contents** were tested after unpacking with `unsquashfs`:
+**6.0.0.** The build script was run from beginning to end, online, with ready-made scene models - and with
+Ubuntu's own Python 3.12 in the place of python-build-standalone, because the environment this was written in does
+not run programs downloaded from the Internet. The result, about 375 MiB, was unpacked and passed the whole smoke test of
+§3 without a network. Not tried here are therefore the two parts that come from elsewhere: python-build-standalone
+together with this version, and the AppImage runtime. The workflow on GitHub builds with the real Python and runs
+the same smoke test before the file is attached to a release.
+
+**5.1.0** is the last image that was built here with the real Python: on Ubuntu 24.04 (container, x86_64) with the
+default `mksquashfs` packer and **without network access** (`OFFLINE=1` inside `unshare -rn`, every input from the
+cache): 463 MiB (all of Qt was in it), newest glibc symbol 2.34. Its **contents** were tested after unpacking with
+`unsquashfs`:
 
 * the build's own smoke test without network (above), including a picture through the picture
   model and an interactive session of two simulated seats with simulated players;
@@ -276,15 +291,15 @@ glibc symbol 2.34. The image's **contents** were tested after unpacking with `un
   NOT READY once the board is switched off;
 * the Editor on X11 (Xvfb, Qt `xcb` platform) with the bundled helper libraries: window, fonts,
   a video opened and analysed in one step with the bundled models, effects drafted, the check,
-  a cue played to a (captured) live output, export; the venue window with two devices of the
+  a cue played to a (captured) live output, export; the venue with two devices of the
   fixture library simulated at the playhead, the patch saved and the venue check run; the
-  Interaction window with the example show's blocks drawn, a block added and wired, and saved;
+  example show's blocks drawn, a block added and wired, and saved;
 * live mode on X11 (Xvfb): the live window grabbing a part of the screen in which another window
   pans a picture — frames grabbed, the turning rate found with the right sign, the picture shown
   delayed, a simulated platform following — and `5dx live calibrate` finding its test pattern
   in the grabbed screen. A real desktop, a Wayland session and a capture card were not tested.
 
-The small variant (`WITHOUT_PYAV=1 WITHOUT_MODELS=1`, about 248 MiB) **was not built for this
+The small variant (`WITHOUT_PYAV=1 WITHOUT_MODELS=1`) **was not built for this
 version**. It was built last for version 3.3.0 and then checked for: its smoke test, no PyAV and no models inside, a bass track and the motion-based
 suggestions through the computer's `ffmpeg` program together with a note that the scene models
 are missing, the fixture library, and the error message of `--bass` when there is no `ffmpeg`
@@ -298,11 +313,11 @@ upstream type-2 runtime and the packing is the documented AppImage layout (runti
 SquashFS image), the same as for the earlier AppImages. Check once on your machine:
 
 ```bash
-./5Dx-Editor-5.1.0-x86_64.AppImage --version                            # FUSE mount
-./5Dx-Editor-5.1.0-x86_64.AppImage --appimage-extract-and-run --version # without FUSE
+./5Dx-Editor-6.0.0-x86_64.AppImage --version                            # FUSE mount
+./5Dx-Editor-6.0.0-x86_64.AppImage --appimage-extract-and-run --version # without FUSE
 ```
 
-Both must print `5.1.0`.
+Both must print `6.0.0`.
 
 ## 7. Changing what goes into the AppImage
 
@@ -322,7 +337,7 @@ Both must print `5.1.0`.
 | Problem | Fix |
 |---|---|
 | `missing build tool: mksquashfs` | install `squashfs-tools` |
-| `checksum mismatch for runtime-x86_64` | upstream replaced the continuous runtime: inspect the new file, then `RUNTIME_SHA256=<sha256> packaging/appimage/build-appimage.sh` |
+| `checksum mismatch for runtime-x86_64` | only with `RUNTIME_SHA256`: the file at upstream is not the one you named (without it the script falls back to a dated release by itself) |
 | `… is not in … (OFFLINE=1)` | the cache is incomplete; build once with network access, or copy the cache |
 | `No matching distribution` during the build | a version in `requirements.lock` has no wheel for Python 3.12/x86_64; choose one that has |
 | an error about FUSE or `fusermount` when starting | install `fuse3` (or `fuse`), or use `--appimage-extract-and-run` / `--appimage-extract` |

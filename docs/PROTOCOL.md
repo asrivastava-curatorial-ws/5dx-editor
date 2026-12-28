@@ -294,3 +294,29 @@ ERROR.
 → {"type":"STATUS","payload":{"state":"PLAYING","programme_id":1,"position_s":12.004,"expected_position_s":12.0,
    "drift_s":0.004,"clock_offset_s":1762098687.75,"rtt_s":0.003,…}}
 ```
+
+## 12. Joining without a setup file
+
+A player needs a name and a key before it can open its connection (section 3). They come in its setup
+file (`5dx theatre players`), or the player asks for them (5Dx Editor 6.0, 5Dx Player 6.0):
+
+1. **Finding a theatre.** The player sends the four bytes `5DX?` by UDP to port 47830, to
+   255.255.255.255 and to the .255 of each of its own networks, once a second for 6 seconds. A Control
+   Server in a private network answers each question, to where it came from, with one line of JSON:
+   `{"service": "5dx-theatre", "name": "HALL-PC", "version": "6.0.0", "port": 8080}`. The address is the
+   one the answer came from. An address can also be typed.
+2. **Asking.** `POST /api/v1/join` with `{"code": "4821", "device": "Meta Quest 3", "app_version":
+   "6.0.0"}` → `201 {"id": "…"}`. The code is four digits the player made up and shows. No account is
+   needed, and nothing is given away: the request only appears on the operator's page. At most 20
+   requests wait at a time; one is forgotten after 10 minutes. `DELETE /api/v1/join/{id}` withdraws it.
+3. **Waiting.** `GET /api/v1/join/{id}` every 1.5 s → `{"state": "waiting"}`, `{"state": "refused"}`, or
+   - once - `{"state": "accepted", "client_id": "VR-02", "device_key": "…"}`. `404`: forgotten.
+4. **Letting it in** (a technician's account): `GET /api/v1/join` lists who waits and the first free name;
+   `POST /api/v1/join/{id}` with `{"accept": true, "client_id": "VR-02"}` lets it in, `{"accept": false}`
+   does not. In the Editor: the page Theatre, or `5dx theatre let-in`.
+5. The player writes `client_id`, `server_url` and `device_key` into its `config.json` and connects as
+   any other.
+
+Like the rest of the protocol this travels unencrypted unless the server has TLS: let players in on the
+theatre's own network. `joining = false` in the server's `[devices]` switches both parts off
+(`403`; no answer to `5DX?`), `finder_port = 0` only the first.

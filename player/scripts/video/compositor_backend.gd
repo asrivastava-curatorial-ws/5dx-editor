@@ -1,31 +1,29 @@
 class_name CompositorBackend
 extends VideoBackend
-## Compositor backend: Android MediaPlayer (hardware H.264/H.265 decoder) renders straight into an
-## Android Surface owned by an OpenXR composition layer, so frames never pass through Godot.
-## Quad layer for 2D, equirect layer for 180/360 mono. The runtime shows the same image to both
-## eyes, so stereo layouts are not supported here (they use BuiltinBackend with Ogg Theora).
+## A headset's hardware decoder draws straight into a layer of the headset (OpenXR composition layer), so
+## the pictures never pass through Godot: a little sharper than TextureBackend, but the headset shows the
+## same picture to both eyes, so it is for films without 3D. Used when "video_backend" asks for it, and
+## for such films when TextureBackend shows no picture.
+## Quad layer for 2D, equirect layer for 180/360.
 ## Requires Android, Godot >= 4.5 and the OpenXR extension XR_KHR_android_surface_swapchain
-## (Meta Quest, Pico). Java calls go through JavaClassWrapper (no custom Android plugin).
+## (Meta Quest, Pico).
 
 const SURFACE_TIMEOUT_MS := 5000
-const SEEK_CLOSEST := 3  # android.media.MediaPlayer.SEEK_CLOSEST (API 26)
 const FLIP_PROPERTY := "XR_FB_composition_layer_image_layout/vertical_flip"
 
 var cfg: AppConfig
 var origin: Node3D
 var camera: Node3D
 var layer: Node3D = null
-var media_player: Variant = null
+var _player := AndroidPlayer.new()
 var _state := "closed"
 var _path := ""
-var _playing := false
-var _rate := 1.0
+var _ended := false
 var _volume := 1.0
 var _visible := false
 var _rig := Transform3D.IDENTITY
 var _base := Transform3D.IDENTITY
 var _surface_deadline := 0
-var _duration := 0.0
 var _flip_note := ""
 
 
@@ -77,6 +75,7 @@ func open(path: String, new_asset: Dictionary) -> String:
 	layer.set("android_surface_size", size)
 	# hole punch: the layer sits behind Godot's projection layer, so the diagnostics panel and
 	# messages rendered by Godot stay visible in front of the video
+	layer.set("sort_order", -1)
 	layer.set("enable_hole_punch", true)
 	_apply_vertical_flip()
 	layer.visible = false
@@ -94,73 +93,61 @@ func open_state() -> String:
 
 
 func close() -> void:
-	if media_player != null:
-		media_player.call("stop")
-		media_player.call("release")
-		java_exception()
-		media_player = null
+	_player.close()
 	if layer != null:
 		layer.queue_free()
 		layer = null
-	_playing = false
+	_ended = false
 	_state = "closed"
 
 
 func play() -> void:
 	if _state != "ready":
 		return
-	media_player.call("start")
-	_playing = java_exception().is_empty()
-	if _playing and absf(_rate - 1.0) > 0.0001:
-		_apply_rate(_rate)
+	if _ended:
+		_player.seek(0.0)
+	_ended = false
+	_player.play()
 
 
 func pause() -> void:
-	if _state != "ready":
-		return
-	if _playing:
-		media_player.call("pause")
-		java_exception()
-	_playing = false
+	if _state == "ready":
+		_player.pause()
 
 
 func is_playing() -> bool:
-	if _state != "ready":
-		return false
-	return _playing and bool(media_player.call("isPlaying"))
+	return _state == "ready" and _player.is_playing()
 
 
 func seek(position_s: float) -> void:
 	if _state != "ready":
 		return
-	var ms := int(roundf(clampf(position_s, 0.0, maxf(_duration - 0.001, 0.0)) * 1000.0))
-	media_player.call("seekTo", ms, SEEK_CLOSEST)
-	if not java_exception().is_empty():
-		media_player.call("seekTo", ms)
-		java_exception()
+	_ended = false
+	_player.seek(position_s)
 
 
 func get_position() -> float:
 	if _state != "ready":
 		return 0.0
-	return float(media_player.call("getCurrentPosition")) / 1000.0
+	return _player.duration_s if _ended else _player.get_position()
 
 
 func get_duration() -> float:
-	return _duration
+	return _player.duration_s if _player.is_open() else 0.0
 
 
 func set_rate(rate: float) -> void:
-	if absf(rate - _rate) < 0.0001:
-		return
-	_rate = rate
-	# setting PlaybackParams on a paused MediaPlayer would start it: only while playing
-	if _state == "ready" and _playing:
-		_apply_rate(rate)
+	_player.set_rate(rate)
 
 
 func get_rate() -> float:
-	return _rate
+	return _player.get_rate()
+
+
+func set_loop(on: bool) -> bool:
+	asset["loop"] = on
+	_player.set_loop(on)
+	return true
 
 
 func set_video_visible(visible: bool) -> void:
@@ -172,8 +159,7 @@ func set_video_visible(visible: bool) -> void:
 func set_volume(volume: float) -> void:
 	_volume = clampf(volume, 0.0, 1.0)
 	if _state == "ready":
-		media_player.call("setVolume", _volume, _volume)
-		java_exception()
+		_player.set_volume(_volume)
 
 
 func set_rig_transform(t: Transform3D) -> void:
@@ -185,8 +171,8 @@ func info() -> Dictionary:
 	var out := {
 		"backend": kind(),
 		"state": _state,
-		"decoder": "Android MediaPlayer (hardware)",
-		"rate": _rate,
+		"decoder": "the headset's (Android MediaPlayer), in a layer of the headset",
+		"rate": _player.get_rate(),
 	}
 	if not _flip_note.is_empty():
 		out["note"] = _flip_note
@@ -196,6 +182,9 @@ func info() -> Dictionary:
 func _process(_delta: float) -> void:
 	if _state == "loading":
 		_try_attach()
+	elif _state == "ready" and _player.has_ended():
+		_player.pause()
+		_ended = true
 	_update_layer_transform()
 
 
@@ -217,41 +206,13 @@ func _try_attach() -> void:
 			_fail("no Android surface from the OpenXR runtime (session not running, or "
 				+ "XR_KHR_android_surface_swapchain unsupported)")
 		return
-	var mp_class: Variant = JavaClassWrapper.wrap("android.media.MediaPlayer")
-	media_player = mp_class.MediaPlayer()
-	var problem := java_exception()
-	if problem.is_empty() and media_player == null:
-		problem = "MediaPlayer could not be created"
-	if problem.is_empty():
-		media_player.call("setDataSource", _path)
-		problem = java_exception()
-	if problem.is_empty():
-		media_player.call("setSurface", surface)
-		problem = java_exception()
-	if problem.is_empty():
-		media_player.call("setLooping", bool(asset.get("loop", true)))
-		media_player.call("prepare")
-		problem = java_exception()
+	var problem := _player.open(_path, surface, bool(asset.get("loop", true)), _volume)
 	if not problem.is_empty():
 		_state = "error"
-		_fail("hardware decoder cannot open %s: %s" % [_path.get_file(), problem])
+		_fail(problem)
 		return
-	_duration = float(media_player.call("getDuration")) / 1000.0
-	media_player.call("setVolume", _volume, _volume)
-	java_exception()
 	_state = "ready"
 	set_video_visible(_visible)
-
-
-func _apply_rate(rate: float) -> void:
-	var params: Variant = media_player.call("getPlaybackParams")
-	if params == null or not java_exception().is_empty():
-		return
-	params = params.call("setSpeed", rate)
-	media_player.call("setPlaybackParams", params)
-	var problem := java_exception()
-	if not problem.is_empty():
-		error_message = "playback-rate correction not supported: %s" % problem
 
 
 ## Image orientation of Android-surface layers differs between runtimes/graphics APIs; Meta's
@@ -273,14 +234,3 @@ func _apply_vertical_flip() -> void:
 	elif want:
 		_flip_note = "vertical flip needed but %s is unavailable (install the OpenXR vendors plugin)" % FLIP_PROPERTY
 		push_warning(_flip_note)
-
-
-## Returns "" or the text of the Java exception thrown by the last JavaClassWrapper call.
-## (JavaClassWrapper.get_exception() is looked up dynamically: it does not exist in every 4.x build.)
-static func java_exception() -> String:
-	if not JavaClassWrapper.has_method("get_exception"):
-		return ""
-	var exc: Variant = JavaClassWrapper.call("get_exception")
-	if exc == null:
-		return ""
-	return str(exc.call("toString"))

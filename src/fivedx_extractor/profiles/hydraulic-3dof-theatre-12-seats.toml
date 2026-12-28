@@ -1,0 +1,82 @@
+# A floor with 12 seats on three hydraulic cylinders (400 mm) around a guided centre column.
+# Device:    a PLC that closes the cylinders' position loops, Modbus TCP.
+# Fluid-power safety (load-holding valves, a controlled descent, pressure relief) is hardware: docs/ACTUATORS.md section 8.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform hydraulic-3dof-theatre-12-seats.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Theatre floor, 12 seats"
+actuator = "hydraulic"
+control = "position"
+driver = "modbus_tcp"
+address = "tcp://192.168.10.60:502"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+dof = ["heave", "roll", "pitch"]   # the axes it moves; the rest of a programme is left out
+base_joints = [
+  [1.30000, 0.00000, 0.00000],
+  [-0.65000, 1.12583, 0.00000],
+  [-0.65000, -1.12583, 0.00000],
+]
+platform_joints = [
+  [1.30000, 0.00000, 0.00000],
+  [-0.65000, 1.12583, 0.00000],
+  [-0.65000, -1.12583, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 1.20000]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0000]   # the point rotations are made about
+
+[actuators]
+min_length = 1.000               # pin to pin, fully retracted (m)
+max_length = 1.400               # fully extended: 400 mm stroke
+max_velocity = 0.35
+max_acceleration = 3
+soft_margin = 0.01
+
+[modbus]
+setpoints = 0
+type = "u16"
+range = [0, 10000]       # 0.01 % steps
+positions = 0
+command = 10
+heartbeat = 11
+status = 10
+ready_bit = 0            # pump running, pressure in range
+fault_bit = 1
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+heave = [-0.12, 0.12]
+roll  = [-0.11, 0.11]
+pitch = [-0.095, 0.095]
+
+[limits.velocity]                # m/s, rad/s
+heave = 0.21
+roll  = 0.18
+pitch = 0.16
+
+[limits.acceleration]            # m/s^2, rad/s^2
+heave = 1.8
+roll  = 1.5
+pitch = 1.3
+
+[limits.jerk]                    # m/s^3, rad/s^3
+heave = 18
+roll  = 15
+pitch = 13
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.102, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

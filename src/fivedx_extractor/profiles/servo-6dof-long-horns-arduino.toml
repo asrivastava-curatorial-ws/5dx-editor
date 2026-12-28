@@ -1,0 +1,94 @@
+# Long horns (40 mm) and long rods: large movements with little force, for an empty top plate or a light model.
+# Board:     Arduino UNO.  Firmware: pio run -e uno-servo -t upload
+# Signal wires on pins 2-7, the servos on their own 5-6 V supply, GND joined (docs/SERVO_ARMS.md).
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform servo-6dof-long-horns-arduino.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Six servos, long horns"
+actuator = "electric"
+control = "position"
+driver = "esp32"
+address = "serial:///dev/ttyACM0?board=arduino"   # Windows: "serial://COM3?board=arduino"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [0.08607, 0.02631, 0.00000],
+  [-0.02025, 0.08769, 0.00000],
+  [-0.06582, 0.06138, 0.00000],
+  [-0.06582, -0.06138, 0.00000],
+  [-0.02025, -0.08769, 0.00000],
+  [0.08607, -0.02631, 0.00000],
+]
+platform_joints = [
+  [0.04592, 0.05283, 0.00000],
+  [0.02279, 0.06619, 0.00000],
+  [-0.06871, 0.01336, 0.00000],
+  [-0.06871, -0.01336, 0.00000],
+  [0.02279, -0.06619, 0.00000],
+  [0.04592, -0.05283, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.17735]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0200]   # the point rotations are made about
+
+[actuators]
+type = "rotary"                  # servo arms: a horn on each servo, a rod to the platform
+horn_length = 0.0400             # m, shaft to the rod joint on the horn
+rod_length = 0.1800              # m, between the rod's two joints
+horn_direction_deg = [107.0, 13.0, 227.0, 133.0, 347.0, 253.0]
+reversed = [false, true, false, true, false, true]   # true: a mirrored servo
+servo_travel_deg = 180           # between the shortest and the longest pulse
+min_angle_deg = -50
+max_angle_deg = 50
+trim_deg = [0, 0, 0, 0, 0, 0]      # per servo, until all horns are level at neutral
+max_velocity_deg_s = 260
+max_acceleration_deg_s2 = 2400
+soft_margin_deg = 2
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.038, 0.038]
+sway  = [-0.04, 0.04]
+heave = [-0.016, 0.016]
+roll  = [-0.23, 0.23]
+pitch = [-0.22, 0.22]
+yaw   = [-0.26, 0.26]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.3
+sway  = 0.32
+heave = 0.1
+roll  = 1.7
+pitch = 1.6
+yaw   = 2
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 4.5
+sway  = 4.8
+heave = 1
+roll  = 16
+pitch = 15
+yaw   = 31
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 63
+sway  = 67
+heave = 14
+roll  = 220
+pitch = 210
+yaw   = 430
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, 0, 0.0, 0.0, 0.0]
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "auto"

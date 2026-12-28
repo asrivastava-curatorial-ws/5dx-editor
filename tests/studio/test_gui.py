@@ -20,7 +20,9 @@ from fivedx_fx import bridge as br
 from fivedx_fx.dmx import CaptureOutput
 from fivedx_fx.embed import read_effects
 from fivedx_motion import motionfile
+from fivedx_studio import __version__
 from fivedx_studio.gui import theme
+from fivedx_studio.gui.boxes import Box
 from fivedx_studio.gui.main_window import StudioWindow
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -53,6 +55,7 @@ def spin(app, seconds: float) -> None:  # type: ignore[no-untyped-def]
 def new_window() -> StudioWindow:
     win = StudioWindow()
     win.ask = lambda *_: True                    # no modal questions in tests
+    win.ask_unsaved = lambda _what: "discard"
     win.audio_backend = "null"
     win.resize(1440, 900)
     win.show()
@@ -74,12 +77,12 @@ def studio(app, media):  # type: ignore[no-untyped-def]
     win.close()
 
 
-def test_window_starts_empty_with_the_bundled_font(app) -> None:  # type: ignore[no-untyped-def]
-    assert theme.load_fonts() == "JetBrains Mono" and app.font().family() == "JetBrains Mono"
+def test_window_starts_empty_with_the_bundled_fonts(app) -> None:  # type: ignore[no-untyped-def]
+    assert {"Inter", "JetBrains Mono"} <= theme.load_fonts() and app.font().family() == "Inter" and theme.mono().family() == "JetBrains Mono"
     win = new_window()
     assert win.project.mode == "empty" and not win.btn_analyse.isEnabled() and not win.btn_export.isEnabled()
-    assert not win.btn_check.isEnabled() and not win.btn_add_track.isEnabled() and "open a video" in win.lbl_next.text()
-    assert "5Dx Editor 5." in win.windowTitle() and "Open a video" in win.lbl_scene.text()
+    assert not win.btn_check.isEnabled() and not win.btn_add_track.isEnabled() and "Open a video" in win.lbl_next.text()
+    assert f"5Dx Editor {__version__}" in win.windowTitle() and "Open a video" in win.lbl_scene.text() and win.page == "start"
     assert win.timeline.lanes == [] and "Sound-only preview" in win.lbl_patch.text() and win.insp_title.text() == "Nothing selected"
     win.analyse_all()                                                              # nothing to analyse, check or update: no error
     win.check_all()
@@ -92,7 +95,7 @@ def test_window_starts_empty_with_the_bundled_font(app) -> None:  # type: ignore
     assert not win.playing and not win.project.effects.tracks and not win.dirty
     image = win.grab().toImage()
     colours = {image.pixelColor(x, y).name() for x in range(3, image.width(), 9) for y in range(3, image.height(), 9)}
-    assert {theme.CANVAS, theme.INSET, theme.SUBTLE} <= colours                    # the dark theme is applied
+    assert {theme.CANVAS, theme.SUBTLE, theme.RAISED} <= colours                   # the dark theme is applied
     win.close()
 
 
@@ -101,6 +104,8 @@ def test_workflow_reference_lanes_suggestions_and_export(studio, app, tmp_path) 
     lanes = win.timeline.lanes
     assert [ln.key for ln in lanes] == ["motion:gain", *(f"motion:{a}" for a in AXES), "view:audio"] and "PASSED" in win.val_summary.text()
     assert [ln.group for ln in lanes] == ["Motion"] * 7 + ["Vibration and sound"] and [ln.axis for ln in lanes] == [-1, 0, 1, 2, 3, 4, 5, -1]
+    assert win.page == "video" and "Go on with the motion" in win.lbl_next.text() and win.btn_to_motion.isVisible()
+    win.go("motion")
     assert win.btn_check.isEnabled() and win.btn_add_track.isEnabled() and "Edit on the timeline" in win.lbl_next.text()
     assert win.project.soundtrack is not None and win.timeline.wave is not None and win.timeline.duration == pytest.approx(4.0, abs=0.1)
     assert "bass track" in win.lbl_fx_summary.text() and "2000 Hz" in win.lbl_bass.text()
@@ -109,10 +114,10 @@ def test_workflow_reference_lanes_suggestions_and_export(studio, app, tmp_path) 
     groups = {ln.key: ln.group for ln in win.timeline.lanes}
     assert groups["fx:vibration"] == "Vibration and sound" and groups["fx:strobe"] == "Effects"      # felt and heard / effects
     assert win.dirty and "Suggested" in win.status_text.text()
-    assert "2 effect track(s)" in win.lbl_fx_summary.text() and win.bottom_tabs.currentIndex() == 0
+    assert "2 effect lanes" in win.lbl_fx_summary.text() and win.bottom_tabs.currentIndex() == 0
     out = tmp_path / "ride.motion"
     assert win._guarded(lambda: win._export(str(out)))
-    assert "2 effect track(s) + bass track" in win.status_text.text()
+    assert "2 effect lanes and the bass track" in win.status_text.text()
     doc = read_effects(out)
     assert doc is not None and doc.bass is not None and [t.id for t in doc.tracks] == ["vibration", "strobe"]
     assert np.allclose(motionfile.read_motion(out).samples, win.project.motion, atol=1e-6)
@@ -209,6 +214,7 @@ def test_manual_motion_updates_the_motion_inside_the_limits(studio, app) -> None
     assert win.project.edits.gain == [(0.0, 1.0), (2.0, 0.0), (4.0, 1.0)]
     win._auto_process()
     assert np.abs(win.project.extraction.motion[195:205, 5]).max() < np.abs(before[195:205, 5]).max() * 0.2 + 1e-6
+    win.go("check")                                                               # there every lane is in sight
     shown = len(tl._layout())
     tl.toggle_group("Motion")                                                     # a click on the group's heading folds it away
     assert len(tl._layout()) == shown - 7 and tl.lane("motion:heave").pts() and tl.content_height() < 7 * 44
@@ -268,7 +274,7 @@ def test_live_output_follows_the_playhead_and_the_venue_check(studio, app) -> No
     start = win._anchor[0]
     spin(app, 2.0)
     win._update_monitor()
-    assert "frames sent, 0 error(s)" in win.lbl_live_status.text()
+    assert "frames sent, 0 errors" in win.lbl_live_status.text()
     win.toggle_play()
     spin(app, 0.2)
     water = [t - start for t, u, d in cap.history if u == 2 and d[1] == 255]
@@ -285,7 +291,7 @@ def test_live_output_follows_the_playhead_and_the_venue_check(studio, app) -> No
     mark = len(cap.history)
     win.in_fire_s.setValue(0.3)
     row = next(r for r in range(win.fixtures.rowCount()) if win.fixtures.item(r, 0).text() == "air@PLATFORM-01")
-    assert win.fixtures.item(row, 4).text() == "▶ Fire"
+    assert win.fixtures.item(row, 4).text() == "Fire"
     win._fixture_clicked(row, 4)                                                     # a click on "Fire" in the fixture's row
     assert "Fired air@PLATFORM-01 for 0.3 s" in win.status_text.text()
     spin(app, 0.6)
@@ -309,8 +315,12 @@ def test_live_output_follows_the_playhead_and_the_venue_check(studio, app) -> No
     win.check_all()
     held = win.timeline.held["water"]
     assert held and held[0][2] == "maximum on-time" and held[0][0] == pytest.approx(2.2, abs=0.06)
-    assert "1 effect device(s) limited" in win.status_text.text() and "motion inside the platform's limits" in win.status_text.text()
-    assert win.tabs.currentIndex() == 2 and "no fixture" not in win.txt_check.toPlainText()
+    assert "1 effect device limited" in win.status_text.text() and "motion inside the platform's limits" in win.status_text.text()
+    assert win.page == "check" and "no fixture" not in win.txt_check.toPlainText()
+    rows = [[win.table_fx.item(r, c).text() for c in range(3)] for r in range(win.table_fx.rowCount())]
+    assert ["water", "2.0 of 3.0 s", "maximum on-time −1.0 s"] in rows and win.chip_effects.text() == "1 shortened by a limit"
+    win._limited_clicked(rows.index(["water", "2.0 of 3.0 s", "maximum on-time −1.0 s"]) + 1, 0)     # a click goes to the place
+    assert win.current_t == pytest.approx(2.2, abs=0.06)
     win.timeline.choose_lane("fx:water")
     assert "Default limit: on ≤ 2 s" in win.insp_about.text() and "mist" in win.insp_about.text()
     win.project.effects.track("water").cues = [Cue(0.2, 0.3)]
@@ -394,18 +404,18 @@ def test_analyse_button_does_the_whole_job_and_keeps_what_was_edited(app, media,
     win = new_window()
     win.open_path(str(media["stereo"]))
     wait(app, lambda: win.project.video is not None and win._thread is None)
-    assert "2 Analyse video" in win.lbl_next.text() and "Scenes will be looked for" in win.lbl_scene.text() and not win.btn_check.isEnabled()
-    win.analyse_all()                                                             # button 2
+    assert win.page == "video" and "then analyse the video" in win.lbl_next.text() and "Scenes will be looked for" in win.lbl_scene.text() and not win.btn_check.isEnabled()
+    win.analyse_all()                                                             # Analyse the video
     assert not win.btn_analyse.isEnabled() and "Working" in win.lbl_next.text()
     wait(app, lambda: win._thread is None and win.status_text.text().startswith("Analysed"))
     p = win.project
     assert p.scene is not None and p.extraction.report is not None and p.extraction.report.passed and "PASSED" in win.val_summary.text()
-    assert "motion inside the platform's limits; drafted: " in win.status_text.text() and win.tabs.currentIndex() == 2 and win.dirty
+    assert "motion inside the platform's limits; drafted: " in win.status_text.text() and win.page == "motion" and win.dirty
     assert {"vibration", "strobe"} <= {t.id for t in p.effects.tracks} and p.effects.bass is not None
     assert win.lbl_scene.text().startswith(("<b>Seen:</b>", "Nothing of rain")) and "Edit on the timeline" in win.lbl_next.text()
     assert {ln.group for ln in win.timeline.lanes} == {"Motion", "Vibration and sound", "Effects"}
-    win.check_all()                                                               # button 3
-    assert win.status_text.text().startswith("Check — motion inside the platform's limits; ")
+    win.check_all()                                                               # Next: check
+    assert win.status_text.text().startswith("Checked: motion inside the platform's limits; ") and win.page == "check"
     # a second analysis keeps what was edited by hand and drafts only the lanes that are empty
     p.effects.track("strobe").cues = [Cue(3.0, 0.5)]
     p.effects.tracks = [t for t in p.effects.tracks if t.id != "vibration"]
@@ -417,7 +427,7 @@ def test_analyse_button_does_the_whole_job_and_keeps_what_was_edited(app, media,
     assert "drafted: vibration" in win.status_text.text() and "strobe" not in win.status_text.text().split("drafted:")[1]
     win.undo()                                                                    # the draft is one step that can be taken back
     assert p.effects.track("vibration") is None and p.effects.track("strobe").cues[0].t == 3.0
-    # looking for scenes can be switched off (menu and Effects tab show the same switch)
+    # looking for scenes can be switched off (the menu and the Video step show the same switch)
     win.chk_scenes.setChecked(False)
     assert not win.act_scenes.isChecked() and p.detect_scenes is False and "will not be looked for" not in win.lbl_scene.text()
     win.start_analysis()
@@ -428,6 +438,7 @@ def test_analyse_button_does_the_whole_job_and_keeps_what_was_edited(app, media,
     from PySide6.QtTest import QTest
 
     tl = win.timeline
+    win.go("check")
     top = next(y for kind, item, y in tl._rows() if kind == "group" and item == "Motion")
     QTest.mouseClick(tl, Qt.MouseButton.LeftButton, pos=QPoint(60, int(top) + 6))
     assert tl.collapsed == {"Motion"} and all(ln.group != "Motion" for ln, _y in tl._layout())
@@ -470,7 +481,7 @@ def test_esp32_boards_in_the_live_tab(studio, app, tmp_path) -> None:  # type: i
 
         wait(app, answered, 6.0)
         assert win.nodes.item(1, 2).text() == "no answer: left out"
-        assert "1 of 2 ESP32 board(s) answer" in win.lbl_live_status.text() and "0 error(s)" in win.lbl_live_status.text()
+        assert "1 of 2 ESP32 boards answer" in win.lbl_live_status.text() and "0 errors" in win.lbl_live_status.text()
         win.seek(0.0)
         win.toggle_play()
         spin(app, 1.7)
@@ -530,7 +541,7 @@ def test_lane_options_the_type_parameter_and_scaling(studio) -> None:  # type: i
     assert win.project.effects.track("snow") is None
 
 
-def test_a_recorded_live_session_opens_as_a_programme(app, tmp_path) -> None:  # type: ignore[no-untyped-def]
+def test_a_recorded_live_session_opens_as_a_programme(app, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     """File ▸ Open of a .5dlive file: the programme is made next to it and opened like any .motion file."""
     from fivedx_live.session import SessionRecorder
     from fivedx_live.sim import Drive
@@ -577,14 +588,9 @@ def test_a_recorded_live_session_opens_as_a_programme(app, tmp_path) -> None:  #
     bad = tmp_path / "bad.5dlive"
     bad.write_bytes(b"junk")
     shown: list[str] = []
-    from PySide6.QtWidgets import QMessageBox
-    original = QMessageBox.critical
-    QMessageBox.critical = lambda *a, **k: shown.append(str(a[2]))                    # type: ignore[method-assign,assignment]
-    try:
-        win.open_path(str(bad))
-        wait(app, lambda: win._thread is None and bool(shown))
-    finally:
-        QMessageBox.critical = original                                               # type: ignore[method-assign]
+    monkeypatch.setattr(Box, "tell", staticmethod(lambda _parent, _title, text, *_kind: shown.append(text)))
+    win.open_path(str(bad))
+    wait(app, lambda: win._thread is None and bool(shown))
     assert "cannot be read as a live session" in shown[0] and win.project.motion_path == target
     # the live show is started as a process of its own
     assert win.live_show_command(None)[-4:] == ["run", "--window", "--source", "demo"]
@@ -592,7 +598,7 @@ def test_a_recorded_live_session_opens_as_a_programme(app, tmp_path) -> None:  #
     win.close()
 
 
-def test_the_open_video_is_offered_to_the_devices_on_the_network(app, media, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+def test_the_open_video_is_offered_to_the_devices_on_the_network(app, media, tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     """Live > Stream the video...: the stream server is started as a process of its own, for the video that is open."""
     import json
     import urllib.request
@@ -600,13 +606,8 @@ def test_the_open_video_is_offered_to_the_devices_on_the_network(app, media, tmp
     win = new_window()
     assert win.stream_source() is None and win.act_stream.text().startswith("Stream the video")
     said: list[str] = []
-    from PySide6.QtWidgets import QMessageBox
-    original = QMessageBox.information
-    QMessageBox.information = lambda *a, **k: said.append(str(a[2]))                  # type: ignore[method-assign,assignment]
-    try:
-        win.toggle_stream()                           # nothing is open: said, nothing started
-    finally:
-        QMessageBox.information = original                                            # type: ignore[method-assign]
+    monkeypatch.setattr(Box, "tell", staticmethod(lambda _parent, _title, text, *_kind: said.append(text)))
+    win.toggle_stream()                               # nothing is open: said, nothing started
     assert "Open a video first" in said[0] and win.stream_process is None
     win.open_video(str(media["stereo"]))
     wait(app, lambda: win.project.video is not None and win._thread is None)
@@ -719,9 +720,16 @@ def test_the_venue_window_makes_a_patch_and_shows_its_devices_and_dmx(studio, ap
     win._platforms_changed()
     venue = win.show_venue()
     venue.new()
-    assert "new venue patch" in venue.windowTitle() and venue.table.rowCount() == 0 and "0 device(s)" in venue.messages.text()
+    assert "new venue patch" in venue.windowTitle() and venue.table.rowCount() == 0 and "no device yet" in venue.messages.text()
     # a fan and a hazer from the fixture library, then a generic device on an address that is taken
     fan, hazer = library().get("cameo/instant-air-1000-pro"), library().get("cameo/instant-hazer-1500-t-pro")
+    nothing = venue.data                                         # shakers alone are a patch, too
+    venue.ask_shakers = lambda: {**nothing, "audio": {"enabled": True}}
+    venue.set_up_shakers()
+    assert venue.lbl_shakers.text() == "On: the usual sound output" and "The shakers are set up" in venue.messages.text() and venue.btn_save.isEnabled()
+    venue.ask_shakers = lambda: nothing
+    venue.set_up_shakers()
+    assert "no device yet" in venue.messages.text() and "shakers" not in venue.messages.text()
     first = venue.add_plan(plan(fan, fan.mode(), "wind"))
     assert (first["id"], first["address"]) == ("wind1", 1)
     assert venue.add_plan(plan(hazer, hazer.mode(), "fog"))["address"] == 2          # the first free address
@@ -731,7 +739,7 @@ def test_the_venue_window_makes_a_patch_and_shows_its_devices_and_dmx(studio, ap
     venue.table.selectRow(2)
     venue.ask_fixture = lambda entry, taken, new: {**entry, "address": 10}
     venue.edit_fixture()
-    assert venue.current is not None and "3 device(s)" in venue.messages.text() and venue.dirty and venue.btn_save.isEnabled()
+    assert venue.current is not None and "3 devices" in venue.messages.text() and venue.dirty and venue.btn_save.isEnabled()
     assert [venue.table.item(1, c).text() for c in range(5)] == [
         "fog1", effect_type("fog").label, "theatre", "U1 · 2–3", "cameo Instant Hazer 1500 T Pro (2ch)"]
     venue.table.selectRow(0)
@@ -745,6 +753,7 @@ def test_the_venue_window_makes_a_patch_and_shows_its_devices_and_dmx(studio, ap
     for name in ("wind", "fog", "air"):
         if not any(t.type == name for t in doc.tracks):
             win.add_track(name)
+    win.go("venue")                                  # (a new lane is shown where it is: on the Effects page)
     doc.track("wind").cues, doc.track("wind").points = [], [(0.0, 0.5), (doc.duration_s, 0.5)]
     doc.track("fog").cues, doc.track("air").cues = [Cue(0.2, 1.0)], []
     win._on_edited()
@@ -784,6 +793,19 @@ def test_the_venue_window_makes_a_patch_and_shows_its_devices_and_dmx(studio, ap
     win.set_live(False)
     wait(app, lambda: venue.sim is not None, 5.0)
 
+    # the shakers: a part of the same patch, in a window of their own
+    assert venue.lbl_shakers.text() == "Off"
+    venue.ask_shakers = lambda: {**venue.data, "audio": {"enabled": True, "device": "USB Audio"}}
+    venue.set_up_shakers()
+    assert venue.lbl_shakers.text() == "On: USB Audio" and venue.dirty and venue.save()
+    assert win.patch.audio.enabled and "[audio]" in target.read_text()
+    venue.ask_shakers = lambda: None                             # cancelled
+    venue.set_up_shakers()
+    assert not venue.dirty
+    venue.ask_shakers = lambda: {k: v for k, v in venue.data.items() if k != "audio"}       # (there is no such sound card here)
+    venue.set_up_shakers()
+    assert venue.lbl_shakers.text() == "Off" and venue.save() and not win.patch.audio.enabled
+
     # the output: nothing is written that was not chosen; ESP32 boards are found and given their place
     venue.in_protocol.setCurrentIndex(venue.in_protocol.findData("sacn"))
     assert venue.data["output"] == {"protocol": "sacn"} and venue.dirty
@@ -798,7 +820,7 @@ def test_the_venue_window_makes_a_patch_and_shows_its_devices_and_dmx(studio, ap
         assert "theatre fixtures have no ESP32" in venue.messages.text() and venue.boards.rowCount() == 1
         venue._show_found(rd.find_nodes(node.address[1], 0.5, targets=["127.0.0.1"]))
         assert venue.found_list.count() == 1 and "127.0.0.1   has 2 DMX line(s)" in venue.found_list.item(0).text()
-        assert "1 board(s) answered" in venue.lbl_found.text()
+        assert "1 board answered" in venue.lbl_found.text()
         venue._assign_found(venue.found_list.item(0))            # no platform selected: the theatre's board
         assert venue.data["output"]["esp32"] == {"port": node.address[1], "theatre": "127.0.0.1"}
         assert "The patch is complete" in venue.messages.text()
@@ -836,7 +858,7 @@ def test_the_venue_window_makes_a_patch_and_shows_its_devices_and_dmx(studio, ap
     bad = tmp_path / "bad.toml"
     bad.write_text("[output\n")
     win.project.patch_path = str(bad)
-    win.venue = None
+    win.frames.pop("venue")
     again = win.show_venue()
     assert again.path == "" and again.table.rowCount() == 0 and "new venue patch" in again.windowTitle()
     again.close()

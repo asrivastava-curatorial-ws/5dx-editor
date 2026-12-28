@@ -48,7 +48,7 @@ device's last errors (click a tile).
 
 | Symptom | Cause / fix |
 |---|---|
-| Publish refused | open the validation report; fix every **fail**. Most common: `motion_video_match` (the motion file was made from another video file — regenerate it from the uploaded file), `motion_programme_id` (generated with another `--programme-id`), `motion_duration`, `player_support` (stereo video must be `.ogv`) |
+| Publish refused | open the validation report; fix every **fail**. Most common: `motion_video_match` (the motion file was made from another video file — regenerate it from the uploaded file), `motion_programme_id` (generated with another `--programme-id`), `motion_duration`, `player_support` (the video must be `.mp4` or `.ogv`) |
 | Upload refused 415 | unsupported extension: video `.mp4/.m4v/.mov/.ogv`, motion `.motion` |
 | Upload refused 413 | file larger than `content.max_upload_mb` |
 | Upload refused 422 | the file is not a readable MP4/Ogg Theora (no video track, truncated) or not a valid `.motion` file |

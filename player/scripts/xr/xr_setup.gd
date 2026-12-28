@@ -7,12 +7,14 @@ extends RefCounted
 ## (project.godot: xr/openxr/enabled.pc=false), which the PC VR start files do.
 
 signal recentered
+signal taken_off(off: bool)  # the headset was taken off (or its own menu is open), or is back
 
 var xr_interface: XRInterface = null
 var active := false
 var session_running := false
 var runtime := ""
 var message := ""
+var _had_focus := false
 
 
 func initialize(viewport: Viewport, cfg: AppConfig) -> bool:
@@ -30,9 +32,11 @@ func initialize(viewport: Viewport, cfg: AppConfig) -> bool:
 		else:
 			message = (
 				"OpenXR is not running: use the PC VR start file (--xr-mode on), with the headset's"
-				+ " OpenXR runtime running (SteamVR, Meta Quest Link ...)"
+				+ " program running (SteamVR, Meta Quest Link ...)"
 			)
 		return false
+	# drawn finer than recommended: a film is one simple surface, and its details are what counts
+	xr_interface.set("render_target_size_multiplier", cfg.headset_sharpness)
 	# XR runtimes pace the frames themselves; v-sync would halve the frame rate
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	viewport.use_xr = true
@@ -45,7 +49,21 @@ func initialize(viewport: Viewport, cfg: AppConfig) -> bool:
 		xr_interface.connect("session_stopping", _on_session_stopping)
 	if xr_interface.has_signal("pose_recentered"):
 		xr_interface.connect("pose_recentered", _on_pose_recentered)
+	if xr_interface.has_signal("session_focussed") and xr_interface.has_signal("session_visible"):
+		xr_interface.connect("session_focussed", _on_focus.bind(true))
+		xr_interface.connect("session_visible", _on_focus.bind(false))
 	return true
+
+
+## What to do when a headset was asked for and none is there.
+func advice() -> String:
+	return "Start the headset's program first (SteamVR, Meta Quest Link, Monado), then the player again."
+
+
+## The viewer looks straight ahead now: the picture goes there.
+func recentre() -> void:
+	XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, true)
+	recentered.emit()
 
 
 ## Name reported by the OpenXR runtime, e.g. "Oculus" on Meta Quest.
@@ -72,6 +90,13 @@ func _on_session_begun(cfg: AppConfig) -> void:
 
 func _on_session_stopping() -> void:
 	session_running = false
+
+
+## A session is visible first and gets the focus then; visible again after that means that it lost it.
+func _on_focus(focussed: bool) -> void:
+	if focussed or _had_focus:
+		taken_off.emit(not focussed)
+	_had_focus = focussed
 
 
 ## The user held the system button to recentre: keep the picture in front of the seat.

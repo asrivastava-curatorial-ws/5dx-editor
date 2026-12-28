@@ -1,12 +1,13 @@
-"""The Control Server window: the theatre on this computer - videos by code, the devices, the show.
+"""The Theatre page: the theatre on this computer - videos by code, the devices, the venue's effects, the show.
 
-The Control Server and this computer's motion controller run as processes of their own
-(``fivedx_studio.theatre``): closing the Editor never stops a show. This window starts and stops
-them, and talks to the server over its API in a background thread.
+The Control Server and this computer's motion controller - which drives the platforms and the effects -
+run as processes of their own (``fivedx_studio.theatre``): closing the Editor never stops a show. This
+page starts and stops them, and talks to the server over its API in a background thread.
 """
 
 from __future__ import annotations
 
+import contextlib
 import re
 import threading
 import time
@@ -17,21 +18,13 @@ from typing import Any
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QCloseEvent, QDesktopServices, QGuiApplication, QShowEvent
 from PySide6.QtWidgets import (
-    QAbstractItemView,
-    QCheckBox,
     QComboBox,
     QDialog,
-    QDialogButtonBox,
-    QFileDialog,
     QFormLayout,
-    QFrame,
-    QGroupBox,
     QHBoxLayout,
-    QHeaderView,
-    QInputDialog,
     QLabel,
     QLineEdit,
-    QMessageBox,
+    QMenu,
     QProgressBar,
     QPushButton,
     QSpinBox,
@@ -52,8 +45,45 @@ from fivedx_motion.transport import (
     split_serial_address,
 )
 
-from ..theatre import PROJECTIONS, STEREO, Client, Platform, Theatre, TheatreError, lan_address, motion_summary
+from .. import platforms
+from ..theatre import (
+    MOST_EARLIER_S,
+    PROJECTIONS,
+    STEREO,
+    Client,
+    Platform,
+    Theatre,
+    TheatreError,
+    effects_errors,
+    effects_reports,
+    effects_state,
+    lan_address,
+    motion_summary,
+)
 from . import theme
+from .boxes import Box
+from .files import choose_folder, open_file
+from .tools import MenuButton
+from .widgets import (
+    GOOD,
+    OFF,
+    WARN,
+    Card,
+    Chip,
+    Elided,
+    Header,
+    Switch,
+    Table,
+    button,
+    counted,
+    hrow,
+    label,
+    ok_cancel,
+    signed,
+    vbox,
+)
+
+PATCH_FILTER = "Venue patch (*.toml)"
 
 VIDEO_COLUMNS = ("Code", "Title", "Length", "Picture", "State")
 DEVICE_COLUMNS = ("Device", "Connection", "State", "Video", "Drift", "Says")
@@ -121,7 +151,7 @@ def command_outcome(last: dict[str, Any]) -> tuple[str, bool]:
         code = last.get("programme_id")
         if int(total) == 0:
             return f"Play {code}: no device is connected - only the server's clock runs", True
-        text = f"Play {code}: {ready} of {total} connected device(s) ready"
+        text = f"Play {code}: {ready} of {counted(int(total), 'connected device')} ready"
         if late:
             return f"{text} - late or failed: {late}", True
         return text, False
@@ -181,11 +211,13 @@ class Poller(QObject):
             try:
                 with self.lock:
                     news["controller"] = self.theatre.pid("controller") is not None
+                    news["effects_off"] = self.theatre.effects_off()
                 client = self.client()
                 news["up"] = client.up(timeout=1.5)
                 if news["up"]:
                     news["state"] = client.state()
                     news["devices"] = client.devices()
+                    news["joining"] = client.joining()
                     if self.refresh_videos.is_set() or time.monotonic() - videos_at > 3.0:
                         self.refresh_videos.clear()
                         videos = client.programmes()
@@ -216,19 +248,6 @@ class Poller(QObject):
         threading.Thread(target=go, name=f"control-server-{what}", daemon=True).start()
 
 
-def _table(columns: tuple[str, ...], stretch: int) -> QTableWidget:
-    table = QTableWidget(0, len(columns))
-    table.setHorizontalHeaderLabels(list(columns))
-    table.verticalHeader().setVisible(False)
-    table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-    table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-    table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-    header = table.horizontalHeader()
-    header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-    header.setSectionResizeMode(stretch, QHeaderView.ResizeMode.Stretch)
-    return table
-
-
 def _fill(table: QTableWidget, rows: list[list[str]], colours: Sequence[str | None] | None = None,
           colour_column: int = -1) -> None:
     """Put rows into a table, changing only what differs (so the chosen row and the scroll position stay)."""
@@ -247,13 +266,92 @@ def _fill(table: QTableWidget, rows: list[list[str]], colours: Sequence[str | No
                 item.setForeground(theme.colour(colours[r] or theme.FG))
 
 
+class JoiningCard(Card):
+    """5Dx Players that ask to be let in: what they are, the code they show, and yes or no. Only there while one waits."""
+
+    def __init__(self, let_in: Callable[[str, str, str], None], refuse: Callable[[str, str], None]) -> None:
+        super().__init__("A player wants to join", "Let it in if it shows the same code. It then gets its videos and plays with the others.")
+        self._let_in, self._refuse = let_in, refuse
+        self.setObjectName("invite")
+        self.rows = QVBoxLayout()
+        self.rows.setSpacing(theme.px(8))
+        self.body.addLayout(self.rows)
+        self.names: dict[str, QComboBox] = {}
+        self.setVisible(False)
+
+    def show_players(self, joining: dict[str, Any]) -> None:
+        waiting = list(joining.get("waiting") or [])
+        if [str(p["id"]) for p in waiting] == list(self.names):
+            return                                   # the same ones: what is being typed stays
+        while (item := self.rows.takeAt(0)) is not None:
+            if (row := item.widget()) is not None:
+                row.deleteLater()
+        self.names.clear()
+        suggested = str(joining.get("suggested") or "VR-01")
+        prefix, number = suggested.rstrip("0123456789"), int(re.sub(r"\D", "", suggested[len(suggested.rstrip("0123456789")):]) or 1)
+        for n, player in enumerate(waiting):
+            self.rows.addWidget(self._row(player, f"{prefix}{number + n:02d}"))
+        self.title.setText("A player wants to join" if len(waiting) < 2 else f"{len(waiting)} players want to join")
+        self.setVisible(bool(waiting))
+
+    def _row(self, player: dict[str, Any], suggested: str) -> QWidget:
+        key, device = str(player["id"]), str(player.get("device") or "A player")
+        code = label(" ".join(str(player["code"])), "digits")
+        code.setToolTip("The player shows these four digits")
+        name = QComboBox()
+        name.setEditable(True)
+        name.addItems([f"VR-{n:02d}" for n in range(1, 21)])
+        name.setCurrentText(suggested)
+        name.setAccessibleName("Name of the player")
+        name.setToolTip("Its name in this theatre. A name that is in use goes over to this player.")
+        name.setFixedWidth(theme.px(120))
+        self.names[key] = name
+        yes = button("Let it in", lambda: self._let_in(key, device, name.currentText().strip()), "check", "primary")
+        no = button("Refuse", lambda: self._refuse(key, device), "x", "plain")
+        row = QWidget()
+        row.setLayout(hrow(code, 6, label(device), label(str(player.get("address", "")), "small"), None, label("as", "small"), name, no, yes))
+        return row
+
+
+class EffectsCard(Card):
+    """The venue's fans, fog, light and shakers in this theatre: whose they are, how they stand, off and on again."""
+
+    NONE = "No effects"
+    ABOUT = "Choose the venue's patch: its fans, fog, light and shakers then run with every film."
+
+    def __init__(self, menu: Callable[[QMenu], None], switch: Callable[[bool], None]) -> None:
+        self.btn_choose = MenuButton("Choose…", menu, "The venue's patch: which device hangs where")
+        super().__init__("Effects", "", self.btn_choose)
+        self.what = Elided(self.NONE)
+        self.state = label(self.ABOUT, "small", wrap=True)
+        self.state.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.state.setMinimumHeight(self.state.fontMetrics().lineSpacing() * 2)          # what is below stays where it is
+        self.btn_off = button("Effects off", None, "lightbulb-off", tip="Fans, fog, light and shakers off at once, also during a show. Film and platforms go on.", checkable=True)
+        self.btn_off.clicked.connect(lambda on: switch(not on))
+        self.btn_off.setMinimumHeight(theme.px(38))
+        row = hrow(vbox(self.what, self.state, None, spacing=4), 6, vbox(self.btn_off, None))
+        row.setStretch(0, 1)
+        self.body.addLayout(row, 1)
+
+    def show_state(self, patch: str, words: str, state: str, text: str, off: bool, can_switch: bool) -> None:
+        self.what.setText(f"{patch}  ·  {words}" if patch and words else patch or self.NONE)
+        self.state.setText(text if patch else self.ABOUT)
+        self.state.setObjectName({"bad": "danger", "warn": "warning"}.get(state, "small") if patch else "small")
+        self.state.style().unpolish(self.state)
+        self.state.style().polish(self.state)
+        self.btn_off.setVisible(bool(patch))
+        self.btn_off.setEnabled(can_switch)
+        if self.btn_off.isChecked() != off:
+            self.btn_off.setChecked(off)
+
+
 class AddVideoDialog(QDialog):
     """A video and its .motion file; the code is the one the .motion file was exported with."""
 
     def __init__(self, parent: QWidget | None, video: str = "", motion: str = "") -> None:
         super().__init__(parent)
         self.setWindowTitle("Add a video")
-        self.setMinimumWidth(620)
+        self.setMinimumWidth(theme.px(620))
         form = QFormLayout(self)
         self.video = QLineEdit(video)
         self.motion = QLineEdit(motion)
@@ -280,25 +378,21 @@ class AddVideoDialog(QDialog):
         picture.addWidget(self.stereo)
         picture.addStretch(1)
         form.addRow("Picture", picture)
-        self.loop = QCheckBox("Play it again and again until Stop")
+        self.loop = Switch("Play it again and again until Stop")
         self.loop.setChecked(True)
         form.addRow("", self.loop)
-        self.note = QLabel("The code is the Programme ID the .motion file was exported with (Programme tab). "
+        self.note = QLabel("The code is the programme number the .motion file was exported with (Video ▸ Details). "
                            "The headsets and the platforms fetch the files by themselves.")
-        self.note.setObjectName("muted")
+        self.note.setObjectName("small")
         self.note.setWordWrap(True)
         form.addRow(self.note)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Add")
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        form.addRow(buttons)
+        form.addRow(ok_cancel(self, "Add"))
         self.motion.textChanged.connect(self._read_motion)
         self._read_motion()
 
     def _choose(self, edit: QLineEdit, title: str, pattern: str) -> None:
         start = edit.text() or self.video.text() or self.motion.text()
-        path, _ = QFileDialog.getOpenFileName(self, title, start, pattern)
+        path = open_file(self, title, start, pattern)
         if path:
             edit.setText(path)
             if edit is self.video and not self.motion.text() and Path(path).with_suffix(".motion").is_file():
@@ -336,7 +430,7 @@ class PlatformDialog(QDialog):
     def __init__(self, parent: QWidget | None, platform: Platform | None, suggested: str) -> None:
         super().__init__(parent)
         self.setWindowTitle("Motion platform")
-        self.setMinimumWidth(640)
+        self.setMinimumWidth(theme.px(640))
         form = QFormLayout(self)
         self.name = QLineEdit(platform.id if platform else suggested)
         form.addRow("Name", self.name)
@@ -346,6 +440,8 @@ class PlatformDialog(QDialog):
         choose = QPushButton("Choose…")
         choose.clicked.connect(self._choose)
         row.addWidget(choose)
+        self.btn_examples = MenuButton("Examples", self._fill_examples, "A ready-made platform; it is copied to your own folder (5Dx/platforms), to be changed there")
+        row.addWidget(self.btn_examples)
         form.addRow("Profile", row)
         self.how = QComboBox()                   # where the board is: one of HOW
         self.how.addItems(self.HOW)
@@ -353,7 +449,7 @@ class PlatformDialog(QDialog):
         self.usb_port = QComboBox()              # its text: a port's label, or a port typed in
         self.usb_port.setEditable(True)
         self.usb_port.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        self.usb_port.setMinimumWidth(300)
+        self.usb_port.setMinimumWidth(theme.px(300))
         self.usb_board = QComboBox()
         for board in BOARDS.values():
             self.usb_board.addItem(board.title, board.name)
@@ -372,19 +468,16 @@ class PlatformDialog(QDialog):
         self.address = QLineEdit()
         self.address.setPlaceholderText("udp://192.168.10.101:47000")
         form.addRow("Address", self.address)
-        self.simulate = QCheckBox("No board: simulated actuators (to try things out)")
+        self.simulate = Switch("No board: simulated actuators (to try things out)")
         self.simulate.setChecked(bool(platform and platform.driver == "simulation"))
         form.addRow("", self.simulate)
         self.note = QLabel()
-        self.note.setObjectName("muted")
+        self.note.setObjectName("small")
         self.note.setWordWrap(True)
         self.note.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.note.setMinimumHeight(self.note.fontMetrics().lineSpacing() * 3)      # room for the longest note
         form.addRow(self.note)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        form.addRow(buttons)
+        form.addRow(ok_cancel(self))
         self._form = form
         self._ports: list[SerialPort] = []
         self._board_chosen = False               # by hand: a port's guess no longer changes it
@@ -464,9 +557,15 @@ class PlatformDialog(QDialog):
         super().accept()
 
     def _choose(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Platform profile", self.profile.text(), "Platform profile (*.toml)")
+        path = open_file(self, "Platform profile", self.profile.text() or str(platforms.own_folder()), "Platform profile (*.toml)")
         if path:
             self.profile.setText(path)
+
+    def _fill_examples(self, menu: QMenu) -> None:
+        groups: dict[str, QMenu] = {}
+        for e in (*platforms.own_profiles(), *platforms.examples()):
+            sub = groups.get(e.group) or groups.setdefault(e.group, menu.addMenu(e.group))
+            sub.addAction(f"{e.name}   ({e.board})").triggered.connect(lambda _=False, f=e.file: self.profile.setText(str(platforms.own_copy(f))))
 
     def platform(self) -> Platform:
         return Platform(self.name.text().strip(), self.profile.text().strip(), self.board_address(),
@@ -489,8 +588,11 @@ class ServerWindow(QWidget):
         self.news: dict[str, Any] = {}
         self.busy: set[str] = set()
         self._shown_command: tuple[str, str] | None = None    # the server's last command the status line has told of
-        self.ask: Callable[[str, str], bool] = self._ask
-        self.setWindowTitle("Control Server")
+        self._patch_words = ("", False)      # the venue's patch in a few words, and whether it can be used
+        self._effects_errors = 0             # frames that could not be sent, when last looked at
+        self.ask: Callable[..., bool] = lambda *what: Box.ask(self, *what)
+        self.setObjectName("window")
+        self.setWindowTitle("Theatre")
         self._build()
         theme.adopt(self)
         self.resize(1280, 780)
@@ -507,176 +609,170 @@ class ServerWindow(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
-        bar = QFrame()
-        bar.setObjectName("bar")
-        top = QHBoxLayout(bar)
-        top.setContentsMargins(10, 7, 10, 7)
-        top.setSpacing(6)
-        self.btn_start = QPushButton("Start the theatre")
-        self.btn_start.setObjectName("primary")
-        self.btn_start.setToolTip("Start the Control Server and this computer's motion controller.\n"
-                                  "They keep running when the Editor is closed.")
-        self.btn_stop = QPushButton("Switch off")
-        self.btn_stop.setObjectName("danger")
-        self.btn_stop.setToolTip("Stop the Control Server and the motion controller: every headset and platform stops")
-        self.lbl_server = QLabel("")
-        self.lbl_server.setObjectName("badge")
-        self.lbl_controller = QLabel("")
-        self.lbl_controller.setObjectName("badge")
-        self.lbl_address = QLabel("")
-        self.lbl_address.setObjectName("muted")
-        self.lbl_address.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.btn_web = QPushButton("Web page")
-        self.btn_web.setToolTip("The Control Server's own page in the browser: users, the log of commands, every detail")
-        self.btn_password = QPushButton("Copy password")
-        self.btn_password.setToolTip("The password of the account \"admin\" of the web page, to the clipboard")
-        self.btn_folder = QPushButton("Folder…")
-        self.btn_folder.setToolTip("Where this theatre keeps its settings, videos and logs")
-        for w in (self.btn_start, self.btn_stop, self.lbl_server, self.lbl_controller):
-            top.addWidget(w)
-        top.addSpacing(8)
-        top.addWidget(self.lbl_address, 1)
-        for w in (self.btn_web, self.btn_password, self.btn_folder):
-            top.addWidget(w)
-        outer.addWidget(bar)
+        self.head = Header("Theatre")
+        self.lbl_address = self.head.subtitle
+        self.lbl_server = Chip("", OFF, "The Control Server: videos, devices, the show")
+        self.lbl_controller = Chip("", OFF, "This computer's motion controller: the platforms below")
+        self.lbl_effects = Chip("", OFF, "The venue's fans, fog, light and shakers")
+        self.btn_web = button("Web page", self.open_web_page, "globe", tip="The Control Server's own page in the browser: users, the log of commands, every detail")
+        self.btn_more = MenuButton("More", self._fill_more, "Accounts, keys for devices, backup, logs")
+        self.btn_more.setVisible(self.main is not None)
+        self.btn_stop = button("Switch off", self.stop_theatre, "power", "danger", "Stop the Control Server and the motion controller: every headset, platform and effect stops")
+        self.btn_start = button("Start the theatre", self.start_theatre, "play", "primary",
+                                "Start the Control Server and this computer's motion controller: platforms and effects.\nThey keep running when the Editor is closed.")
+        self.head.add(self.lbl_server, self.lbl_controller, self.lbl_effects, self.btn_web, self.btn_more, self.btn_stop, self.btn_start)
+        outer.addWidget(self.head)
 
         body = QWidget()
         inner = QVBoxLayout(body)
-        inner.setContentsMargins(10, 10, 10, 8)
+        m = theme.px(14)
+        inner.setContentsMargins(m, 0, m, theme.px(10))
+        inner.setSpacing(theme.px(10))
+        self.joining = JoiningCard(self.let_in, self.refuse_player)
+        inner.addWidget(self.joining)
+        inner.addWidget(self._show_card())
         split = QSplitter(Qt.Orientation.Horizontal)
         split.addWidget(self._left())
         split.addWidget(self._right())
-        split.setSizes([640, 620])
+        split.setSizes([theme.px(620), theme.px(640)])
         split.setChildrenCollapsible(False)
         inner.addWidget(split, 1)
-        self.status = QLabel("")
-        self.status.setObjectName("muted")
-        self.status.setWordWrap(True)
+        self.status = label("", "muted", wrap=True)
         self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         inner.addWidget(self.status)
         outer.addWidget(body, 1)
 
-        self.btn_start.clicked.connect(self.start_theatre)
-        self.btn_stop.clicked.connect(self.stop_theatre)
-        self.btn_web.clicked.connect(self.open_web_page)
-        self.btn_password.clicked.connect(self.copy_password)
-        self.btn_folder.clicked.connect(self.choose_folder)
-
-    def _left(self) -> QWidget:
-        column = QWidget()
-        lay = QVBoxLayout(column)
-        lay.setContentsMargins(0, 0, 6, 0)
-        box = QGroupBox("Videos by code")
-        v = QVBoxLayout(box)
-        self.videos = _table(VIDEO_COLUMNS, 1)
-        v.addWidget(self.videos, 1)
-        row = QHBoxLayout()
-        self.btn_add = QPushButton("Add a video…")
-        self.btn_add.setToolTip("A video and the .motion file exported for it; its code comes from the .motion file")
-        self.btn_remove = QPushButton("Remove")
-        row.addWidget(self.btn_add)
-        row.addWidget(self.btn_remove)
-        row.addStretch(1)
-        v.addLayout(row)
-        lay.addWidget(box, 1)
-
-        box = QGroupBox("The show")
-        v = QVBoxLayout(box)
-        row = QHBoxLayout()
-        row.addWidget(QLabel("Code"))
-        self.code = QComboBox()
-        self.code.setMinimumWidth(190)
-        row.addWidget(self.code)
-        self.btn_play = QPushButton("▶  Play")
-        self.btn_play.setObjectName("primary")
-        self.btn_play.setToolTip("Send this code to every headset and platform: they start together, on the server's clock")
-        row.addWidget(self.btn_play)
-        self.transport: dict[str, QPushButton] = {}
-        for text, action, tip in (("Pause", "pause", "Hold the video and the platforms where they are"),
-                                  ("Resume", "resume", "Go on"),
-                                  ("Stop", "stop", "End the show: the platforms go to neutral"),
-                                  ("Sync all", "sync", "Bring every device back onto the clock (a headset that joined late)")):
-            b = QPushButton(text)
-            b.setToolTip(tip)
-            b.clicked.connect(lambda _=False, a=action: self.command(a))
-            self.transport[action] = b
-            row.addWidget(b)
-        self.btn_black = QPushButton("Black screens")
-        self.btn_black.setCheckable(True)
-        self.btn_black.setToolTip("Every headset shows black (somebody has to take a headset off); the show goes on underneath")
-        row.addWidget(self.btn_black)
-        row.addStretch(1)
-        v.addLayout(row)
-        self.lbl_show = QLabel("")
-        self.lbl_show.setObjectName("heading")
-        self.lbl_show.setWordWrap(True)
-        v.addWidget(self.lbl_show)
+    def _show_card(self) -> QWidget:
+        """What is playing, and the keys of the show: as large as what one presses in the dark has to be."""
+        card = Card(spacing=10)
+        self.lbl_show = label("", "title", wrap=True)
         self.bar = QProgressBar()
         self.bar.setRange(0, 1000)
         self.bar.setTextVisible(False)
-        v.addWidget(self.bar)
-        lay.addWidget(box)
-        self.btn_add.clicked.connect(self.add_video_dialog)
-        self.btn_remove.clicked.connect(self.remove_video)
-        self.btn_play.clicked.connect(self.play)
-        self.btn_black.clicked.connect(lambda on: self.command("black_screen", enabled=bool(on)))
-        return column
-
-    def _right(self) -> QWidget:
-        column = QWidget()
-        lay = QVBoxLayout(column)
-        lay.setContentsMargins(6, 0, 0, 0)
-        box = QGroupBox("Devices")
-        v = QVBoxLayout(box)
-        self.devices = _table(DEVICE_COLUMNS, 5)
-        v.addWidget(self.devices, 1)
+        card.add(self.lbl_show, self.bar)
+        self.code = QComboBox()
+        self.code.setMinimumWidth(theme.px(220))
+        self.code.setAccessibleName("Code of the video")
+        self.code.setToolTip("The video to play, by its code")
+        self.code.setPlaceholderText("No video yet")
+        self.btn_play = button("Play", self.play, "play", "primary", "Send this code to every headset and platform: they start together, on the server's clock")
+        self.btn_play.setMinimumWidth(theme.px(110))
         row = QHBoxLayout()
-        self.btn_players = QPushButton("Player setup files…")
-        self.btn_players.setToolTip("Writes a config.json for each VR player (VR-01 ..): its name, this server's address, its key")
-        row.addWidget(self.btn_players)
-        row.addWidget(QLabel("Players"))
-        self.players = QSpinBox()
-        self.players.setRange(1, 99)
-        self.players.setToolTip("How many VR players this theatre has (VR-01 ..)")
-        row.addWidget(self.players)
-        row.addSpacing(10)
-        row.addWidget(QLabel("Port"))
-        self.port = QSpinBox()
-        self.port.setRange(1024, 65535)
-        self.port.setToolTip("The headsets, the motion controller and the web page connect to this port of this computer")
-        row.addWidget(self.port)
-        row.addStretch(1)
-        v.addLayout(row)
-        lay.addWidget(box, 3)
-
-        box = QGroupBox("This computer's motion platforms")
-        v = QVBoxLayout(box)
-        self.platforms = _table(PLATFORM_COLUMNS, 1)
-        v.addWidget(self.platforms, 1)
-        row = QHBoxLayout()
-        self.btn_platform_add = QPushButton("Add…")
-        self.btn_platform_change = QPushButton("Change…")
-        self.btn_platform_remove = QPushButton("Remove")
-        for b in (self.btn_platform_add, self.btn_platform_change, self.btn_platform_remove):
+        row.setSpacing(theme.px(8))
+        row.addWidget(self.code)
+        row.addWidget(self.btn_play)
+        row.addSpacing(theme.px(8))
+        self.transport: dict[str, QPushButton] = {}
+        for text, action, icon, tip in (("Pause", "pause", "pause", "Hold the video and the platforms where they are"),
+                                        ("Resume", "resume", "circle-play", "Go on"),
+                                        ("Stop", "stop", "square", "End the show: the platforms go to neutral"),
+                                        ("Sync all", "sync", "refresh-cw", "Bring every device back onto the clock (a headset that joined late)")):
+            b = button(text, lambda a=action: self.command(a), icon, tip=tip)
+            self.transport[action] = b
             row.addWidget(b)
         row.addStretch(1)
-        v.addLayout(row)
-        lay.addWidget(box, 2)
-        self.btn_players.clicked.connect(self.player_files_dialog)
-        self.btn_platform_add.clicked.connect(lambda: self.platform_dialog(None))
-        self.btn_platform_change.clicked.connect(lambda: self.platform_dialog(self._chosen_platform()))
-        self.btn_platform_remove.clicked.connect(self.remove_platform)
-        self.platforms.itemDoubleClicked.connect(lambda _item: self.platform_dialog(self._chosen_platform()))
-        self.port.editingFinished.connect(self._widgets_to_settings)
-        self.players.editingFinished.connect(self._widgets_to_settings)
+        self.btn_black = button("Black screens", None, "eye-off", tip="Every headset shows black (somebody has to take a headset off); the show goes on underneath", checkable=True)
+        self.btn_black.clicked.connect(lambda on: self.command("black_screen", enabled=bool(on)))
+        row.addWidget(self.btn_black)
+        for w in (self.code, self.btn_play, *self.transport.values(), self.btn_black):
+            w.setMinimumHeight(theme.px(38))
+        card.body.addLayout(row)
+        return card
+
+    def _left(self) -> QWidget:
+        column = QSplitter(Qt.Orientation.Vertical)
+        column.setChildrenCollapsible(False)
+        column.addWidget(self._videos_card())
+        self.effects = EffectsCard(self._fill_patches, self.switch_effects)
+        column.addWidget(self.effects)
+        column.setSizes([theme.px(330), theme.px(210)])
         return column
 
-    # ------------------------------------------------------------------ small things
-    def _ask(self, title: str, text: str) -> bool:
-        return QMessageBox.question(self, title, text) == QMessageBox.StandardButton.Yes
+    def _videos_card(self) -> QWidget:
+        self.btn_add = button("Add a video…", self.add_video_dialog, "plus", tip="A video and the .motion file exported for it; its code comes from the .motion file")
+        self.btn_remove = button("Remove", self.remove_video, "trash-2", "plain")
+        card = Card("Videos by code", "", self.btn_remove, self.btn_add)
+        self.videos = Table(VIDEO_COLUMNS, 1, choose=True, empty="Start the theatre, then add a video with the .motion file made for it.")
+        card.body.addWidget(self.videos, 1)
+        card.setMinimumWidth(theme.px(380))
+        return card
 
+    def _right(self) -> QWidget:
+        column = QSplitter(Qt.Orientation.Vertical)
+        column.setChildrenCollapsible(False)
+        self.btn_players = button("Setup files for the players…", self.player_files_dialog, "file-cog", "plain",
+                                  "Writes a config.json for each VR player (VR-01 ..): its name, this server's address, its key")
+        card = Card("Devices", "", self.btn_players)
+        self.devices = Table(DEVICE_COLUMNS, 5, empty="Headsets and platforms appear here when the theatre runs.")
+        card.body.addWidget(self.devices, 1)
+        self.players = QSpinBox()
+        self.players.setRange(1, 99)
+        self.port = QSpinBox()
+        self.port.setRange(1024, 65535)
+        for box, name, tip in ((self.players, "VR players", "How many VR players this theatre has (VR-01 ..)"),
+                               (self.port, "Port", "The headsets, the motion controller and the web page connect to this port of this computer")):
+            box.setToolTip(tip)
+            box.setAccessibleName(name)
+            box.setFixedWidth(theme.px(78))
+            box.editingFinished.connect(self._widgets_to_settings)
+        self.btn_password = button("Copy password", self.copy_password, "key-round", "plain", 'The password of the account "admin" of the web page, to the clipboard')
+        self.btn_folder = button("Folder…", self.choose_folder, "folder", "plain", "Where this theatre keeps its settings, videos and logs")
+        card.add(hrow(label("VR players", "small"), self.players, 8, label("Port", "small"), self.port, None, self.btn_password, self.btn_folder, spacing=6))
+        column.addWidget(card)
+
+        self.btn_platform_add = button("Add…", lambda: self.platform_dialog(None), "plus")
+        self.btn_platform_change = button("Change…", lambda: self.platform_dialog(self._chosen_platform()), "pencil", "plain")
+        self.btn_platform_remove = button("Remove", self.remove_platform, "trash-2", "plain")
+        self.btn_platform_test = button("Test…", self.test_platform, "activity", "plain", "Move its actuators one after the other, or to a pose, on the test bench")
+        self.btn_platform_test.setVisible(self.main is not None)
+        card = Card("Motion platforms", "", self.btn_platform_test, self.btn_platform_change, self.btn_platform_remove, self.btn_platform_add)
+        self.platforms = Table(PLATFORM_COLUMNS, 1, choose=True, empty="No platform is driven by this computer. Add one: a profile, and where its board is.")
+        self.platforms.itemDoubleClicked.connect(lambda _item: self.platform_dialog(self._chosen_platform()))
+        card.body.addWidget(self.platforms, 1)
+        column.addWidget(card)
+        column.setSizes([theme.px(330), theme.px(210)])
+        return column
+
+    # ------------------------------------------------------------------ the functions of `5dx server` and `5dx theatre`
+    def _fill_more(self, menu: QMenu) -> None:
+        menu.addAction("Bring the platforms into step…").triggered.connect(self.earlier_dialog)
+        menu.addSeparator()
+        accounts = menu.addMenu("Accounts")
+        for text, what in (("List", "list"), ("Add…", "add"), ("New password…", "passwd"), ("Change the role…", "role"), ("Lock…", "disable"), ("Unlock…", "enable")):
+            accounts.addAction(text).triggered.connect(lambda _=False, w=what: self.run_function("server", "user", w, now=w == "list"))
+        for text, name, now in (("Keys for devices…", ("server", "device-key"), False), ("Back up…", ("server", "backup"), False),
+                                ("Restore a backup…", ("server", "restore"), False), ("", (), False), ("Read a log…", ("theatre", "log"), False),
+                                ("What is running?", ("theatre", "status"), True), ("Check the server's settings", ("server", "check-config"), True),
+                                ("USB ports and boards", ("controller", "ports"), True)):
+            if name:
+                menu.addAction(text).triggered.connect(lambda _=False, n=name, at_once=now: self.run_function(*n, now=at_once))
+            else:
+                menu.addSeparator()
+
+    def run_function(self, *name: str, now: bool = False) -> None:
+        """Open a function of the command line for this theatre, or run it."""
+        values = {"server": {"config": str(self.theatre.folder / "server.toml")}, "theatre": {"folder": str(self.theatre.folder)}}.get(name[0], {})
+        tools = self.main.show_tools()
+        if now:
+            tools.start(*name, **values)
+        else:
+            tools.choose(*name, **values)
+
+    def test_platform(self) -> None:
+        """The chosen platform on the test bench - which needs its board for itself."""
+        platform = self._chosen_platform()
+        if platform is None:
+            return
+        if self.up() and platform.driver != "simulation":
+            self.say("Switch the theatre off first: its motion controller uses this platform's board.", bad=True)
+            return
+        profile = Path(platform.profile).expanduser()
+        self.main.show_platforms().test(str(profile if profile.is_absolute() else self.theatre.folder / profile), platform.address, platform.driver == "simulation")
+
+    # ------------------------------------------------------------------ small things
     def say(self, text: str, bad: bool = False) -> None:
         self.status.setObjectName("danger" if bad else "muted")
+        self.status.setVisible(bool(text))
         self.status.style().unpolish(self.status)
         self.status.style().polish(self.status)
         self.status.setText(text)
@@ -690,6 +786,8 @@ class ServerWindow(QWidget):
         self.players.setValue(s.players)
         rows = [[p.id, p.profile, board_text(p)] for p in s.platforms]
         _fill(self.platforms, rows)
+        wrong = self.theatre.check_effects()
+        self._patch_words = ("; ".join(wrong) or self.theatre.effects_words(), not wrong)
 
     def _widgets_to_settings(self) -> bool:
         """The port and the number of players into the settings (a running server keeps its port until restarted)."""
@@ -728,14 +826,17 @@ class ServerWindow(QWidget):
         news = self.news
         up = self.up()
         port = self.theatre.settings.port
-        self.lbl_server.setText("server  running" if up else "server  off")
-        self.lbl_server.setStyleSheet(f"color: {theme.SUCCESS if up else theme.FG_MUTED};")
+        self.lbl_server.set("Server", GOOD if up else OFF, "The Control Server is running" if up else "The Control Server is off")
         has_platforms = bool(self.theatre.settings.platforms)
+        drives = has_platforms or bool(self.theatre.settings.patch)          # something for the motion controller to do
         controller = bool(news.get("controller"))
-        self.lbl_controller.setText("motion controller  running" if controller else
-                                    "motion controller  off" if has_platforms else "no motion platform here")
-        self.lbl_controller.setStyleSheet(f"color: {theme.SUCCESS if controller else theme.FG_MUTED};")
-        self.lbl_address.setText(f"http://{lan_address()}:{port}/   ·   {self.theatre.folder}" if up else str(self.theatre.folder))
+        self.lbl_controller.set("Motion", GOOD if controller else WARN if up and has_platforms else OFF,
+                                "This computer's motion controller is running" if controller else
+                                "This computer's motion controller is off" if has_platforms else "No motion platform is driven by this computer")
+        self.lbl_controller.setVisible(has_platforms)
+        self._refresh_effects(up, controller)
+        self.lbl_address.setText(f"Running at http://{lan_address()}:{port}/   ·   {self.theatre.folder}" if up else
+                                 f"Off. It keeps running when the Editor is closed.   ·   {self.theatre.folder}")
         videos: list[dict[str, Any]] = list(news.get("videos") or [])
         _fill(self.videos, [[str(p["programme_id"]), str(p["name"]), clock(p.get("duration_s")),
                              f"{p['projection']} {p['stereo']}", video_state(p)] for p in videos],
@@ -755,12 +856,15 @@ class ServerWindow(QWidget):
         rows, colours = [], []
         for d in list(devices.get("motion_platforms", [])) + list(devices.get("vr_players", [])):
             connected = d.get("connection") == "CONNECTED"
+            if not (connected or has_platforms or d.get("registered")) and d in devices["motion_platforms"]:
+                continue                                  # the server expects one platform at least: this theatre has none
             drift = d.get("drift_ms")
             rows.append([str(d["device_id"]), str(d.get("connection", "")).capitalize(), str(d.get("state", "")).capitalize()
                          if connected else "", "" if d.get("programme_id") is None else str(d["programme_id"]),
-                         "" if drift is None else f"{drift:+.0f} ms", "; ".join(str(e) for e in d.get("errors", [])[-2:])])
+                         "" if drift is None else f"{signed(drift)} ms", "; ".join(str(e) for e in d.get("errors", [])[-2:])])
             colours.append(theme.SUCCESS if connected else theme.FG_SUBTLE)
         _fill(self.devices, rows, colours, 1)
+        self.joining.show_players((news.get("joining") or {}) if up else {})
         state = news.get("state")
         text, done = show_line(state, videos)
         self.lbl_show.setText(text if up else "The theatre is off.")
@@ -770,19 +874,22 @@ class ServerWindow(QWidget):
             self.btn_black.setChecked(black)
         starting = "start" in self.busy
         idle = not ({"start", "stop"} & self.busy)        # while the theatre starts or stops its settings are left alone
-        self.btn_start.setEnabled(idle and (not up or (has_platforms and not controller)))
-        self.btn_start.setText("Starting…" if starting else "Start the theatre" if not up else
-                               "Start the motion controller" if has_platforms and not controller else "The theatre is running")
+        self.btn_start.setEnabled(idle and (not up or (drives and not controller)))
+        self.btn_start.setText("Starting…" if starting else "Start the theatre" if not up else "The theatre is running" if controller or not drives else
+                               "Start the motion controller" if has_platforms else "Start the effects")
+        self.btn_start.setVisible(not up or (drives and not controller) or starting)       # running: Switch off is what is left to do
+        self.btn_stop.setVisible(up or controller)
         self.btn_stop.setEnabled(idle and (up or controller))
         for b in (self.btn_web, self.btn_add, self.btn_black, *self.transport.values()):
             b.setEnabled(up)
         self.btn_remove.setEnabled(up and self.videos.currentRow() >= 0)
         self.btn_play.setEnabled(up and self.code.count() > 0 and "play" not in self.busy)
         self.port.setEnabled(idle and not up)
-        for w in (self.players, self.btn_players, self.btn_folder, self.btn_password, self.btn_platform_add):
+        for w in (self.players, self.btn_players, self.btn_folder, self.btn_password, self.btn_platform_add, self.effects.btn_choose):
             w.setEnabled(idle)
         self.btn_platform_change.setEnabled(idle and self.platforms.currentRow() >= 0)
         self.btn_platform_remove.setEnabled(idle and self.platforms.currentRow() >= 0)
+        self.btn_platform_test.setEnabled(idle and self.platforms.currentRow() >= 0)
         if up:
             # what became of the last command (given from here, the web page or a terminal): a PLAY that was
             # accepted has started by now, or failed. What was there when the window first looked is old news.
@@ -792,6 +899,24 @@ class ServerWindow(QWidget):
                 text, bad = command_outcome(last)
                 self.say(text, bad=bad)
             self._shown_command = key
+
+    def _refresh_effects(self, up: bool, controller: bool) -> None:
+        """The card of the effects and their sign, from what the motion controller reports."""
+        words, usable = self._patch_words
+        patch = self.theatre.patch_path.name if self.theatre.settings.patch else ""
+        state, text = "off", "They start with the theatre."
+        if not usable:
+            state, text = "bad", words                    # what is wrong with the file; the platforms run without it
+        elif up and controller:
+            reports = effects_reports(self.news.get("devices") or {}, [p.id for p in self.theatre.drives()])
+            playing = ((self.news.get("state") or {}).get("timeline") or {}).get("state") == "PLAYING"
+            state, text = effects_state(reports, playing, self._effects_errors)
+            self._effects_errors = effects_errors(reports)
+        elif up:
+            state, text = "warn", "They do not run: this computer's motion controller is off."
+        self.effects.show_state(patch, words if usable else "", state, text, bool(self.news.get("effects_off")) and up and controller, up and controller and usable)
+        self.lbl_effects.set("Effects", state, text)
+        self.lbl_effects.setVisible(bool(patch))
 
     def _done(self, what: str, ok: bool, message: str) -> None:
         self.busy.discard(what)
@@ -814,20 +939,24 @@ class ServerWindow(QWidget):
         if not self._widgets_to_settings():
             return
         theatre, lock = self.theatre, self.poller.lock
+        if theatre.settings.patch and getattr(self.main, "live", None) is not None:
+            self.main.set_live(False)                     # two senders to one device make it flicker: from now on the theatre is it
 
         def job() -> str:
             with lock:
                 theatre.up()
             names = ", ".join(p.id for p in theatre.settings.platforms)
-            return "The theatre is running" + (f"; the motion controller drives {names}." if names else
+            effects = f"the effects of {theatre.patch_path.name}" if theatre.settings.patch and not theatre.check_effects() else ""
+            drives = " and ".join(x for x in (names, effects) if x)
+            return "The theatre is running" + (f"; this computer drives {drives}." if drives else
                                                ". No motion platform is set up on this computer.")
         self._run("start", job, "Starting the Control Server…")
 
     def stop_theatre(self) -> None:
         state = self.news.get("state") or {}
         playing = state.get("timeline", {}).get("state") in ("PLAYING", "PAUSED", "PREPARING")
-        if not self.ask("Switch the theatre off", "Stop the Control Server and the motion controller?\n"
-                        + ("A show is running: every headset and platform stops." if playing else "")):
+        if not self.ask("Switch the theatre off?", "This stops the Control Server and the motion controller."
+                        + (" A show is running: every headset, platform and effect stops." if playing else ""), "Switch off", True):
             return
         theatre, lock = self.theatre, self.poller.lock
 
@@ -838,7 +967,7 @@ class ServerWindow(QWidget):
         self._run("stop", job, "Switching off…")
 
     def choose_folder(self) -> None:
-        path = QFileDialog.getExistingDirectory(self, "The theatre's folder", str(self.theatre.folder))
+        path = choose_folder(self, "The theatre's folder", str(self.theatre.folder))
         if path:
             self.set_folder(path)
 
@@ -893,17 +1022,18 @@ class ServerWindow(QWidget):
                        dialog.projection.currentText(), dialog.stereo.currentText(), dialog.loop.isChecked())
 
     def add_video(self, video: str, motion: str, title: str = "", projection: str = "", stereo: str = "", loop: bool = True) -> None:
-        client, progress = self.poller.client(), self.poller.progress
+        client, progress, venue = self.poller.client(), self.poller.progress, bool(self.theatre.settings.patch)
 
         def job() -> str:
             programme = client.add_video(Path(video), Path(motion), title, projection, stereo, loop, progress=progress.emit)
-            return f"Video {programme['programme_id']} \"{programme['name']}\" is ready: the devices fetch it now."
+            effects = "" if venue or not motion_summary(motion)["effects"] else " It has effects: choose the venue's patch under Effects, and they run with it."
+            return f"Video {programme['programme_id']} \"{programme['name']}\" is ready: the devices fetch it now.{effects}"
         self._run("add", job, "Adding the video…")
 
     def remove_video(self) -> None:
         code = self._chosen_code()
-        if code is None or not self.ask("Remove the video", f"Remove video {code} from the theatre?\n"
-                                        "The headsets and platforms delete their copies."):
+        if code is None or not self.ask(f"Remove video {code}?", "The theatre forgets it; the headsets and platforms delete their copies. "
+                                        "Your own files stay.", "Remove", True):
             return
         client = self.poller.client()
 
@@ -933,12 +1063,20 @@ class ServerWindow(QWidget):
         self._run(action, job)
 
     # ------------------------------------------------------------------ platforms and players
-    def platform_dialog(self, platform: Platform | None) -> None:
+    def _free_id(self) -> str:
         taken = {p.id for p in self.theatre.settings.platforms}
-        suggested = next(f"PLATFORM-{n:02d}" for n in range(1, 100) if f"PLATFORM-{n:02d}" not in taken)
-        dialog = PlatformDialog(self, platform, suggested)
+        return next(f"PLATFORM-{n:02d}" for n in range(1, 100) if f"PLATFORM-{n:02d}" not in taken)
+
+    def platform_dialog(self, platform: Platform | None) -> None:
+        dialog = PlatformDialog(self, platform, self._free_id())
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.set_platform(dialog.platform(), replacing=platform.id if platform else None)
+
+    def add_platform(self, profile: str, address: str = "", simulated: bool = False) -> None:
+        """The dialog for one more platform, filled in (from the Platforms window)."""
+        dialog = PlatformDialog(self, Platform(self._free_id(), profile, address, "simulation" if simulated else ""), "")
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.set_platform(dialog.platform())
 
     def set_platform(self, platform: Platform, replacing: str | None = None) -> bool:
         """Add a platform (or put it in the place of the one named ``replacing``); restarts a running controller."""
@@ -956,7 +1094,7 @@ class ServerWindow(QWidget):
                 self.theatre.settings.platforms = before
                 self.say(str(exc), bad=True)
                 return False
-        self._platforms_changed(f"{platform.id} is set up.")
+        self._drives_changed(f"{platform.id} is set up.")
         return True
 
     def remove_platform(self) -> None:
@@ -966,33 +1104,119 @@ class ServerWindow(QWidget):
         with self.poller.lock:
             self.theatre.settings.platforms = [p for p in self.theatre.settings.platforms if p.id != platform.id]
             self.theatre.save()
-        self._platforms_changed(f"{platform.id} is no longer driven by this computer.")
+        self._drives_changed(f"{platform.id} is no longer driven by this computer.")
 
-    def _platforms_changed(self, text: str) -> None:
+    def _drives_changed(self, text: str) -> None:
+        """Another platform, patch or lead: a running theatre takes it by starting its motion controller again."""
         self._settings_to_widgets()
         self.say(text)
-        if not self.up():
+        if not (self.up() or self.theatre.pid("server") is not None):
             self._refresh()
             return
         theatre, lock = self.theatre, self.poller.lock
 
         def job() -> str:
             with lock:
-                if theatre.settings.platforms:
+                if theatre.settings.platforms or theatre.settings.patch:
                     theatre.start_controller()
                     return text + " The motion controller was started again."
                 theatre._end("controller")
                 return text + " The motion controller was stopped."
         self._run("start", job)
 
+    def earlier_dialog(self) -> None:
+        """How much earlier the platforms start: what they are slower than the picture."""
+        ms = Box.number(self, "Bring the platforms into step", "A platform follows a little later than the picture. Film the screen and the platform together with a phone, "
+                        "in slow motion, at a hard drop: the time between the two is what belongs here. It counts for all platforms of this computer.",
+                        self.theatre.settings.platforms_earlier_s * 1000.0, 0.0, MOST_EARLIER_S * 1000.0, " ms earlier")
+        if ms is not None:
+            self.set_earlier(ms / 1000.0)
+
+    def set_earlier(self, seconds: float) -> None:
+        with self.poller.lock:
+            if self.theatre.settings.platforms_earlier_s == round(seconds, 3):
+                return
+            self.theatre.settings.platforms_earlier_s = round(seconds, 3)
+            self.theatre.save()
+        self._drives_changed(f"The platforms start {round(seconds * 1000)} ms earlier now." if seconds else "The platforms start with the picture.")
+
+    # ------------------------------------------------------------------ the venue's effects
+    def _fill_patches(self, menu: QMenu) -> None:
+        """Which patch: the one of the Editor, another file, a new one - or none."""
+        chosen = self.theatre.patch_path if self.theatre.settings.patch else None
+        editor = self._editors_patch()
+        if editor is not None and editor != chosen:
+            menu.addAction(f"{editor.name}, open in the Editor").triggered.connect(lambda: self.set_patch(editor))
+        menu.addAction("A file…").triggered.connect(self.choose_patch)
+        if self.main is not None:
+            menu.addSeparator()
+            menu.addAction(f"Change {chosen.name} on the page Venue" if chosen else "Make one on the page Venue").triggered.connect(self.open_venue)
+        if chosen is not None:
+            menu.addSeparator()
+            menu.addAction("No effects").triggered.connect(lambda: self.set_patch(""))
+
+    def _editors_patch(self) -> Path | None:
+        path = str(getattr(getattr(self.main, "project", None), "patch_path", "") or "")
+        return Path(path).resolve() if path and Path(path).is_file() else None
+
+    def choose_patch(self) -> None:
+        start = self.theatre.settings.patch or str(self._editors_patch() or self.theatre.folder.parent)
+        path = open_file(self, "The venue's patch", start, PATCH_FILTER)
+        if path:
+            self.set_patch(path)
+
+    def open_venue(self) -> None:
+        """The page Venue, with this theatre's patch if there is one."""
+        venue, chosen = self.main.show_venue(), self.theatre.settings.patch
+        if chosen and Path(venue.path or ".").resolve() != self.theatre.patch_path.resolve() and venue._may_discard():
+            self.main._guarded(lambda: venue.open_path(str(self.theatre.patch_path)))
+
+    def set_patch(self, path: str | Path) -> bool:
+        """The devices of this venue patch run with the show from now on ("": none); a running theatre takes it at once."""
+        with self.poller.lock:
+            settings = self.theatre.settings
+            before, settings.patch = settings.patch, str(Path(path).expanduser().resolve()) if path else ""
+            wrong = self.theatre.check_effects()
+            if wrong:
+                settings.patch = before
+                self.say(f"{Path(path).name}: {'; '.join(wrong)}", bad=True)
+                return False
+            self.theatre.save()
+        self._effects_errors = 0
+        self._drives_changed(f"{Path(path).name} is chosen: its fans, fog, water, heat and flashes start with the film." if path else
+                             "The show runs without effects.")
+        return True
+
+    def patch_saved(self, path: str | Path) -> None:
+        """The page Venue has written a patch: if it is this theatre's, a running theatre takes it - unless a show is on."""
+        if not self.theatre.settings.patch or Path(path).resolve() != self.theatre.patch_path.resolve():
+            return
+        self._settings_to_widgets()
+        running, playing = self.theatre.effects_run(), False
+        if running:                                       # (asked directly: this page may never have been open)
+            with contextlib.suppress(TheatreError, KeyError):
+                playing = self.poller.client().state()["timeline"]["state"] in ("PLAYING", "PAUSED", "PREPARING")
+        if running and not playing:
+            self._drives_changed(f"{Path(path).name} was changed.")
+        else:
+            self.say(f"{Path(path).name} was changed: " + ("the running show keeps the earlier one, the theatre takes the new one when it is started again."
+                                                           if running else "the theatre starts with it."))
+            self._refresh()
+
+    def switch_effects(self, on: bool) -> None:
+        """Off at once, also in the middle of a show, and on again."""
+        self.theatre.switch_effects(on)
+        self.news["effects_off"] = not on
+        self.say("The effects are on again." if on else "All effects are off. Film and platforms go on.")
+        self._refresh()
+
     def player_files_dialog(self) -> None:
-        address, ok = QInputDialog.getText(self, "Player setup files", "This computer's address on the headsets' network:",
-                                           text=lan_address())
-        if ok and address.strip():
-            files = self.write_player_files(address.strip())
+        address = Box.text(self, "Setup files for the players", "This computer's address on the headsets' network:", lan_address(), "Write them")
+        if address:
+            files = self.write_player_files(address)
             if files:
-                QMessageBox.information(self, "Player setup files", f"{len(files)} file(s) in\n{files[0].parent}\n\n"
-                                        "Copy each one onto its headset as config.json (5Dx Player: INSTALL.md).")
+                Box.tell(self, f"{counted(len(files), 'setup file')} written", f"In {files[0].parent}\n\n"
+                         "Copy each one onto its headset as config.json (5Dx Player: INSTALL.md).", "good")
 
     def write_player_files(self, address: str) -> list[Path]:
         if not self._widgets_to_settings():
@@ -1003,8 +1227,21 @@ class ServerWindow(QWidget):
         except (TheatreError, OSError) as exc:
             self.say(str(exc), bad=True)
             return []
-        self.say(f"{len(files)} player setup file(s) written to {files[0].parent}")
+        self.say(f"{counted(len(files), 'player setup file')} written to {files[0].parent}")
         return files
+
+    def let_in(self, request_id: str, device: str, name: str) -> None:
+        """A player that asks to join: its code was compared, it gets its name and its key."""
+        client = self.poller.client()
+        self._run("let-in", lambda: f"{device} is {client.let_in(request_id, name)} now")
+
+    def refuse_player(self, request_id: str, device: str) -> None:
+        client = self.poller.client()
+
+        def job() -> str:
+            client.refuse(request_id)
+            return f"{device} was not let in"
+        self._run("let-in", job)
 
     # ------------------------------------------------------------------ the window
     def showEvent(self, event: QShowEvent) -> None:

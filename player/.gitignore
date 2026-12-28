@@ -6,6 +6,6 @@ build/
 export_credentials.cfg
 *.keystore
 *.keystore.b64
-# downloaded by the build workflow (BUILDING.md): not part of the source
-addons/ffmpeg/
-addons/godotopenxrvendors/
+# downloaded by the build workflow, or by you (BUILDING.md): not part of the source
+/ffmpeg/
+/addons/godotopenxrvendors/

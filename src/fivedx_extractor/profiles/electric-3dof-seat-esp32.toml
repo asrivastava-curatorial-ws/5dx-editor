@@ -1,0 +1,70 @@
+# One person on three upright actuators around a guided centre post: up and down, roll and pitch.
+# Board:     WT32-ETH01 with 0-10 V outputs.  Firmware: -e wt32-eth01-analog with -D FIVEDX_AXES=3 and your FIVEDX_STROKE_UM (150000)
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform electric-3dof-seat-esp32.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "One seat, three actuators"
+actuator = "electric"
+control = "position"
+driver = "esp32"
+address = "udp://192.168.10.101:47000"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+dof = ["heave", "roll", "pitch"]   # the axes it moves; the rest of a programme is left out
+base_joints = [
+  [0.42000, 0.00000, 0.00000],
+  [-0.21000, 0.36373, 0.00000],
+  [-0.21000, -0.36373, 0.00000],
+]
+platform_joints = [
+  [0.42000, 0.00000, 0.00000],
+  [-0.21000, 0.36373, 0.00000],
+  [-0.21000, -0.36373, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.52500]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.0000]   # the point rotations are made about
+
+[actuators]
+min_length = 0.450               # pin to pin, fully retracted (m)
+max_length = 0.600               # fully extended: 150 mm stroke
+max_velocity = 0.3
+max_acceleration = 5
+soft_margin = 0.004
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+heave = [-0.046, 0.046]
+roll  = [-0.12, 0.12]
+pitch = [-0.11, 0.11]
+
+[limits.velocity]                # m/s, rad/s
+heave = 0.18
+roll  = 0.49
+pitch = 0.42
+
+[limits.acceleration]            # m/s^2, rad/s^2
+heave = 2.7
+roll  = 7.2
+pitch = 6.6
+
+[limits.jerk]                    # m/s^3, rad/s^3
+heave = 27
+roll  = 72
+pitch = 66
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.037, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

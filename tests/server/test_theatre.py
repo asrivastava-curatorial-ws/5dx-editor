@@ -8,17 +8,34 @@ import time
 import tomllib
 from pathlib import Path
 
+import numpy as np
 import pytest
 
+from fivedx_fx import Cue, EffectsDocument
+from fivedx_fx.dmx import parse_sacn
+from fivedx_fx.embed import embed_into_motion
+from fivedx_motion import motionfile
 from fivedx_motion.config import load_controller_config
 from fivedx_server.config import load_config
 from fivedx_server.security import SecretStore
-from fivedx_studio.theatre import Client, Platform, Theatre, TheatreError, main, motion_summary, pid_alive
+from fivedx_studio.theatre import (
+    Client,
+    Platform,
+    Theatre,
+    TheatreError,
+    effects_reports,
+    effects_state,
+    main,
+    motion_summary,
+    pid_alive,
+)
 from server_helpers import FIXTURES, motion_bytes
 
 ROOT = Path(__file__).resolve().parents[2]
 SIM = ROOT / "config" / "platforms" / "simulation-6dof.toml"
 ROTARY = ROOT / "config" / "platforms" / "example-rotary-6dof.toml"
+VENUE = ROOT / "config" / "effects" / "patch.example.toml"
+BOARDS = ROOT / "config" / "effects" / "patch.esp32.example.toml"
 
 
 def _free_port() -> int:
@@ -109,6 +126,21 @@ def test_a_motion_file_says_its_code(tmp_path: Path) -> None:
         motion_summary(tmp_path / "broken.motion")
 
 
+def test_a_motion_file_says_how_its_film_is_stored(tmp_path: Path) -> None:
+    def summary(chosen: dict, found: dict) -> tuple[str, str]:
+        header = motionfile.build_header(
+            programme_id=3, duration_s=1.0, sample_rate_hz=100.0, video={"sha256": "", "filename": "f.mp4", **found},
+            generation={"settings": chosen})
+        path = tmp_path / "film.motion"
+        motionfile.write_motion(path, header, np.zeros((motionfile.expected_sample_count(1.0, 100.0), 6)))
+        info = motion_summary(path)
+        return info["projection"], info["stereo"]
+
+    assert summary({"projection": None, "stereo": None}, {"projection": "flat", "stereo": "mono"}) == ("flat", "mono")   # nobody chose
+    assert summary({"projection": "180", "stereo": "sbs"}, {"projection": "360", "stereo": "mono"}) == ("180", "sbs")    # a choice
+    assert summary({}, {}) == ("", "") and summary({"projection": "cube"}, {}) == ("", "")
+
+
 def test_a_whole_show_on_one_computer(tmp_path: Path, capsys) -> None:  # type: ignore[no-untyped-def]
     th = _theatre(tmp_path, Platform("PLATFORM-01", str(ROTARY), driver="simulation"))
     client = th.client()
@@ -157,6 +189,14 @@ def test_a_whole_show_on_one_computer(tmp_path: Path, capsys) -> None:  # type: 
         assert main(["-d", str(th.folder), "stop"]) == 0
         _wait(lambda: client.state()["timeline"]["state"] == "STOPPED", what="the show stops")
         assert main(["-d", str(th.folder), "remove", "1"]) == 0 and client.programmes() == []
+        capsys.readouterr()
+        assert main(["-d", str(th.folder), "let-in"]) == 0 and "no player is waiting" in capsys.readouterr().out
+        asked = client.call("POST", "/api/v1/join", {"code": "0417", "device": "Meta Quest 3"})["id"]
+        assert main(["-d", str(th.folder), "let-in"]) == 0 and capsys.readouterr().out.startswith("0417  Meta Quest 3  (127.0.0.1")
+        assert main(["-d", str(th.folder), "let-in", "1111"]) == 1                      # nobody shows that code
+        assert main(["-d", str(th.folder), "let-in", "0 4 1 7", "--as", "VR-09"]) == 0
+        assert "Meta Quest 3 is VR-09 now" in capsys.readouterr().out
+        assert client.call("GET", f"/api/v1/join/{asked}")["device_key"] == th.device_key("VR-09")
         assert Client(th.base_url, "wrong-password").up()
         with pytest.raises(TheatreError):
             Client(th.base_url, "wrong-password").programmes()
@@ -205,6 +245,179 @@ def test_the_command_line_sets_a_theatre_up(tmp_path: Path, capsys) -> None:  # 
     assert main(["-d", folder, "play", "1"]) == 1
     assert "does not answer" in capsys.readouterr().err
     assert main(["-d", folder, "down"]) == 0
+
+
+# ------------------------------------------------------------------------------ the venue's effects
+def test_the_venues_patch_goes_to_the_motion_controller(tmp_path: Path) -> None:
+    th = _theatre(tmp_path, Platform("PLATFORM-01", str(ROTARY), driver="simulation"))
+    th.write_configs()
+    plain = load_controller_config(th.folder / "controller.toml")
+    assert plain.effects is None and plain.latency_compensation_s == 0.0 and "[effects]" not in th.file.read_text()
+    assert th.effects_words() == "" and th.check_effects() == [] and not th.effects_run()
+
+    (th.folder / "my venue.toml").write_text(VENUE.read_text())
+    th.settings.patch, th.settings.platforms_earlier_s = "my venue.toml", 0.04       # a file beside theatre.toml
+    th.settings.buttons_to, th.settings.buttons_key = "ws://10.0.0.2:47020/ws", "k"
+    th.save()
+    again = Theatre(th.folder)
+    assert again.settings == th.settings and again.patch_path == th.folder / "my venue.toml"
+    again.write_configs()
+    controller = load_controller_config(th.folder / "controller.toml")
+    assert controller.latency_compensation_s == 0.04 and controller.effects is not None
+    assert controller.effects.patch_path == th.folder / "my venue.toml" and controller.effects.enabled
+    assert controller.effects.off_file == th.folder / "run" / "effects-off"
+    assert (controller.effects.buttons_to, controller.effects.buttons_key) == ("ws://10.0.0.2:47020/ws", "k")
+    assert again.effects_words() == "7 devices, sACN (E1.31)" and again.check_effects() == []
+
+    again.settings.platforms_earlier_s = 0.5
+    with pytest.raises(TheatreError, match=r"0 to 0\.2 s earlier"):
+        again.save()
+    again.settings.platforms_earlier_s, again.settings.buttons_to = 0.0, "10.0.0.2"
+    with pytest.raises(TheatreError, match="buttons_to"):
+        again.save()
+    (th.folder / "my venue.toml").write_text("[output]\nprotocol = \"morse\"\n")
+    assert len(th.check_effects()) == 1 and "protocol must be one of" in th.check_effects()[0] and "protocol" in th.effects_words()
+    (th.folder / "my venue.toml").unlink()
+    assert "my venue.toml" in th.check_effects()[0]
+
+
+def test_a_theatre_without_a_platform_has_effects_too(tmp_path: Path) -> None:
+    """The devices follow a platform's place in the film: a theatre that has none gets one that nobody sees."""
+    th = _theatre(tmp_path)
+    assert th.drives() == []
+    with pytest.raises(TheatreError, match="no motion platform"):
+        th.start_controller()
+    th.settings.patch = str(VENUE)
+    assert [(p.id, p.driver) for p in th.drives()] == [("EFFECTS", "simulation")]
+    th.write_configs()
+    only = load_controller_config(th.folder / "controller.toml").platforms
+    assert [p.config.platform_id for p in only] == ["EFFECTS"] and only[0].config.driver == "simulation"
+    assert only[0].device_key == SecretStore(th.data_dir).device_key("EFFECTS")
+    th.settings.patch = str(BOARDS)                     # this patch names the boards of two platforms: they keep their names
+    assert [p.id for p in th.drives()] == ["PLATFORM-01", "PLATFORM-02"]
+    assert th.effects_words() == "17 devices, ESP32 boards, shakers"
+    th.settings.platforms = [Platform("SEAT-A", str(ROTARY), driver="simulation")]      # a real one: nothing is added
+    assert [p.id for p in th.drives()] == ["SEAT-A"]
+    th.settings.platforms, th.settings.patch = [], str(tmp_path / "none.toml")
+    with pytest.raises(TheatreError, match=r"none\.toml"):
+        th.start_controller()
+
+
+def test_the_command_line_chooses_the_patch(tmp_path: Path, capsys) -> None:  # type: ignore[no-untyped-def]
+    folder = str(tmp_path / "desk")
+    assert main(["-d", folder, "init", "--platforms-earlier", "0.05"]) == 0
+    assert Theatre(folder).settings.platforms_earlier_s == 0.05
+    assert main(["-d", folder, "effects"]) == 0 and "none (no venue patch is chosen)" in capsys.readouterr().out
+    assert main(["-d", folder, "effects", "--off"]) == 1 and "no venue patch" in capsys.readouterr().err
+    assert main(["-d", folder, "effects", str(tmp_path / "none.toml")]) == 1 and "none.toml" in capsys.readouterr().err
+    assert main(["-d", folder, "effects", str(VENUE)]) == 0
+    assert "patch.example.toml: 7 devices, sACN (E1.31)" in capsys.readouterr().out
+    assert Theatre(folder).settings.patch == str(VENUE)
+    assert main(["-d", folder, "effects", "--off"]) == 0 and capsys.readouterr().out.endswith("- switched off\n")
+    assert Theatre(folder).effects_off()
+    assert main(["-d", folder, "status"]) == 1 and "switched off" in capsys.readouterr().out
+    assert main(["-d", folder, "effects", "--on"]) == 0 and not Theatre(folder).effects_off()
+    for both in (["--on", "--off"], ["--remove", "--on"], [str(VENUE), "--remove"]):
+        assert main(["-d", folder, "effects", *both]) == 1 and "one at a time" in capsys.readouterr().err
+    assert main(["-d", folder, "effects", "--remove"]) == 0 and Theatre(folder).settings.patch == ""
+
+
+def test_the_effects_in_words() -> None:
+    def state(show: bool = False, before: int = 0, phase: str = "PLAYING", device: str = "RUNNING", **report) -> tuple[str, str]:  # type: ignore[no-untyped-def]
+        effects = {"running": True, "output": "sacn", "output_errors": 0, "errors": 0, "programme_has_effects": True, **report}
+        devices = {"motion_platforms": [{"device_id": "P1", "connection": "CONNECTED", "state": device, "details": {"phase": phase, "effects": effects}},
+                                        {"device_id": "elsewhere", "connection": "CONNECTED", "details": {"effects": {"running": False}}}]}
+        return effects_state(effects_reports(devices, ["P1"]), show, before)
+
+    assert effects_state([]) == ("busy", "They are being started.")
+    assert effects_reports({"motion_platforms": [{"device_id": "P1", "connection": "OFFLINE"}]}, ["P1"]) == []
+    assert state(phase="IDLE", device="READY") == ("good", "Ready. They run with every film that has effects.")
+    assert state(True, phase="SCHEDULED", device="READY", programme_has_effects=False)[1].startswith("Ready.")       # the countdown
+    assert state(True, playing=True, levels={"wind": 0.62, "fog": 1.0}) == ("good", "They run with the film. Now: wind 62 %, fog / smoke.")
+    assert state(True, playing=True, limited=["fog-main"])[1] == "They run with the film. A limit holds back fog-main."
+    assert state(running=False, error="no patch") == ("bad", "They do not run: no patch")
+    assert state(off=True) == ("warn", "Switched off. Film and platforms go on.")
+    assert state(True, programme_has_effects=False) == ("good", "This film has no effects.")
+    assert state(True, device="ERROR", phase="FAULT") == ("good", "They wait for the platform: P1 has a fault.")
+    lost = {"output_errors": 40, "last_error": "OSError: Network is unreachable"}
+    assert state(before=0, **lost)[0] == "warn" and state(before=0, **lost)[1].startswith("OSError: Network is unreachable. Ready.")
+    assert state(before=40, **lost)[0] == "good"                                                                      # it has come back
+    boards = [{"host": "10.0.0.1", "present": True, "inhibited": True}, {"host": "10.0.0.2", "present": False}]
+    assert state(output="esp32", nodes=boards)[1].startswith("1 of 2 ESP32 boards answer, not 10.0.0.2; the emergency stop is in at 10.0.0.1. ")
+    assert state(audio={"error": "no sound output is called 'USB'"})[1].startswith("No shakers: no sound output is called 'USB'. ")
+    assert "choose how it goes out on the page Venue" in state(output="none")[1]
+    assert state(True, programme_error="bad cue", programme_has_effects=False)[1].startswith("The film's effects cannot be read: bad cue.")
+
+
+def _effects_for(motion: Path, seconds: float = 3.0) -> None:
+    """Into the .motion file: wind from the first second on, fog in the second one."""
+    doc = EffectsDocument(seconds)
+    doc.new_track("wind").points = [(0.0, 1.0), (seconds, 1.0)]
+    doc.new_track("fog").cues = [Cue(1.0, 1.0)]
+    embed_into_motion(motion, doc)
+
+
+@pytest.mark.parametrize("platform", [True, False])
+def test_one_start_runs_film_platform_and_effects(tmp_path: Path, platform: bool, capsys) -> None:  # type: ignore[no-untyped-def]
+    """The theatre is started once; Play moves the platform and sends real DMX; the switch darkens the devices, not the show."""
+    wire = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    wire.bind(("127.0.0.1", 0))
+    wire.settimeout(2.0)
+    patch = tmp_path / "venue.toml"
+    text = VENUE.read_text().replace("multicast = true", "multicast = false").replace("unicast = []", 'unicast = ["127.0.0.1"]')
+    patch.write_text(text.replace("[output.sacn]", f"[output.sacn]\nport = {wire.getsockname()[1]}"))
+    th = _theatre(tmp_path, *([Platform("PLATFORM-01", str(ROTARY), driver="simulation")] if platform else []))
+    th.settings.patch = str(patch)
+    th.save()
+    th.switch_effects(False)                              # left switched off yesterday: a start switches them on
+
+    def lit() -> set[int]:
+        """The universes of the next frames in which a channel is on."""
+        wire.setblocking(False)
+        while True:                                       # what is waiting is old
+            try:
+                wire.recv(2000)
+            except BlockingIOError:
+                break
+        wire.settimeout(2.0)
+        frames = [f for f in (parse_sacn(wire.recv(2000)) for _ in range(4)) if f is not None]
+        return {f.universe for f in frames if any(f.data)}
+
+    client = th.client()
+    names = [p.id for p in th.drives()]
+    try:
+        th.up()
+        assert th.pid("controller") and th.effects_run() and not th.effects_off()
+
+        def state() -> tuple[str, str]:
+            return effects_state(effects_reports(client.devices(), names), client.state()["timeline"]["state"] == "PLAYING")
+
+        _wait(lambda: state() == ("good", "Ready. They run with every film that has effects."), what="the effects are ready")
+        assert lit() == set()
+        video, motion = _video_and_motion(tmp_path)
+        _effects_for(motion)
+        assert motion_summary(motion)["effects"]
+        client.add_video(video, motion, projection="flat", loop=True)
+        client.command("play", 1)
+        _wait(lambda: 2 in lit(), what="the fans run")
+        _wait(lambda: 1 in lit(), what="the fog comes")
+        _wait(lambda: "They run with the film. Now: " in state()[1], what="and it is said")
+        th.switch_effects(False)
+        time.sleep(0.2)
+        assert lit() == set() and client.state()["timeline"]["state"] == "PLAYING"
+        _wait(lambda: state() == ("warn", "Switched off. Film and platforms go on."), what="off is said")
+        assert main(["-d", str(th.folder), "status"]) == 0
+        out = capsys.readouterr().out
+        assert "venue.toml: 7 devices, sACN (E1.31) - switched off" in out and "effects      Switched off." in out
+        assert main(["-d", str(th.folder), "effects", "--on"]) == 0
+        _wait(lambda: 2 in lit(), what="on again")
+        assert main(["-d", str(th.folder), "effects", str(patch)]) == 0 and "once more" in capsys.readouterr().out
+        client.command("stop")
+        _wait(lambda: lit() == set(), what="with the show the effects stop")
+    finally:
+        th.down()
+        wire.close()
+    assert not th.effects_run()
 
 
 @pytest.mark.skipif(not hasattr(__import__("os"), "fork"), reason="the AppImage is a Linux thing")

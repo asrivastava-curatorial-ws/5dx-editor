@@ -11,6 +11,7 @@ from .config import Config
 from .content import ContentStore
 from .db import Database
 from .devices import DeviceManager
+from .joining import JoinDesk
 from .security import LoginThrottle, SecretStore
 from .show import ShowController
 
@@ -26,6 +27,7 @@ class ServerContext:
     show: ShowController
     audit: AuditLogger
     throttle: LoginThrottle
+    joining: JoinDesk = field(default_factory=JoinDesk)
     started_monotonic: float = field(default_factory=time.monotonic)
 
 

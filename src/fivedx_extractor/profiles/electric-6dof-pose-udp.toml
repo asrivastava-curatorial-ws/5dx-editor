@@ -1,0 +1,97 @@
+# A bought motion base with a controller of its own that takes a pose (mm and degrees) instead of actuator positions.
+# Device:    its controller does the kinematics. The geometry here is only used for limits and the preview: ask the maker for it.
+# Note:      nothing comes back in this format, so a lost device is not noticed: it must park by itself.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform electric-6dof-pose-udp.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Bought base that takes a pose"
+actuator = "electric"
+control = "position"
+driver = "udp"
+address = "udp://192.168.10.70:7408"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [0.73861, 0.13024, 0.00000],
+  [-0.25652, 0.70477, 0.00000],
+  [-0.48209, 0.57453, 0.00000],
+  [-0.48209, -0.57453, 0.00000],
+  [-0.25652, -0.70477, 0.00000],
+  [0.73861, -0.13024, 0.00000],
+]
+platform_joints = [
+  [0.38567, 0.45963, 0.00000],
+  [0.20521, 0.56382, 0.00000],
+  [-0.59088, 0.10419, 0.00000],
+  [-0.59088, -0.10419, 0.00000],
+  [0.20521, -0.56382, 0.00000],
+  [0.38567, -0.45963, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.63792]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.7000]   # the point rotations are made about
+
+[actuators]
+min_length = 0.675               # pin to pin, fully retracted (m)
+max_length = 0.925               # fully extended: 250 mm stroke
+max_velocity = 0.4
+max_acceleration = 6
+soft_margin = 0.006
+
+[udp]
+send = "pose"
+type = "f32"
+byte_order = "little"
+pose_scale = [1000.0, 1000.0, 1000.0, 57.29578, 57.29578, 57.29578]   # m to mm, rad to degrees
+header = "50 4F 53 45"
+counter = "u16"
+state = true
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.1, 0.1]
+sway  = [-0.1, 0.1]
+heave = [-0.079, 0.079]
+roll  = [-0.092, 0.092]
+pitch = [-0.1, 0.1]
+yaw   = [-0.16, 0.16]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.41
+sway  = 0.4
+heave = 0.3
+roll  = 0.36
+pitch = 0.42
+yaw   = 0.66
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 6
+sway  = 6
+heave = 4.5
+roll  = 5.4
+pitch = 6
+yaw   = 9.6
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 60
+sway  = 60
+heave = 45
+roll  = 54
+pitch = 60
+yaw   = 96
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.055, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

@@ -27,6 +27,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 # shellcheck source-path=SCRIPTDIR source=appimage.conf
 . "$HERE/appimage.conf"
+# shellcheck source-path=SCRIPTDIR source=../trim.sh
+. "$ROOT/packaging/trim.sh"
 : "${APP_NAME:?}" "${PACKAGE:?}" "${MODULE:?}" "${DESKTOP_FILE:?}" "${ICON_NAME:?}"
 EXTRAS="${EXTRAS:-}"
 BUNDLE_X11_HELPERS="${BUNDLE_X11_HELPERS:-0}"
@@ -51,11 +53,15 @@ PBS_RELEASE=20241016
 PBS_FILE="cpython-${PY_VERSION}+${PBS_RELEASE}-${ARCH}-unknown-linux-gnu-install_only.tar.gz"
 INPUTS=(
   "$PBS_FILE|https://github.com/astral-sh/python-build-standalone/releases/download/${PBS_RELEASE}/cpython-${PY_VERSION}%2B${PBS_RELEASE}-${ARCH}-unknown-linux-gnu-install_only.tar.gz|43576f7db1033dd57b900307f09c2e86f371152ac8a2607133afa51cbfc36064"
-  # The AppImage runtime (the small program at the start of every AppImage that mounts or extracts
-  # the image) is only published as "continuous"; this pin is the file that was used for testing.
-  # When upstream replaces it, the download is refused: check the new file, then set RUNTIME_SHA256.
-  "runtime-${ARCH}|https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${ARCH}|${RUNTIME_SHA256:-617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46}"
 )
+# The AppImage runtime: the small program at the start of every AppImage that mounts or extracts the image.
+# Upstream replaces its build "continuous" from time to time. The first pin is the one of October 2026; when it
+# is no longer there, the last release with a date is taken. Another one: RUNTIME_SHA256=<its sha256>, and the
+# file is taken from "continuous".
+RUNTIME_URL=https://github.com/AppImage/type2-runtime/releases/download
+RUNTIME_PIN=617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46
+RUNTIME_RELEASE=20251108
+RUNTIME_RELEASE_PIN=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 APPIMAGETOOL="appimagetool-${ARCH}.AppImage|https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-${ARCH}.AppImage|46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1"
 # X11 helper libraries for Qt's xcb platform plugin (Ubuntu 20.04 builds: glibc 2.31-compatible and
 # older than the libxcb/libxkbcommon of any current desktop). Only for BUNDLE_X11_HELPERS=1.
@@ -98,8 +104,26 @@ fetch() {
   echo "$sum  $target" | sha256sum -c --quiet - || { mv "$target" "$target.rejected"; die "checksum mismatch for $name (kept as $target.rejected)"; }
 }
 
+# fetch_runtime - the AppImage runtime into the cache; RUNTIME is its name there
+fetch_runtime() {
+  RUNTIME="runtime-$ARCH"
+  if [ -n "${RUNTIME_SHA256:-}" ]; then
+    fetch "$RUNTIME" "$RUNTIME_URL/continuous/runtime-$ARCH" "$RUNTIME_SHA256"
+    return
+  fi
+  if [ ! -f "$CACHE/$RUNTIME" ] && [ "$OFFLINE" != 1 ]; then
+    step "download $RUNTIME"
+    curl -fL --retry 3 --connect-timeout 30 -o "$CACHE/$RUNTIME" "$RUNTIME_URL/continuous/runtime-$ARCH" || rm -f "$CACHE/$RUNTIME"
+  fi
+  if echo "$RUNTIME_PIN  $CACHE/$RUNTIME" | sha256sum -c --status - 2>/dev/null; then return; fi
+  echo "    the pinned runtime is not there any more: taking the release $RUNTIME_RELEASE"
+  RUNTIME="runtime-$RUNTIME_RELEASE-$ARCH"
+  fetch "$RUNTIME" "$RUNTIME_URL/$RUNTIME_RELEASE/runtime-$ARCH" "$RUNTIME_RELEASE_PIN"
+}
+
 mkdir -p "$CACHE/wheels" "$OUT_DIR"
 for entry in "${INPUTS[@]}"; do IFS='|' read -r n u s <<<"$entry"; fetch "$n" "$u" "$s"; done
+fetch_runtime
 if [ "$BUNDLE_X11_HELPERS" = 1 ]; then
   for entry in "${X11_DEBS[@]}"; do IFS='|' read -r n u s <<<"$entry"; fetch "$n" "$u" "$s"; done
 fi
@@ -147,6 +171,11 @@ SITE="$APPDIR/usr/python/lib/python3.12/site-packages"
 if [ -d "$SITE/onnxruntime" ] && grep -qa "telemetry_1ds" "$SITE"/onnxruntime/capi/*.so*; then
   die "the bundled ONNX Runtime contains a telemetry client: pin a version below 1.29 in requirements.lock"
 fi
+
+step "leave out what the program never loads (packaging/trim.sh)"
+mv "$SITE" "$WORK/site-packages"
+copy_packages "$WORK/site-packages" "$SITE"
+check_qt "$SITE" || die "Qt is incomplete (see above)"
 
 if [ "$WITHOUT_MODELS" = 1 ]; then
   echo "    scene models left out: the AppImage has no scene detection"
@@ -207,8 +236,11 @@ install -m 0644 "$HERE/$ICON_NAME.png" "$APPDIR/$ICON_NAME.png"
 ln -sf "$ICON_NAME.png" "$APPDIR/.DirIcon"
 install -D -m 0644 "$HERE/$DESKTOP_FILE" "$APPDIR/usr/share/applications/$DESKTOP_FILE"
 install -D -m 0644 "$HERE/$ICON_NAME.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/$ICON_NAME.png"
+install -D -m 0644 "$HERE/$ICON_NAME.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/$ICON_NAME.svg"
+install -D -m 0644 "$ROOT/packaging/deb/5dx-editor.metainfo.xml" "$APPDIR/usr/share/metainfo/io.github.asrivastava_curatorial_ws.FiveDxEditor.metainfo.xml"
 install -D -m 0644 "$ROOT/LICENSE" "$APPDIR/usr/share/doc/$APP_NAME/LICENSE"
 install -m 0644 "$WORK/installed-packages.txt" "$APPDIR/usr/share/doc/$APP_NAME/installed-packages.txt"
+install -m 0644 "$ROOT/docs/5Dx-Editor-Manual.pdf" "$APPDIR/usr/share/doc/$APP_NAME/5Dx-Editor-Manual.pdf"
 cat > "$APPDIR/usr/share/doc/$APP_NAME/README-APPIMAGE.txt" <<EOF
 $APP_NAME $VERSION AppImage ($ARCH)
 Python $PY_VERSION from python-build-standalone $PBS_RELEASE (licence: usr/python/lib/python3.12/LICENSE.txt).
@@ -221,7 +253,8 @@ GPL-licensed parts (x264, x265), so the GNU General Public License applies to it
 is passed on to others: licence texts and the list of bundled libraries are in
 site-packages/av-*.dist-info (licenses/, sboms/); the sources are those of the PyAV project
 (https://github.com/PyAV-Org/PyAV and pyav-ffmpeg). An AppImage without it: build with WITHOUT_PYAV=1.
-User interface font: JetBrains Mono, SIL Open Font License 1.1 (site-packages/fivedx_studio/gui/fonts/OFL.txt).
+Fonts: Inter and JetBrains Mono, SIL Open Font License 1.1 (site-packages/fivedx_studio/gui/fonts).
+Icons: Lucide, ISC licence (site-packages/fivedx_studio/gui/icons/LICENSE.txt).
 Scene detection: two neural-network models in site-packages/fivedx_extractor/models (their origin and
 licences: LICENSES.txt and manifest.json there; MIT and Apache-2.0), run by ONNX Runtime (MIT; its
 third-party notices: site-packages/onnxruntime/ThirdPartyNotices.txt). The bundled ONNX Runtime is a
@@ -232,7 +265,7 @@ step "check that the bundled native code resolves"
 # Everything outside Qt must be self-contained.
 missing=0
 while IFS= read -r -d '' so; do
-  file -b "$so" | grep -q '^ELF' || continue
+  case "$(file -b "$so")" in ELF*) ;; *) continue ;; esac
   case "$so" in */site-packages/PySide6/*|*/site-packages/shiboken6/*) continue ;; esac
   nf="$(LD_LIBRARY_PATH="$APPDIR/usr/lib" ldd "$so" 2>/dev/null | awk '/not found/ {print $1}' || true)"
   if [ -n "$nf" ]; then echo "unresolved in $so: $nf"; missing=1; fi
@@ -243,7 +276,7 @@ done < <(find "$APPDIR/usr" -type f \( -name '*.so' -o -name '*.so.*' -o -path '
 qt="$APPDIR/usr/python/lib/python3.12/site-packages/PySide6"
 if [ -d "$qt" ]; then
   host_libs=""
-  for so in "$qt"/Qt/lib/libQt6{Core,Gui,Widgets,DBus,OpenGL,XcbQpa}.so.6 "$qt"/Qt{Core,Gui,Widgets}.abi3.so \
+  for so in "$qt"/Qt/lib/libQt6{Core,Gui,Widgets,Svg,DBus,OpenGL,XcbQpa}.so.6 "$qt"/Qt{Core,Gui,Widgets,Svg}.abi3.so \
             "$qt"/Qt/plugins/platforms/libq{xcb,offscreen}.so; do
     [ -e "$so" ] || continue
     nf="$(LD_LIBRARY_PATH="$APPDIR/usr/lib" ldd "$so" 2>/dev/null | awk '/not found/ {print $1}' || true)"
@@ -266,164 +299,23 @@ if [ "$PACKER" = mksquashfs ]; then
   # An AppImage (type 2) is the runtime followed directly by a SquashFS image of the AppDir.
   mksquashfs "$APPDIR" "$WORK/image.squashfs" -root-owned -noappend -no-xattrs -quiet -no-progress \
     -comp zstd -Xcompression-level 15 -b 256K -mkfs-time 0 -all-time 0
-  cat "$CACHE/runtime-${ARCH}" "$WORK/image.squashfs" > "$OUT"
+  cat "$CACHE/$RUNTIME" "$WORK/image.squashfs" > "$OUT"
 else
   # appimagetool is itself an AppImage: extract-and-run works without FUSE (containers, CI)
   export ARCH
   APPIMAGE_EXTRACT_AND_RUN=1 "$CACHE/appimagetool-${ARCH}.AppImage" --no-appstream \
-    --runtime-file "$CACHE/runtime-${ARCH}" "$APPDIR" "$OUT"
+    --runtime-file "$CACHE/$RUNTIME" "$APPDIR" "$OUT"
 fi
 chmod 0755 "$OUT"
 (cd "$OUT_DIR" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
 
 if [ "$SKIP_TEST" != 1 ]; then
   step "smoke test: unpack the image and start it without network access"
-  offset="$(stat -c %s "$CACHE/runtime-${ARCH}")"
+  offset="$(stat -c %s "$CACHE/$RUNTIME")"
   rm -rf "$WORK/smoke"
   unsquashfs -q -n -o "$offset" -d "$WORK/smoke" "$OUT" >/dev/null
-  if command -v unshare >/dev/null && unshare -rn true 2>/dev/null; then
-    jail=(unshare -rn)
-  else
-    echo "    (unshare is not permitted here: tested with the network available)"
-    jail=()
-  fi
-  app="$WORK/smoke/AppRun"
-  [ "$("${jail[@]}" "$app" --version)" = "$VERSION" ] || die "smoke test: wrong version"
-  "${jail[@]}" "$app" controller --version >/dev/null
-  "${jail[@]}" "$app" extract profiles >/dev/null
-  "${jail[@]}" "$app" fx example-patch -o "$WORK/smoke-patch.toml" --force >/dev/null
-  "${jail[@]}" "$app" fx check-patch "$WORK/smoke-patch.toml" --platforms PLATFORM-01,PLATFORM-02 | tail -1
-  "${jail[@]}" "$app" fx example-patch --esp32 -o "$WORK/smoke-patch.toml" --force >/dev/null
-  "${jail[@]}" "$app" fx check-patch "$WORK/smoke-patch.toml" --platforms PLATFORM-01,PLATFORM-02 | tail -1
-  # live mode: the sources are listed, and the demonstration drive moves a simulated platform for three seconds
-  [ "$("${jail[@]}" "$app" live sources | grep -c 'UDP port')" -ge 11 ] || die "smoke test: live sources missing"
-  "${jail[@]}" "$app" live run --source demo --platform "$ROOT/config/platforms/simulation-6dof.toml" \
-      --seconds 3 --no-window --null-audio > "$WORK/smoke-live.txt" 2>&1 || { cat "$WORK/smoke-live.txt"; die "smoke test: live run failed"; }
-  if ! grep -q 'STOPPED' "$WORK/smoke-live.txt" || grep -q -i 'fault\|error' "$WORK/smoke-live.txt"; then
-    cat "$WORK/smoke-live.txt"; die "smoke test: live run did not end clean"
-  fi
-  echo "    live mode: OK ($(tail -1 "$WORK/smoke-live.txt"))"
-  # streaming: a video is described without decoding it, and the server starts and ends
-  if [ "$WITHOUT_PYAV" != 1 ]; then
-    "${jail[@]}" "$app" stream test-video -o "$WORK/smoke-stream.mp4" --seconds 2 --size 320x180 --force --quiet >/dev/null
-    "${jail[@]}" "$app" stream check "$WORK/smoke-stream.mp4" | grep -q 'browsers    yes' || die "smoke test: stream check"
-  else
-    printf 'not a video, only something to serve' > "$WORK/smoke-stream.mp4"
-  fi
-  "${jail[@]}" "$app" stream serve "$WORK/smoke-stream.mp4" --port 0 --seconds 1 --quiet > "$WORK/smoke-stream.txt" 2>&1 \
-    || { cat "$WORK/smoke-stream.txt"; die "smoke test: stream serve failed"; }
-  grep -q '^operator      http' "$WORK/smoke-stream.txt" || { cat "$WORK/smoke-stream.txt"; die "smoke test: stream serve said nothing"; }
-  echo "    streaming: OK ($(grep -c '' "$WORK/smoke-stream.txt") lines; $(tail -1 "$WORK/smoke-stream.txt"))"
-  # interactive mode: the bench example as it is - two simulated seats, then simulated players and a simulated game
-  rm -rf "$WORK/smoke-play"; mkdir -p "$WORK/smoke-play"
-  "${jail[@]}" "$app" play example-config --bench -o "$WORK/smoke-play/play.toml" >/dev/null || die "smoke test: play example-config"
-  "${jail[@]}" "$app" play check -c "$WORK/smoke-play/play.toml" --strict | grep -q 'this configuration can run' \
-    || die "smoke test: play check"
-  # shellcheck disable=SC2016   # $1, $2, $3 below belong to the inner shell
-  "${jail[@]}" sh -c '
-    # a new network namespace starts with its loopback down: switch it on (no "ip" program needed)
-    "$3" -I -c "
-import fcntl, socket, struct
-try:
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    flags = struct.unpack(\"16sH\", fcntl.ioctl(s, 0x8913, struct.pack(\"16sH\", b\"lo\", 0)))[1]
-    fcntl.ioctl(s, 0x8914, struct.pack(\"16sH\", b\"lo\", flags | 1))
-    socket.create_server((\"127.0.0.1\", 0)).close()
-    print(\"lo up\")
-except OSError:
-    print(\"lo down\")" > "$2/lo.txt" 2>/dev/null || echo "lo down" > "$2/lo.txt"
-    "$1" play run -c "$2/play.toml" --simulate --null-audio --start --seconds 15 --port 47020 --bind 127.0.0.1 > "$2/run.txt" 2>&1 &
-    hub=$!
-    for _ in $(seq 60); do grep -q "^game " "$2/run.txt" 2>/dev/null && break; sleep 0.25; done
-    "$1" play bots -c "$2/play.toml" --url ws://127.0.0.1:47020/ws --game --seconds 10 > "$2/bots.txt" 2>&1
-    echo "bots $?" > "$2/codes.txt"
-    wait "$hub"; echo "run $?" >> "$2/codes.txt"' sh "$app" "$WORK/smoke-play" "$WORK/smoke/usr/python/bin/python3"
-  grep -q '^run 0$' "$WORK/smoke-play/codes.txt" || { cat "$WORK/smoke-play/run.txt"; die "smoke test: play run failed"; }
-  if grep -q '^bots 0$' "$WORK/smoke-play/codes.txt"; then
-    grep -q 'reactions: [1-9]' "$WORK/smoke-play/run.txt" || { cat "$WORK/smoke-play/run.txt"; die "smoke test: the simulated game moved no seat"; }
-    echo "    interactive mode: OK ($(tail -1 "$WORK/smoke-play/bots.txt"); $(grep -m1 '^reactions' "$WORK/smoke-play/run.txt"))"
-  elif [ "${#jail[@]}" -eq 0 ] || ! grep -q '^lo down$' "$WORK/smoke-play/lo.txt"; then
-    cat "$WORK/smoke-play/bots.txt"; die "smoke test: play bots failed"
-  else
-    echo "    interactive mode: OK, session only (no loopback inside the network-less test: the simulated players could not connect)"
-  fi
-  # the theatre on one computer: the Control Server and the motion controller with a simulated platform on servo
-  # arms as two processes of their own, found by `status`, stopped by `down`
-  rm -rf "$WORK/smoke-theatre"; mkdir -p "$WORK/smoke-theatre"
-  "${jail[@]}" "$app" server --version | grep -q "5dx/1" || die "smoke test: the Control Server is missing"
-  "${jail[@]}" "$app" controller check-platform "$ROOT/config/platforms/example-rotary-6dof.toml" | grep -q '6 servo arms' \
-    || die "smoke test: the servo platform's profile"
-  # shellcheck disable=SC2016   # $1, $2, $3, $4 below belong to the inner shell
-  "${jail[@]}" sh -c '
-    "$3" -I -c "
-import fcntl, socket, struct
-try:
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    flags = struct.unpack(\"16sH\", fcntl.ioctl(s, 0x8913, struct.pack(\"16sH\", b\"lo\", 0)))[1]
-    fcntl.ioctl(s, 0x8914, struct.pack(\"16sH\", b\"lo\", flags | 1))
-    socket.create_server((\"127.0.0.1\", 0)).close()
-    print(\"lo up\")
-except OSError:
-    print(\"lo down\")" > "$2/lo.txt" 2>/dev/null || echo "lo down" > "$2/lo.txt"
-    "$1" theatre -d "$2/t" init --port 47180 --players 1 > /dev/null &&
-    "$1" theatre -d "$2/t" platform --profile "$4" --simulate > /dev/null &&
-    "$1" theatre -d "$2/t" up > "$2/up.txt" 2>&1
-    echo "up $?" > "$2/codes.txt"
-    for _ in $(seq 40); do "$1" theatre -d "$2/t" status 2>/dev/null | grep -q "PLATFORM-01  CONNECTED" && break; sleep 0.25; done
-    "$1" theatre -d "$2/t" status > "$2/status.txt" 2>&1
-    "$1" theatre -d "$2/t" down > "$2/down.txt" 2>&1
-    echo "down $?" >> "$2/codes.txt"' sh "$app" "$WORK/smoke-theatre" "$WORK/smoke/usr/python/bin/python3" \
-      "$ROOT/config/platforms/example-rotary-6dof.toml"
-  if grep -q '^up 0$' "$WORK/smoke-theatre/codes.txt"; then
-    grep -q 'PLATFORM-01  CONNECTED' "$WORK/smoke-theatre/status.txt" \
-      || { cat "$WORK/smoke-theatre/status.txt" "$WORK/smoke-theatre/t/logs/controller.log"; die "smoke test: the motion controller did not reach the Control Server"; }
-    grep -q 'controller, server' "$WORK/smoke-theatre/down.txt" || { cat "$WORK/smoke-theatre/down.txt"; die "smoke test: theatre down"; }
-    echo "    Control Server and motion controller: OK ($(grep -m1 'PLATFORM-01' "$WORK/smoke-theatre/status.txt" | tr -s ' '))"
-  elif [ "${#jail[@]}" -eq 0 ] || ! grep -q '^lo down$' "$WORK/smoke-theatre/lo.txt"; then
-    cat "$WORK/smoke-theatre/up.txt"; die "smoke test: theatre up failed"
-  else
-    echo "    Control Server: OK, version only (no loopback inside the network-less test)"
-  fi
-  # the fixture library and the venue check: a device of the library becomes a patch, and that patch is found ready
-  [ "$("${jail[@]}" "$app" fx fixtures search --category Hazer | grep -c -i 'hazer')" -ge 5 ] || die "smoke test: the fixture library is missing"
-  rm -f "$WORK/smoke-venue.toml"
-  "${jail[@]}" "$app" fx fixtures entry cameo/instant-hazer-1500-t-pro --effect fog --patch "$WORK/smoke-venue.toml" \
-      > "$WORK/smoke-venue.txt" 2>&1 || { cat "$WORK/smoke-venue.txt"; die "smoke test: fx fixtures entry failed"; }
-  "${jail[@]}" "$app" fx ready --patch "$WORK/smoke-venue.toml" -q > "$WORK/smoke-ready.txt" 2>&1 \
-    || { cat "$WORK/smoke-ready.txt"; die "smoke test: fx ready failed"; }
-  grep -q '^READY' "$WORK/smoke-ready.txt" || { cat "$WORK/smoke-ready.txt"; die "smoke test: fx ready gave no verdict"; }
-  echo "    fixture library and venue check: OK ($(grep -m1 -o 'added [^:]*' "$WORK/smoke-venue.txt"); $(tail -1 "$WORK/smoke-ready.txt"))"
-  if [ "$WITHOUT_MODELS" != 1 ]; then
-    # the scene models, without any network: one picture through the picture model, and the sound model loaded
-    "${jail[@]}" "$WORK/smoke/usr/python/bin/python3" -I -c '
-import numpy as np
-from fivedx_extractor import scene
-models, why = scene.find_models()
-assert models is not None, why
-tagger = scene.PictureTagger(models)
-tagger.offer(0.0, np.full((360, 640, 3), 90, np.uint8), "flat")
-times, picture = tagger.finish()
-assert len(times) == 1 and set(picture) >= {"rain", "fog", "fire", "bubbles", "snow"}
-scene.SoundTagger(models)
-print("    scene models: OK (" + ", ".join(sorted(picture)) + "; sound model loaded)")
-'
-  fi
-  # the desktop application: build the window off-screen and draw it once
-  QT_QPA_PLATFORM=offscreen "${jail[@]}" "$WORK/smoke/usr/python/bin/python3" -I -c '
-import sys
-from PySide6.QtWidgets import QApplication
-from fivedx_studio.gui import theme
-from fivedx_studio.gui.main_window import StudioWindow
-app = QApplication([])
-theme.apply(app)
-win = StudioWindow()
-win.show(); app.processEvents()
-assert theme.load_fonts() == "JetBrains Mono", "bundled font missing"
-assert not win.grab().isNull()
-win.close()
-print("    Editor window: OK (bundled font " + theme.load_fonts() + ")")
-' 2>&1 | grep -v propagateSizeHints
-  rm -rf "$WORK/smoke" "$WORK/smoke-patch.toml" "$WORK/smoke-live.txt" "$WORK/smoke-stream.mp4" "$WORK/smoke-stream.txt" \
-         "$WORK/smoke-venue.toml" "$WORK/smoke-venue.txt" "$WORK/smoke-ready.txt" "$WORK/smoke-play"
+  WITHOUT_PYAV="$WITHOUT_PYAV" WITHOUT_MODELS="$WITHOUT_MODELS" \
+    "$ROOT/packaging/smoke-test.sh" "$WORK/smoke/AppRun" "$WORK/smoke/usr/python/bin/python3" "$WORK/smoke-files"
+  rm -rf "$WORK/smoke" "$WORK/smoke-files"
 fi
 echo "built $OUT ($(du -h "$OUT" | cut -f1)); newest glibc symbol needed: ${glibc#GLIBC_}"

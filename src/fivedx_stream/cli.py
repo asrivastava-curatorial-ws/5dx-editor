@@ -27,7 +27,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from fivedx_studio import PRODUCT_TITLE, reader_gone
+from fivedx_studio import PRODUCT_TITLE, reader_gone, rewrites_line
 
 from . import __version__
 from .library import PROJECTIONS, STEREO_MODES, Library, LibraryError, MediaItem
@@ -199,7 +199,7 @@ def _progress(quiet: bool) -> Any:
 
     def say(fraction: float, text: str) -> None:
         percent = int(fraction * 100)
-        if not quiet and sys.stdout.isatty() and percent != shown[0]:
+        if not quiet and rewrites_line(sys.stdout) and percent != shown[0]:
             shown[0] = percent
             print(f"\r  {text} {percent:3d} %", end="", flush=True)
 
@@ -223,7 +223,7 @@ def cmd_prepare(args: argparse.Namespace) -> int:
         print(f"\nerror: {exc}", file=sys.stderr)
         print(f"with the ffmpeg program:  {ffmpeg_command(source, target, args.transcode, args.height, args.bitrate)}", file=sys.stderr)
         return 1
-    if sys.stdout.isatty() and not args.quiet:
+    if rewrites_line(sys.stdout) and not args.quiet:
         print("\r" + " " * 30 + "\r", end="")
     item = describe(target)
     verdict, why = item.browsers()
@@ -248,7 +248,7 @@ def cmd_test_video(args: argparse.Namespace) -> int:
     except MediaError as exc:
         print(f"\nerror: {exc}", file=sys.stderr)
         return 1
-    if sys.stdout.isatty() and not args.quiet:
+    if rewrites_line(sys.stdout) and not args.quiet:
         print("\r" + " " * 30 + "\r", end="")
     print(f"wrote {target}: {result['seconds']:g} s, {result['width']} x {result['height']}, {result['fps']} pictures a second, "
           f"{result['codec'].upper()}, {result['size'] / 1e6:.1f} MB")
@@ -394,12 +394,12 @@ def build_parser(prog: str = "5dx stream") -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
     s = sub.add_parser("serve", help="serve videos to the devices on the network")
-    s.add_argument("paths", nargs="+", metavar="VIDEO_OR_FOLDER")
-    s.add_argument("--port", type=int, default=8080)
+    s.add_argument("paths", nargs="+", metavar="VIDEO_OR_FOLDER", help="videos, or folders with videos")
+    s.add_argument("--port", type=int, default=8080, help="TCP port of the pages (default %(default)s)")
     s.add_argument("--bind", default="0.0.0.0", help="address to listen on (default: all)")
     s.add_argument("--title", help="what the pages are called")
     s.add_argument("--projection", choices=PROJECTIONS, help="of a single file, if the guess is wrong")
-    s.add_argument("--stereo", choices=STEREO_MODES)
+    s.add_argument("--stereo", choices=STEREO_MODES, help="of a single file: one picture (mono), or one per eye: side by side (sbs) or one above the other (ou)")
     s.add_argument("--play", nargs="?", const="", metavar="VIDEO", help="start the show at once (the first video, or this one)")
     s.add_argument("--loop", action="store_true", help="again and again")
     s.add_argument("--key", help="the key of the operator's page (or FIVEDX_STREAM_KEY; default: a new random one each time)")
@@ -417,63 +417,63 @@ def build_parser(prog: str = "5dx stream") -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_serve)
 
     s = sub.add_parser("check", help="what a video is, whether browsers play it, what it asks of the network")
-    s.add_argument("paths", nargs="+", metavar="VIDEO_OR_FOLDER")
-    s.add_argument("--viewers", type=int, default=50)
+    s.add_argument("paths", nargs="+", metavar="VIDEO_OR_FOLDER", help="videos, or folders with videos")
+    s.add_argument("--viewers", type=int, default=50, help="how many people watch at once (default %(default)s)")
     s.add_argument("--network", type=float, default=0.0, metavar="MBIT", help="what the network carries, to compare with")
-    s.add_argument("--projection", choices=PROJECTIONS)
-    s.add_argument("--stereo", choices=STEREO_MODES)
-    s.add_argument("--json", action="store_true")
+    s.add_argument("--projection", choices=PROJECTIONS, help="if the guess is wrong: how the picture is stored: a flat video, a half sphere (180) or a full sphere (360)")
+    s.add_argument("--stereo", choices=STEREO_MODES, help="if the guess is wrong: one picture (mono), or one per eye: side by side (sbs) or one above the other (ou)")
+    s.add_argument("--json", action="store_true", help="print it as JSON (for scripts)")
     s.set_defaults(func=cmd_check)
 
     s = sub.add_parser("prepare", help="a version of a video that starts at once / that every browser plays")
-    s.add_argument("source")
+    s.add_argument("source", help="the video")
     s.add_argument("-o", "--output", help="default: NAME.stream.mp4 next to the source")
     s.add_argument("--transcode", action="store_true", help="re-encode to H.264 with AAC sound (slow; without it nothing is re-encoded)")
     s.add_argument("--height", type=int, default=0, help="with --transcode: scale down to this height")
     s.add_argument("--bitrate", type=float, default=0.0, metavar="MBIT", help="with --transcode: megabits a second")
     s.add_argument("--print-ffmpeg", action="store_true", help="only print the ffmpeg command that does the same")
-    s.add_argument("--force", action="store_true")
-    s.add_argument("--quiet", action="store_true")
+    s.add_argument("--force", action="store_true", help="overwrite the file")
+    s.add_argument("--quiet", action="store_true", help="no progress lines")
     s.set_defaults(func=cmd_prepare)
 
     s = sub.add_parser("test-video", help="make a video that shows whether screens are in step")
     s.add_argument("-o", "--output", required=True, help="NAME.mp4 (H.264) or NAME.webm (VP8)")
-    s.add_argument("--seconds", type=float, default=60.0)
-    s.add_argument("--size", default="1280x720")
-    s.add_argument("--fps", type=int, default=30)
-    s.add_argument("--projection", choices=("flat", "360"), default="flat")
+    s.add_argument("--seconds", type=float, default=60.0, help="its length in seconds (default %(default)s)")
+    s.add_argument("--size", default="1280x720", help="WIDTHxHEIGHT (default %(default)s)")
+    s.add_argument("--fps", type=int, default=30, help="pictures a second (default %(default)s)")
+    s.add_argument("--projection", choices=("flat", "360"), default="flat", help="a flat picture, or a full sphere to look around in (default %(default)s)")
     s.add_argument("--codec", choices=("h264", "vp8", "vp9"),
                    help=".mp4: h264 (default; with AAC sound) or vp9; .webm: vp8 (default) or vp9 - both with Opus sound")
-    s.add_argument("--force", action="store_true")
-    s.add_argument("--quiet", action="store_true")
+    s.add_argument("--force", action="store_true", help="overwrite the file")
+    s.add_argument("--quiet", action="store_true", help="no progress lines")
     s.set_defaults(func=cmd_test_video)
 
     s = sub.add_parser("probe", help="simulated viewers: does the network carry them?")
     s.add_argument("url", help="a video's address: http://SERVER:8080/media/NAME")
-    s.add_argument("--viewers", type=int, default=50)
-    s.add_argument("--seconds", type=float, default=20.0)
+    s.add_argument("--viewers", type=int, default=50, help="how many simulated viewers (default %(default)s)")
+    s.add_argument("--seconds", type=float, default=20.0, help="for how long, in seconds (default %(default)s)")
     s.add_argument("--bitrate", type=float, default=0.0, metavar="MBIT", help="the video's (default: asked from the server)")
     s.add_argument("--flat-out", action="store_true", help="as fast as it comes: what the path carries at most")
     s.add_argument("--insecure", action="store_true", help="https with a certificate of your own")
-    s.add_argument("--json", action="store_true")
+    s.add_argument("--json", action="store_true", help="print it as JSON (for scripts)")
     s.set_defaults(func=cmd_probe)
 
     s = sub.add_parser("control", help="the operator's commands for a running server")
-    s.add_argument("action", choices=("play", "pause", "resume", "seek", "stop", "loop", "load", "status"))
+    s.add_argument("action", choices=("play", "pause", "resume", "seek", "stop", "loop", "load", "status"), help="what the stream shall do")
     s.add_argument("video", nargs="?", help="for play / load: the video's name; for loop: on / off")
     s.add_argument("--position", type=float, metavar="S", help="for play and seek")
     s.add_argument("--loop", action="store_true", help="with play: again and again")
-    s.add_argument("--url", default="http://127.0.0.1:8080")
+    s.add_argument("--url", default="http://127.0.0.1:8080", help="the stream server's address (default %(default)s)")
     s.add_argument("--key", help="the operator's key (or FIVEDX_STREAM_KEY)")
-    s.add_argument("--insecure", action="store_true")
-    s.add_argument("--json", action="store_true")
+    s.add_argument("--insecure", action="store_true", help="https with a certificate of your own")
+    s.add_argument("--json", action="store_true", help="print it as JSON (for scripts)")
     s.set_defaults(func=cmd_control)
 
     s = sub.add_parser("cert", help="make a certificate of your own for https")
     s.add_argument("-o", "--output", default=".", help="folder for stream.crt and stream.key")
     s.add_argument("names", nargs="*", help="addresses and names of this server (default: its own)")
     s.add_argument("--print", action="store_true", help="only print the openssl command")
-    s.add_argument("--force", action="store_true")
+    s.add_argument("--force", action="store_true", help="overwrite an existing certificate")
     s.set_defaults(func=cmd_cert)
     return p
 

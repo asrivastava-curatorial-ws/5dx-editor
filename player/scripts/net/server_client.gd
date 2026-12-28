@@ -39,6 +39,7 @@ var messages_out := 0
 var last_error := ""
 var last_close_code := 0
 var status_provider: Callable
+var device := {}  # what this player plays films with: VideoFormat.device()
 var _ws: WebSocketPeer = null
 var _started_at := 0.0
 var _phase_deadline := 0.0
@@ -158,17 +159,16 @@ func _register(now: float) -> void:
 
 
 func _capabilities() -> Dictionary:
-	var compositor := CompositorBackend.available()
 	var layouts: Array[String] = []
 	for layout in VideoFormat.all_layouts():
 		layouts.append("%s/%s" % [layout["projection"], layout["stereo"]])
+	var able := VideoFormat.candidates("auto", "flat", "mono", "mp4", device)
 	return {
-		"backends": ["builtin", "compositor"] if compositor else ["builtin"],
-		"builtin_containers": VideoFormat.builtin_containers(),
-		"compositor_containers": VideoFormat.COMPOSITOR_CONTAINERS if compositor else [],
+		"backends": able["backends"],
+		"containers": VideoFormat.containers(device),
 		"layouts": layouts,
 		"mode": cfg.mode,
-		"ffmpeg": VideoFormat.ffmpeg_available,
+		"ffmpeg": bool(device.get("ffmpeg", false)),
 		"motion_compensation": cfg.motion_compensation,
 		"motion_format": "1.0",
 	}

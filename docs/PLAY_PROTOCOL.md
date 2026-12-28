@@ -68,13 +68,13 @@ A `game` or `operator` may also send:
 | `prompt` | `text`, `choices` (2-4), `seconds`?, `mode`?, `correct`?, `points`?, `seat`? | ask a question (everybody, or one seat) |
 | `state` | `key`, `value` | set a shared value: a number, a short text or true/false |
 | `score` | `seat` or `team`, `add` or `set` | change a score |
+| `phase` | `to` = `start` \| `pause` \| `resume` \| `end` \| `reset` | the session (refused with code `film` while a film leads) |
 | `boards` | `platform`, `bits` (0-255) | a show service passes on the seat buttons of a platform's ESP32: bit 0 is input 1. The hub turns changes into `input`s of that platform's seat |
 
 And an `operator` only:
 
 | Message | Fields | Meaning |
 |---|---|---|
-| `phase` | `to` = `start` \| `pause` \| `resume` \| `end` \| `reset` | the session (refused with code `film` while a film leads) |
 | `hold` | `on` | nothing moves / release (also: go on after a platform fault) |
 
 A connection may send `max_events_per_s` messages a second (20 unless the show says otherwise;

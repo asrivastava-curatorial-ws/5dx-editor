@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QApplication
 
 from fivedx_fx import Cue, EffectsDocument
 from fivedx_studio.gui import theme
-from fivedx_studio.gui.timeline import HEADER_W, PAD, RULER_H, Lane, TimelineCanvas, TimelinePanel
+from fivedx_studio.gui.timeline import HEADER_W, PAD, Lane, TimelineCanvas, TimelinePanel
 
 LEFT = Qt.MouseButton.LeftButton
 NONE = Qt.KeyboardModifier.NoModifier
@@ -296,4 +296,4 @@ def test_wheel_scrolling_and_follow(rig: Rig) -> None:
     QApplication.processEvents()
     assert rig.panel.vbar.maximum() > 0
     tl.scroll_to(y0=10_000)
-    assert tl.y0 == tl._max_scroll() > 0 and tl._lane_at(RULER_H + 1)[0] is not None
+    assert tl.y0 == tl._max_scroll() > 0 and tl._lane_at(tl.height() - 6)[0] is tl._layout()[-1][0]    # the last lane is in sight

@@ -4,7 +4,7 @@
 # (developer mode). Documented in INSTALL.md.
 #
 #   tools/provision_headset.sh -f ~/5Dx/theatre/players/VR-03.json \
-#       [-a build/5Dx-Player-5.1.0-quest.apk] [-s <adb serial>] [-b auto|builtin|compositor] \
+#       [-a build/5Dx-Player-6.0.0-quest.apk] [-s <adb serial>] [-b auto|texture|compositor|builtin] \
 #       [-c base-config.json] [-p ws://192.168.10.2:47020/ws -S A3] [--no-start] [--disable-proximity]
 #
 # -f: the setup file the Editor writes for each player (5dx theatre players): its name, the
@@ -54,7 +54,7 @@ done
 [[ -z "$SETUP" || -f "$SETUP" ]] || { echo "setup file not found: $SETUP" >&2; exit 2; }
 [[ -n "$SETUP" || ( -n "$CLIENT_ID" && -n "$SERVER_URL" && -n "$DEVICE_KEY" ) ]] || {
 	echo "give the player's setup file (-f), or -i, -u and -k" >&2; usage 2; }
-case "$BACKEND" in auto | builtin | compositor) ;; *) echo "invalid backend: $BACKEND" >&2; exit 2 ;; esac
+case "$BACKEND" in auto | texture | compositor | builtin) ;; *) echo "invalid backend: $BACKEND" >&2; exit 2 ;; esac
 [[ -z "$PLAY_URL" || "$PLAY_URL" =~ ^wss?:// ]] || { echo "the hub's url (-p) must start with ws:// or wss://" >&2; exit 2; }
 [[ -z "$SEAT" || "$SEAT" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$ ]] || { echo "invalid seat: $SEAT" >&2; exit 2; }
 [[ -z "$APK" || -f "$APK" ]] || { echo "APK not found: $APK" >&2; exit 2; }

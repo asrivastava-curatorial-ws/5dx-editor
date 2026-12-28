@@ -1,0 +1,88 @@
+# Four people on six hydraulic cylinders (300 mm) whose valve amplifiers take a 0-10 V set-point from an ESP32 board.
+# Board:     WT32-ETH01 + GP8403 outputs + ADS1115 position inputs.  Firmware: pio run -e wt32-eth01-analog -t upload
+# Fluid-power safety (load-holding valves, a controlled descent, pressure relief) is hardware: docs/ACTUATORS.md section 8.
+#
+# Every value is an EXAMPLE to test with. Before a real platform moves: measure yours, change the values, check them.
+# Check:     5dx controller check-platform hydraulic-6dof-esp32.toml      (Editor: Tools > Platform examples and test)
+
+[platform]
+id = "PLATFORM-01"
+name = "Four seats, six cylinders"
+actuator = "hydraulic"
+control = "position"
+driver = "esp32"
+address = "udp://192.168.10.101:47000"
+link_platform_id = 1
+link_timeout_ms = 250
+
+[geometry]                       # metres; X forward, Y left, Z up
+base_joints = [
+  [0.88633, 0.15628, 0.00000],
+  [-0.30782, 0.84572, 0.00000],
+  [-0.57851, 0.68944, 0.00000],
+  [-0.57851, -0.68944, 0.00000],
+  [-0.30782, -0.84572, 0.00000],
+  [0.88633, -0.15628, 0.00000],
+]
+platform_joints = [
+  [0.44995, 0.53623, 0.00000],
+  [0.23941, 0.65778, 0.00000],
+  [-0.68937, 0.12155, 0.00000],
+  [-0.68937, -0.12155, 0.00000],
+  [0.23941, -0.65778, 0.00000],
+  [0.44995, -0.53623, 0.00000],
+]
+neutral_position = [0.00000, 0.00000, 0.68936]
+neutral_orientation = [0.0, 0.0, 0.0]
+rotation_centre = [0.0000, 0.0000, 0.7500]   # the point rotations are made about
+
+[actuators]
+min_length = 0.750               # pin to pin, fully retracted (m)
+max_length = 1.050               # fully extended: 300 mm stroke
+max_velocity = 0.5
+max_acceleration = 7
+soft_margin = 0.008
+
+[limits.position]                # m and rad from neutral, inside the reach check-platform prints
+surge = [-0.11, 0.11]
+sway  = [-0.11, 0.11]
+heave = [-0.097, 0.097]
+roll  = [-0.1, 0.1]
+pitch = [-0.1, 0.1]
+yaw   = [-0.16, 0.16]
+
+[limits.velocity]                # m/s, rad/s
+surge = 0.49
+sway  = 0.47
+heave = 0.39
+roll  = 0.41
+pitch = 0.46
+yaw   = 0.66
+
+[limits.acceleration]            # m/s^2, rad/s^2
+surge = 6.6
+sway  = 6.6
+heave = 5.4
+roll  = 5.7
+pitch = 6
+yaw   = 9.3
+
+[limits.jerk]                    # m/s^3, rad/s^3
+surge = 66
+sway  = 66
+heave = 54
+roll  = 57
+pitch = 60
+yaw   = 93
+
+[calibration]
+zero_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # added to every command (levelling)
+actuator_offsets = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+neutral_pose = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+park_pose = [0.0, 0.0, -0.078, 0.0, 0.0, 0.0]      # lowered for boarding
+
+[motion]
+min_blend_s = 1.0
+park_speed_scale = 0.35
+pause_behaviour = "hold"
+fault_recovery = "manual"

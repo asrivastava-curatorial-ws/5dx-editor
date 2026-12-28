@@ -9,4 +9,4 @@ class WiFiClass {
   bool config(IPAddress, IPAddress, IPAddress) { return true; }
   void begin(const char*, const char*) {}
 };
-inline WiFiClass WiFi;
+extern WiFiClass WiFi;

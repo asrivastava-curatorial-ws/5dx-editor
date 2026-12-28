@@ -19,10 +19,18 @@ const SUITES := [
 	"res://tests/test_fivedx_hub.gd",
 	"res://tests/test_prompt_model.gd",
 	"res://tests/test_seat_input.gd",
+	"res://tests/test_films.gd",
+	"res://tests/test_film_session.gd",
+	"res://tests/test_theatre_finder.gd",
+	"res://tests/test_headset_pages.gd",
 ]
 
 
 func _initialize() -> void:
+	_run.call_deferred()  # nodes the tests add are in the scene tree only after this
+
+
+func _run() -> void:
 	var filter := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--filter="):

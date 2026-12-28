@@ -3,6 +3,15 @@
 // Values can also be overridden from platformio.ini with build_flags = -D NAME=value.
 #pragma once
 
+// Your own network values can live in include/config_local.h instead - the same #define lines for FIVEDX_WIFI_SSID,
+// FIVEDX_WIFI_PASSWORD, FIVEDX_IP, FIVEDX_GATEWAY, FIVEDX_SUBNET. Git leaves that file out: a Wi-Fi password in
+// there is never published with the repository.
+#if defined(__has_include)
+#if __has_include("config_local.h")
+#include "config_local.h"
+#endif
+#endif
+
 // ----------------------------------------------------------------- identity
 #ifndef FIVEDX_PLATFORM_ID
 #define FIVEDX_PLATFORM_ID 1  // must equal link_platform_id in the platform TOML (1..250); also this ESP32's effects-node id
@@ -39,12 +48,22 @@
 #define FIVEDX_UDP_PORT 47000
 
 // Static addressing (dedicated theatre LAN, no DHCP dependency). One address per platform.
+#ifndef FIVEDX_IP
 #define FIVEDX_IP 192, 168, 10, 101
+#endif
+#ifndef FIVEDX_GATEWAY
 #define FIVEDX_GATEWAY 192, 168, 10, 1
+#endif
+#ifndef FIVEDX_SUBNET
 #define FIVEDX_SUBNET 255, 255, 255, 0
+#endif
 
-#define FIVEDX_WIFI_SSID "theatre-motion"
+#ifndef FIVEDX_WIFI_SSID
+#define FIVEDX_WIFI_SSID "theatre-motion"  // a 2.4 GHz network: the ESP32 has no 5 GHz radio
+#endif
+#ifndef FIVEDX_WIFI_PASSWORD
 #define FIVEDX_WIFI_PASSWORD "change-me"
+#endif
 
 // LAN8720 wiring (WT32-ETH01 defaults)
 #define FIVEDX_ETH_PHY_ADDR 1

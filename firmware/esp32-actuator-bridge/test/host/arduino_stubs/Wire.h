@@ -14,4 +14,4 @@ class TwoWire {
   uint8_t requestFrom(uint8_t, uint8_t n) { return n; }
   int read() { return 0; }
 };
-inline TwoWire Wire;
+extern TwoWire Wire;

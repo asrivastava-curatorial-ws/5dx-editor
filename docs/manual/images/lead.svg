@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 372" font-family="Inter, 'Segoe UI', sans-serif" role="img" aria-label="A time line: the commands go out earlier than the moment on the film, so that everything is felt at the same moment">
+<defs><marker id="lead-a59636e" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#59636e"/></marker><marker id="lead-ad7dde3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d7dde3"/></marker></defs>
+<text x="20" y="34" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Second 31 of the film: the drop.</text>
+<text x="20" y="54" font-size="13.4" font-weight="400" fill="#59636e" text-anchor="start">When is the command sent, and when is it felt?</text>
+<rect x="634" y="72" width="52" height="262" rx="6" fill="#e6f7f1" stroke="none" stroke-width="0"/>
+<text x="20" y="95" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Film</text>
+<text x="20" y="111" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="start">the picture shows the drop</text>
+<path d="M240 94 L945 94" fill="none" stroke="#d7dde3" stroke-width="1.2" stroke-linejoin="round"/>
+<circle cx="660" cy="94" r="7.5" fill="#0b7b8a"/>
+<text x="20" y="136" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Platform</text>
+<text x="20" y="152" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="start">follows within a few hundredths</text>
+<path d="M240 135 L945 135" fill="none" stroke="#d7dde3" stroke-width="1.2" stroke-linejoin="round"/>
+<circle cx="660" cy="135" r="7.5" fill="#1f2328"/>
+<text x="20" y="177" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Fan</text>
+<text x="20" y="193" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="start">needs 0.4 s to spin up</text>
+<path d="M240 176 L945 176" fill="none" stroke="#d7dde3" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="600" y="169" width="60" height="14" rx="3" fill="#2f6fd0" opacity="0.28"/>
+<circle cx="600" cy="176" r="7" fill="#fff" stroke="#2f6fd0" stroke-width="2.4"/>
+<text x="600" y="164" font-size="12.6" font-weight="400" fill="#2f6fd0" text-anchor="middle">sent</text>
+<circle cx="660" cy="176" r="7.5" fill="#2f6fd0"/>
+<text x="20" y="218" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Fog machine</text>
+<text x="20" y="234" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="start">needs 1 s until fog comes</text>
+<path d="M240 217 L945 217" fill="none" stroke="#d7dde3" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="510" y="210" width="150" height="14" rx="3" fill="#6b7683" opacity="0.28"/>
+<circle cx="510" cy="217" r="7" fill="#fff" stroke="#6b7683" stroke-width="2.4"/>
+<text x="510" y="205" font-size="12.6" font-weight="400" fill="#6b7683" text-anchor="middle">sent</text>
+<circle cx="660" cy="217" r="7.5" fill="#6b7683"/>
+<text x="20" y="259" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Scent</text>
+<text x="20" y="275" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="start">needs 2 s to reach the nose</text>
+<path d="M240 258 L945 258" fill="none" stroke="#d7dde3" stroke-width="1.2" stroke-linejoin="round"/>
+<rect x="360" y="251" width="300" height="14" rx="3" fill="#8a4fc9" opacity="0.28"/>
+<circle cx="360" cy="258" r="7" fill="#fff" stroke="#8a4fc9" stroke-width="2.4"/>
+<text x="360" y="246" font-size="12.6" font-weight="400" fill="#8a4fc9" text-anchor="middle">sent</text>
+<circle cx="660" cy="258" r="7.5" fill="#8a4fc9"/>
+<text x="20" y="300" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Shaker</text>
+<text x="20" y="316" font-size="12.6" font-weight="400" fill="#59636e" text-anchor="start">at once</text>
+<path d="M240 299 L945 299" fill="none" stroke="#d7dde3" stroke-width="1.2" stroke-linejoin="round"/>
+<circle cx="660" cy="299" r="7.5" fill="#c2407f"/>
+<text x="660" y="66" font-size="13.4" font-weight="600" fill="#1a7f37" text-anchor="middle">seen and felt</text>
+<path d="M360 322 L360 330" fill="none" stroke="#59636e" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="360" y="350" font-size="13.4" font-weight="400" fill="#59636e" text-anchor="middle" font-family="'JetBrains Mono', monospace">0:29</text>
+<path d="M510 322 L510 330" fill="none" stroke="#59636e" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="510" y="350" font-size="13.4" font-weight="400" fill="#59636e" text-anchor="middle" font-family="'JetBrains Mono', monospace">0:30</text>
+<path d="M660 322 L660 330" fill="none" stroke="#59636e" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="660" y="350" font-size="13.4" font-weight="400" fill="#59636e" text-anchor="middle" font-family="'JetBrains Mono', monospace">0:31</text>
+<path d="M810 322 L810 330" fill="none" stroke="#59636e" stroke-width="1.2" stroke-linejoin="round"/>
+<text x="810" y="350" font-size="13.4" font-weight="400" fill="#59636e" text-anchor="middle" font-family="'JetBrains Mono', monospace">0:32</text>
+<text x="20" y="350" font-size="13.4" font-weight="400" fill="#59636e" text-anchor="start">time of the film</text>
+</svg>

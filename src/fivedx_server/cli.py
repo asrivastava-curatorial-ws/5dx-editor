@@ -195,8 +195,8 @@ def build_parser(prog: str = "5dx-server") -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("serve", help="run the control server")
-    s.add_argument("--host")
-    s.add_argument("--port", type=int)
+    s.add_argument("--host", help="address to listen on instead of the settings file's")
+    s.add_argument("--port", type=int, help="port instead of the settings file's")
     s.set_defaults(func=cmd_serve)
 
     s = sub.add_parser("init", help="create data directory, database and initial admin")
@@ -204,41 +204,41 @@ def build_parser(prog: str = "5dx-server") -> argparse.ArgumentParser:
 
     u = sub.add_parser("user", help="manage users")
     usub = u.add_subparsers(dest="user_cmd", required=True)
-    usub.add_parser("list")
-    a = usub.add_parser("add")
-    a.add_argument("username")
+    usub.add_parser("list", help="list the accounts")
+    a = usub.add_parser("add", help="add an account")
+    a.add_argument("username", help="the account's name")
     a.add_argument("--role", required=True, help="ADMIN | OPERATOR | TECHNICIAN | VIEWER")
-    a.add_argument("--password-stdin", action="store_true")
-    pw = usub.add_parser("passwd")
-    pw.add_argument("username")
-    pw.add_argument("--password-stdin", action="store_true")
-    r = usub.add_parser("role")
-    r.add_argument("username")
-    r.add_argument("role")
-    for name in ("disable", "enable"):
-        d = usub.add_parser(name)
-        d.add_argument("username")
+    a.add_argument("--password-stdin", action="store_true", help="read the password from the standard input")
+    pw = usub.add_parser("passwd", help="give an account a new password")
+    pw.add_argument("username", help="the account's name")
+    pw.add_argument("--password-stdin", action="store_true", help="read the password from the standard input")
+    r = usub.add_parser("role", help="change what an account may do")
+    r.add_argument("username", help="the account's name")
+    r.add_argument("role", help="ADMIN | OPERATOR | TECHNICIAN | VIEWER")
+    for name, text in (("disable", "lock an account"), ("enable", "unlock an account")):
+        d = usub.add_parser(name, help=text)
+        d.add_argument("username", help="the account's name")
     u.set_defaults(func=cmd_user)
 
     k = sub.add_parser("device-key", help="print provisioning keys for devices")
-    k.add_argument("device_ids", nargs="+")
+    k.add_argument("device_ids", nargs="+", help="device names, e.g. VR-01 PLATFORM-01")
     k.set_defaults(func=cmd_device_key)
 
     sc = sub.add_parser("schema", help="export the protocol JSON schema")
-    sc.add_argument("-o", "--output")
+    sc.add_argument("-o", "--output", help="write it to this file instead of printing it")
     sc.set_defaults(func=cmd_schema)
 
     cc = sub.add_parser("check-config", help="validate the configuration file")
     cc.set_defaults(func=cmd_check_config)
 
     b = sub.add_parser("backup", help="online backup (database, secret, content) to .tar.gz")
-    b.add_argument("-o", "--output")
+    b.add_argument("-o", "--output", help="the .tar.gz file to write (default: a name with the date, in the current folder)")
     b.add_argument("--no-content", action="store_true", help="skip video/motion files")
     b.set_defaults(func=cmd_backup)
 
     rs = sub.add_parser("restore", help="restore a backup archive (server must be stopped)")
-    rs.add_argument("archive")
-    rs.add_argument("--force", action="store_true")
+    rs.add_argument("archive", help="the backup (.tar.gz)")
+    rs.add_argument("--force", action="store_true", help="overwrite the data that is there")
     rs.set_defaults(func=cmd_restore)
     return p
 
